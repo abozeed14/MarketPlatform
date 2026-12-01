@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MarketPlatform.Application.Common.Interfaces;
 
-/// <summary>
+/// <summary> 
 /// Minimal abstraction over the EF Core context, so Application
 /// services do not depend on Infrastructure types.
 /// Implemented by MarketDbContext in Infrastructure.
@@ -17,6 +17,8 @@ public interface IApplicationDbContext
     DbSet<Customer> Customers { get; }
     DbSet<Address> Addresses { get; }
     DbSet<PhoneVerification> PhoneVerifications { get; }
+    DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<LoginAttempt> LoginAttempts { get; }
     DbSet<AdminUser> AdminUsers { get; }
     DbSet<Category> Categories { get; }
     DbSet<Product> Products { get; }

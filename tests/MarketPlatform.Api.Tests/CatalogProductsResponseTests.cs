@@ -82,7 +82,10 @@ internal sealed class TestApiFactory : WebApplicationFactory<Program>
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = _connectionString
+                ["ConnectionStrings:DefaultConnection"] = _connectionString,
+                ["Jwt:SigningKey"] = "identity-tests-only-signing-key-32-bytes-minimum",
+                ["Jwt:Issuer"] = "MarketPlatform.Tests",
+                ["Jwt:Audience"] = "MarketPlatform.Tests"
             });
         });
     }

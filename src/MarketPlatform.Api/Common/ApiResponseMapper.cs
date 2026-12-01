@@ -6,6 +6,53 @@ namespace MarketPlatform.Api.Common;
 
 public static class ApiResponseMapper
 {
+    public static ObjectResult ToApiActionResult(
+        this Result result,
+        HttpContext context,
+        string successMessage,
+        int successStatusCode = StatusCodes.Status200OK)
+    {
+        if (result.IsSuccess)
+        {
+            return new ObjectResult(new ApiResponse<object>
+            {
+                Success = true,
+                Message = successMessage,
+                TraceId = GetTraceId(context)
+            })
+            {
+                StatusCode = successStatusCode
+            };
+        }
+
+        var statusCode = GetStatusCode(result.ErrorCode);
+        var knownError = statusCode != StatusCodes.Status500InternalServerError;
+        return new ObjectResult(new ApiResponse<object>
+        {
+            Success = false,
+            Message = knownError ? result.ErrorMessage ?? "حدث خطأ غير متوقع، حاول مرة أخرى" : "حدث خطأ غير متوقع، حاول مرة أخرى",
+            Errors = knownError && result.Errors.Count > 0
+                ? result.Errors
+                : new List<string> { "INTERNAL_ERROR" },
+            TraceId = GetTraceId(context)
+        })
+        {
+            StatusCode = statusCode
+        };
+    }
+
+    public static ApiResponse<object> Failure(
+        HttpContext context,
+        string errorCode,
+        string message) =>
+        new()
+        {
+            Success = false,
+            Message = message,
+            Errors = [errorCode],
+            TraceId = GetTraceId(context)
+        };
+
     public static ObjectResult ToApiActionResult<T>(
         this Result<T> result,
         HttpContext context,
@@ -79,8 +126,9 @@ public static class ApiResponseMapper
             => StatusCodes.Status400BadRequest,
         "NOT_FOUND" => StatusCodes.Status404NotFound,
         "UNAUTHORIZED" or "INVALID_CREDENTIALS" => StatusCodes.Status401Unauthorized,
-        "FORBIDDEN" => StatusCodes.Status403Forbidden,
+        "FORBIDDEN" or "PHONE_NOT_VERIFIED" => StatusCodes.Status403Forbidden,
         "CONFLICT" or "SLOT_FULL" or "PRODUCT_UNAVAILABLE" or "PHONE_ALREADY_REGISTERED"
+            or "ADDRESS_LIMIT_REACHED"
             => StatusCodes.Status409Conflict,
         "INTERNAL_ERROR" => StatusCodes.Status500InternalServerError,
         _ => StatusCodes.Status500InternalServerError

@@ -3,13 +3,17 @@ using MarketPlatform.Application.Common.Interfaces;
 using MarketPlatform.Api.Common;
 using MarketPlatform.Api.Middleware;
 using MarketPlatform.Infrastructure;
+using MarketPlatform.Infrastructure.Identity;
 using MarketPlatform.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+builder.Services.AddControllers(options =>
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
+    .ConfigureApiBehaviorOptions(options =>
 {
     options.InvalidModelStateResponseFactory = context =>
     {
@@ -28,6 +32,30 @@ builder.Logging.AddSimpleConsole(options => options.IncludeScopes = true);
 // Domain is reached through Application; Api never references Domain directly.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await context.Response.WriteAsJsonAsync(ApiResponseMapper.Failure(
+                    context.HttpContext, "UNAUTHORIZED", "يلزم تسجيل الدخول"));
+            },
+            OnForbidden = async context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsJsonAsync(ApiResponseMapper.Failure(
+                    context.HttpContext, "FORBIDDEN", "ليس لديك صلاحية لتنفيذ هذا الإجراء"));
+            }
+        };
+    });
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<JwtSigningKey>((options, signingKey) =>
+        JwtTokenService.ConfigureValidation(options, signingKey));
+builder.Services.AddAuthorization();
 
 // PostgreSQL only (Npgsql). No SQL Server code in this project.
 builder.Services.AddDbContext<MarketDbContext>(options =>
@@ -55,6 +83,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AngularDev");
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
