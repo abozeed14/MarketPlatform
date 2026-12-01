@@ -1,0 +1,21 @@
+## .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+publish/
+*.log
+
+## User secrets / local settings — never commit a real password
+appsettings.Development.json
+secrets.json
+*.local.json
+.env
+
+## Angular (when the client apps are scaffolded later)
+node_modules/
+dist/
+.angular/
