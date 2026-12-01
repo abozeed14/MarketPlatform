@@ -15,6 +15,7 @@ public sealed class IdentityService : IIdentityService
     private const string RegistrationPurpose = "Registration";
     private const string PasswordResetPurpose = "PasswordReset";
     private const int LoginFailureLimit = 5;
+    private const int OtpMaxAttempts = 5;
     private static readonly TimeSpan LoginLockoutDuration = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan OtpLifetime = TimeSpan.FromMinutes(10);
 
@@ -591,6 +592,13 @@ public sealed class IdentityService : IIdentityService
         if (verification is null)
             return Result.Failure("OTP_INVALID", "رمز التحقق غير صحيح");
 
+        if (verification.Attempts >= OtpMaxAttempts)
+        {
+            verification.IsUsed = true;
+            await _database.SaveChangesAsync(cancellationToken);
+            return Result.Failure("OTP_INVALID", "رمز التحقق غير صحيح");
+        }
+
         if (verification.ExpiresAt <= UtcNow)
         {
             verification.IsUsed = true;
@@ -598,9 +606,12 @@ public sealed class IdentityService : IIdentityService
             return Result.Failure("OTP_EXPIRED", "انتهت صلاحية رمز التحقق");
         }
 
-        verification.Attempts++;
         if (!_passwords.Verify(verification.CodeHash, code))
         {
+            verification.Attempts++;
+            if (verification.Attempts >= OtpMaxAttempts)
+                verification.IsUsed = true;
+
             await _database.SaveChangesAsync(cancellationToken);
             return Result.Failure("OTP_INVALID", "رمز التحقق غير صحيح");
         }

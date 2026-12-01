@@ -576,6 +576,9 @@ namespace MarketPlatform.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Phone")
+                        .IsUnique();
+
                     b.ToTable("AdminUsers");
                 });
 
@@ -617,6 +620,9 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Phone")
+                        .IsUnique();
 
                     b.ToTable("Customers", t =>
                         {

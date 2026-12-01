@@ -80,6 +80,8 @@ public class MarketDbContext : DbContext, IApplicationDbContext
         b.Entity<Order>().HasIndex(o => o.OrderNumber).IsUnique();
         b.Entity<OrderItem>().Property(i => i.ItemNote).HasMaxLength(200);
         b.Entity<CartItem>().Property(i => i.ItemNote).HasMaxLength(200);
+        b.Entity<Customer>().HasIndex(customer => customer.Phone).IsUnique();
+        b.Entity<AdminUser>().HasIndex(admin => admin.Phone).IsUnique();
         b.Entity<ProductWeightOption>().HasKey(w => new { w.ProductId, w.WeightKg });
         b.Entity<Customer>().Property(c => c.Username).HasMaxLength(20);
         b.Entity<RefreshToken>().HasIndex(token => token.TokenHash).IsUnique();
