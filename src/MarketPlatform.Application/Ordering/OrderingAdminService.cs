@@ -256,7 +256,7 @@ public sealed partial class OrderingService
 
         var oldWeight = item.ActualWeightKg?.ToString(CultureInfo.InvariantCulture);
         item.ActualWeightKg = request.ActualWeightKg;
-        item.FinalPrice = Money(item.UnitPriceSnapshot * request.ActualWeightKg);
+        item.FinalPrice = Money(item.UnitPriceSnapshot * request.ActualWeightKg * item.Qty);
         RecalculateOrderTotals(order);
         AddChangeLog(
             order.Id,

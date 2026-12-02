@@ -42,14 +42,19 @@ public sealed partial class OrderingService
         else
         {
             customer = await _db.Customers.FirstOrDefaultAsync(
-                candidate => candidate.Phone == phone,
+                candidate => candidate.Phone == phone && candidate.IsGuest,
                 cancellationToken);
-            customer ??= new Customer
+            if (customer is null && !await _db.Customers.AnyAsync(
+                    candidate => candidate.Phone == phone,
+                    cancellationToken))
             {
-                Phone = phone,
-                Name = request.Name.Trim(),
-                IsGuest = true
-            };
+                customer = new Customer
+                {
+                    Phone = phone,
+                    Name = request.Name.Trim(),
+                    IsGuest = true
+                };
+            }
             customerName = request.Name.Trim();
         }
 
@@ -249,7 +254,7 @@ public sealed partial class OrderingService
     private async Task<(OrderAddressSnapshot? Snapshot, Zone? Zone, Result<OrderDto>? Error)>
         ResolveAddressAsync(
             OrderAddressRequest addressRequest,
-            Customer customer,
+            Customer? customer,
             bool authenticatedCustomer,
             CancellationToken cancellationToken)
     {
@@ -261,7 +266,8 @@ public sealed partial class OrderingService
             var savedAddress = await _db.Addresses
                 .Include(address => address.Zone)
                 .FirstOrDefaultAsync(address =>
-                    address.Id == addressRequest.AddressId && address.CustomerId == customer.Id,
+                    address.Id == addressRequest.AddressId &&
+                    address.CustomerId == customer!.Id,
                     cancellationToken);
             if (savedAddress is null || !savedAddress.Zone.IsActive)
                 return (null, null, ValidationFailure<OrderDto>("العنوان أو المنطقة غير متاحين"));
@@ -288,7 +294,7 @@ public sealed partial class OrderingService
         if (authenticatedCustomer)
         {
             var savedAddressCount = await _db.Addresses.CountAsync(
-                address => address.CustomerId == customer.Id,
+                address => address.CustomerId == customer!.Id,
                 cancellationToken);
             if (savedAddressCount >= 5)
                 return (
@@ -301,7 +307,7 @@ public sealed partial class OrderingService
 
             _db.Addresses.Add(new Address
             {
-                CustomerId = customer.Id,
+                CustomerId = customer!.Id,
                 ZoneId = zone.Id,
                 Details = addressRequest.Details.Trim(),
                 IsDefault = false

@@ -6,7 +6,7 @@ namespace MarketPlatform.Domain.Ordering;
 public class Order : BaseEntity<int>
 {
     public string OrderNumber { get; set; } = null!; // unique, shown to the customer for tracking
-    public int CustomerId { get; set; }
+    public int? CustomerId { get; set; }
     public string CustomerNameSnapshot { get; set; } = null!;
     public string CustomerPhoneSnapshot { get; set; } = null!;
     public string AddressSnapshot { get; set; } = null!; // address as it was at order time — never re-read from Addresses
@@ -28,6 +28,6 @@ public class Order : BaseEntity<int>
     public string? CancelledBy { get; set; }        // Customer / Staff / System
     public DateTime? ConfirmedAt { get; set; }
     public DateTime? ScheduledFor { get; set; }
-    public Customer Customer { get; set; } = null!;
+    public Customer? Customer { get; set; }
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
 }

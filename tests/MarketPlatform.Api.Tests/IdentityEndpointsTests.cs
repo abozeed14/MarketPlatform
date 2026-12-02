@@ -3,8 +3,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using MarketPlatform.Application.Identity;
+using MarketPlatform.Domain.Common;
 using MarketPlatform.Domain.Delivery;
 using MarketPlatform.Domain.Identity;
+using MarketPlatform.Domain.Ordering;
 using MarketPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +22,138 @@ public sealed class IdentityPostgresCollection
 [Collection("Identity PostgreSQL tests")]
 public sealed class IdentityEndpointsTests
 {
+    [PostgresFact]
+    public async Task RegisterConvertsGuestCustomerAndPreservesItsPastOrders()
+    {
+        using var factory = await CreateInitializedFactoryAsync();
+        var phone = NewPhone();
+        int guestCustomerId;
+        int guestOrderId;
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            var zone = new Zone
+            {
+                Name = $"Registration test zone {Guid.NewGuid():N}",
+                DeliveryFee = 10m,
+                IsActive = true
+            };
+            var guest = new Customer
+            {
+                Phone = phone,
+                Name = "Guest customer",
+                IsGuest = true
+            };
+            database.Zones.Add(zone);
+            database.Customers.Add(guest);
+            await database.SaveChangesAsync();
+
+            var order = new Order
+            {
+                OrderNumber = $"MP-2026-{Random.Shared.Next(100_000, 999_999):D6}",
+                Customer = guest,
+                CustomerNameSnapshot = guest.Name,
+                CustomerPhoneSnapshot = phone,
+                AddressSnapshot = "{}",
+                ZoneId = zone.Id,
+                DeliveryType = DeliveryType.Asap
+            };
+            database.Orders.Add(order);
+            await database.SaveChangesAsync();
+            guestCustomerId = guest.Id;
+            guestOrderId = order.Id;
+        }
+
+        using var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync(
+            "/api/v1/identity/register",
+            new { phone, password = "Password123!", name = "Converted account" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(
+            guestCustomerId,
+            json.RootElement.GetProperty("data").GetProperty("id").GetInt32());
+        await using var verifyScope = factory.Services.CreateAsyncScope();
+        var verifyDatabase = verifyScope.ServiceProvider.GetRequiredService<MarketDbContext>();
+        var converted = await verifyDatabase.Customers.SingleAsync(
+            customer => customer.Id == guestCustomerId);
+        var preservedOrder = await verifyDatabase.Orders.SingleAsync(
+            order => order.Id == guestOrderId);
+        Assert.False(converted.IsGuest);
+        Assert.Equal("Converted account", converted.Name);
+        Assert.NotNull(converted.PasswordHash);
+        Assert.False(converted.IsPhoneVerified);
+        Assert.Equal(guestCustomerId, preservedOrder.CustomerId);
+    }
+
+    [PostgresFact]
+    public async Task LinkPastOrdersLinksUnassignedOrdersByVerifiedPhone()
+    {
+        using var factory = await CreateInitializedFactoryAsync();
+        var phone = NewPhone();
+        int customerId;
+        int orderId;
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            var passwords = scope.ServiceProvider.GetRequiredService<IPasswordHashService>();
+            var zone = new Zone
+            {
+                Name = $"Link orders test zone {Guid.NewGuid():N}",
+                DeliveryFee = 10m,
+                IsActive = true
+            };
+            var customer = new Customer
+            {
+                Phone = phone,
+                Name = "Verified customer",
+                IsGuest = false,
+                IsPhoneVerified = true,
+                PasswordHash = passwords.Hash("Password123!")
+            };
+            database.Zones.Add(zone);
+            database.Customers.Add(customer);
+            await database.SaveChangesAsync();
+            var order = new Order
+            {
+                OrderNumber = $"MP-2026-{Random.Shared.Next(100_000, 999_999):D6}",
+                CustomerId = null,
+                CustomerNameSnapshot = "Guest name",
+                CustomerPhoneSnapshot = phone,
+                AddressSnapshot = "{}",
+                ZoneId = zone.Id,
+                DeliveryType = DeliveryType.Asap
+            };
+            database.Orders.Add(order);
+            await database.SaveChangesAsync();
+            customerId = customer.Id;
+            orderId = order.Id;
+        }
+
+        var tokenService = factory.Services.GetRequiredService<ITokenService>();
+        var token = tokenService.Issue(customerId, "Customer", phone);
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+        using var response = await client.PostAsync(
+            "/api/v1/identity/link-past-orders",
+            content: null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(
+            1,
+            json.RootElement.GetProperty("data").GetProperty("linkedCount").GetInt32());
+        await using var verifyScope = factory.Services.CreateAsyncScope();
+        var verifyDatabase = verifyScope.ServiceProvider.GetRequiredService<MarketDbContext>();
+        Assert.Equal(
+            customerId,
+            (await verifyDatabase.Orders.SingleAsync(order => order.Id == orderId)).CustomerId);
+    }
+
     [PostgresFact]
     public async Task RegisterWithDuplicatePhoneReturnsConflict()
     {

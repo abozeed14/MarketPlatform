@@ -27,6 +27,37 @@ public sealed class OrderingServiceTests
     }
 
     [Fact]
+    public async Task GuestOrderWithRegisteredCustomersPhoneIsNotAttachedToAccount()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var registeredCustomer = new Customer
+        {
+            Phone = "+201012345678",
+            Name = "Registered customer",
+            IsGuest = false,
+            IsPhoneVerified = true,
+            PasswordHash = "hash:password"
+        };
+        database.Customers.Add(registeredCustomer);
+        await database.SaveChangesAsync();
+        var service = CreateService(database);
+
+        var result = await service.CreateOrderAsync(Request(data.Product.Id), null);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        var order = await database.Orders.SingleAsync(
+            candidate => candidate.OrderNumber == result.Value!.OrderNumber);
+        Assert.Null(order.CustomerId);
+        Assert.Null(order.Customer);
+        Assert.Equal(registeredCustomer.Phone, order.CustomerPhoneSnapshot);
+        Assert.Equal("Test customer", order.CustomerNameSnapshot);
+        Assert.Empty(await database.Orders
+            .Where(candidate => candidate.CustomerId == registeredCustomer.Id)
+            .ToListAsync());
+    }
+
+    [Fact]
     public async Task EleventhScheduledOrderForSlotReturnsSlotFull()
     {
         var databaseName = Guid.NewGuid().ToString();
@@ -157,6 +188,33 @@ public sealed class OrderingServiceTests
         Assert.Equal(85m, fixedOrder.Value.CurrentTotal);
         Assert.Equal(75m, fixedOrder.Value.EstimatedTotal);
         Assert.Equal(85m, fixedOrder.Value.FinalTotal);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task FixingWeighedOrderPriceIncludesItemQuantity(int quantity)
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, weighed: true);
+        var service = CreateService(database);
+        var request = Request(data.Product.Id);
+        request.Items = [new CartItemRequest(data.Product.Id, quantity, 0.5m)];
+
+        var created = await service.CreateOrderAsync(request, null);
+        Assert.True(created.IsSuccess, created.ErrorMessage);
+        Assert.Equal(50m * quantity, created.Value!.Items[0].EstimatedLineTotal);
+
+        var fixedOrder = await service.FixOrderWeightAsync(
+            created.Value.OrderNumber,
+            new FixOrderWeightRequest(created.Value.Items[0].Id, 0.6m),
+            "Staff:1");
+
+        Assert.True(fixedOrder.IsSuccess, fixedOrder.ErrorMessage);
+        Assert.Equal(60m * quantity, fixedOrder.Value!.Items[0].FinalLineTotal);
+        Assert.Equal(60m * quantity + 25m, fixedOrder.Value.CurrentTotal);
+        Assert.Equal(50m * quantity + 25m, fixedOrder.Value.EstimatedTotal);
+        Assert.Equal(60m * quantity + 25m, fixedOrder.Value.FinalTotal);
     }
 
     [Fact]
