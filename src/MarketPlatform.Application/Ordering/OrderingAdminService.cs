@@ -283,6 +283,9 @@ public sealed partial class OrderingService
         var order = await FindOrderAsync(orderNumber, cancellationToken);
         if (order is null)
             return NotFound<OrderDto>();
+        if (await _db.Deliveries.AnyAsync(
+                delivery => delivery.OrderId == order.Id, cancellationToken))
+            return Conflict<OrderDto>();
         var oldStatus = order.Status;
         var failure = TransitionOrderStatusAsync(
             order, OrderStatus.Cancelled, actor, staffActor: true, reason.Trim());
@@ -352,14 +355,15 @@ public sealed partial class OrderingService
                 cancellationToken);
         if (slot is null || !slot.Template.IsActive)
             return SlotUnavailable<OrderDto>();
-        if (!order.IsSlotReserved && slot.ReservedCount >= SlotCapacity)
+        if (!order.IsSlotReserved &&
+            slot.ReservedCount >= slot.Template.MaxOrdersPerSlot)
             return SlotFull<OrderDto>();
 
         if (!order.IsSlotReserved)
         {
             _db.DeliverySlotInstances.Attach(slot);
             slot.ReservedCount++;
-            slot.IsFull = slot.ReservedCount >= SlotCapacity;
+            slot.IsFull = slot.ReservedCount >= slot.Template.MaxOrdersPerSlot;
             order.IsSlotReserved = true;
         }
         return null;
@@ -379,6 +383,7 @@ public sealed partial class OrderingService
         {
             await _db.LockSlotTemplateAsync(preliminary.TemplateId, cancellationToken);
             var slot = await _db.DeliverySlotInstances.AsNoTracking()
+                .Include(instance => instance.Template)
                 .FirstOrDefaultAsync(
                     instance => instance.Id == order.DeliverySlotInstanceId.Value,
                     cancellationToken);
@@ -386,7 +391,7 @@ public sealed partial class OrderingService
             {
                 _db.DeliverySlotInstances.Attach(slot);
                 slot.ReservedCount = Math.Max(0, slot.ReservedCount - 1);
-                slot.IsFull = slot.ReservedCount >= SlotCapacity;
+                slot.IsFull = slot.ReservedCount >= slot.Template.MaxOrdersPerSlot;
             }
         }
         order.IsSlotReserved = false;

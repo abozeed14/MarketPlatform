@@ -12,7 +12,6 @@ namespace MarketPlatform.Application.Ordering;
 
 public sealed partial class OrderingService : IOrderingService
 {
-    private const int SlotCapacity = 10;
     private readonly IOrderingDbContext _db;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<OrderingService> _logger;

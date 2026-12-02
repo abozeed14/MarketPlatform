@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using FluentValidation;
 using MarketPlatform.Api.Common;
+using MarketPlatform.Application.Common.Models;
+using MarketPlatform.Application.Delivery;
 using MarketPlatform.Application.Ordering;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,8 +15,23 @@ namespace MarketPlatform.Api.Controllers;
 public sealed class OrdersController : ControllerBase
 {
     private readonly IOrderingService _ordering;
+    private readonly IDeliveryService _delivery;
 
-    public OrdersController(IOrderingService ordering) => _ordering = ordering;
+    public OrdersController(IOrderingService ordering, IDeliveryService delivery)
+    {
+        _ordering = ordering;
+        _delivery = delivery;
+    }
+
+    [HttpGet("zones")]
+    public async Task<IActionResult> ListCheckoutZones(
+        [FromQuery] PaginationParams pagination,
+        CancellationToken cancellationToken)
+    {
+        var result = await _delivery.ListZonesAsync(
+            pagination, activeOnly: true, cancellationToken);
+        return result.ToPagedApiActionResult(HttpContext, "تم جلب مناطق التوصيل المتاحة بنجاح");
+    }
 
     [HttpPost]
     public async Task<IActionResult> Create(

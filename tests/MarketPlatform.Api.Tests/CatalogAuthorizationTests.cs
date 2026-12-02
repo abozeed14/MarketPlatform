@@ -72,6 +72,56 @@ public sealed class CatalogAuthorizationTests
     }
 
     [Fact]
+    public async Task UnauthenticatedZoneManagementReturnsUnauthorized()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/v1/admin/zones", new { name = "Test", deliveryFee = 10m });
+
+        await AssertAuthorizationFailureAsync(
+            response, HttpStatusCode.Unauthorized, "UNAUTHORIZED");
+    }
+
+    [Fact]
+    public async Task CustomerCannotManageCouriers()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+        var tokenService = factory.Services.GetRequiredService<ITokenService>();
+        var tokens = tokenService.Issue(123, "Customer", "+201012345678");
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+
+        using var response = await client.GetAsync("/api/v1/admin/couriers");
+
+        await AssertAuthorizationFailureAsync(
+            response, HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
+    [Fact]
+    public async Task DeliveryFailedWithoutReasonReturnsValidationError()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+        var tokenService = factory.Services.GetRequiredService<ITokenService>();
+        var tokens = tokenService.Issue(123, "Admin", "+201012345678");
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/v1/admin/orders/MP-2026-000001/delivery-failed", new { });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.False(json.RootElement.GetProperty("success").GetBoolean());
+        Assert.Contains(
+            json.RootElement.GetProperty("errors").EnumerateArray(),
+            error => error.GetString()!.StartsWith("VALIDATION_ERROR", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task UnauthenticatedOrderConfirmationReturnsUnauthorizedApiResponse()
     {
         using var factory = new AuthorizationApiFactory();

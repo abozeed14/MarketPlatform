@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FluentValidation;
 using MarketPlatform.Api.Common;
 using MarketPlatform.Application.Common.Models;
+using MarketPlatform.Application.Delivery;
 using MarketPlatform.Application.Ordering;
 using MarketPlatform.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
@@ -15,8 +16,13 @@ namespace MarketPlatform.Api.Controllers;
 public sealed class AdminOrdersController : ControllerBase
 {
     private readonly IOrderingService _ordering;
+    private readonly IDeliveryService _delivery;
 
-    public AdminOrdersController(IOrderingService ordering) => _ordering = ordering;
+    public AdminOrdersController(IOrderingService ordering, IDeliveryService delivery)
+    {
+        _ordering = ordering;
+        _delivery = delivery;
+    }
 
     [HttpGet]
     public async Task<IActionResult> List(
@@ -124,6 +130,70 @@ public sealed class AdminOrdersController : ControllerBase
         var result = await _ordering.CancelAdminOrderAsync(
             orderNumber, request.Reason, GetActor(), cancellationToken);
         return result.ToApiActionResult(HttpContext, "تم إلغاء الطلب بنجاح");
+    }
+
+    [HttpPost("{orderNumber}/assign-courier")]
+    public async Task<IActionResult> AssignCourier(
+        string orderNumber,
+        [FromBody] AssignCourierRequest request,
+        [FromServices] IValidator<AssignCourierRequest> validator,
+        CancellationToken cancellationToken)
+    {
+        var invalid = await ValidateAsync(request, validator, cancellationToken);
+        if (invalid is not null)
+            return invalid;
+        var result = await _delivery.AssignCourierAsync(
+            orderNumber, request.CourierId, GetActor(), cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم تعيين مندوب التوصيل بنجاح");
+    }
+
+    [HttpPost("{orderNumber}/deliver")]
+    public async Task<IActionResult> Deliver(
+        string orderNumber,
+        CancellationToken cancellationToken)
+    {
+        var result = await _delivery.DeliverOrderAsync(
+            orderNumber, GetActor(), cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم تسجيل تسليم الطلب بنجاح");
+    }
+
+    [HttpPost("{orderNumber}/collect-payment")]
+    public async Task<IActionResult> CollectPayment(
+        string orderNumber,
+        [FromBody] CollectPaymentRequest request,
+        [FromServices] IValidator<CollectPaymentRequest> validator,
+        CancellationToken cancellationToken)
+    {
+        var invalid = await ValidateAsync(request, validator, cancellationToken);
+        if (invalid is not null)
+            return invalid;
+        var result = await _delivery.CollectPaymentAsync(
+            orderNumber, request, GetActor(), cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم تسجيل تحصيل المبلغ بنجاح");
+    }
+
+    [HttpPost("{orderNumber}/delivery-failed")]
+    public async Task<IActionResult> DeliveryFailed(
+        string orderNumber,
+        [FromBody] DeliveryFailedRequest request,
+        [FromServices] IValidator<DeliveryFailedRequest> validator,
+        CancellationToken cancellationToken)
+    {
+        var invalid = await ValidateAsync(request, validator, cancellationToken);
+        if (invalid is not null)
+            return invalid;
+        var result = await _delivery.MarkDeliveryFailedAsync(
+            orderNumber, request, GetActor(), cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم تسجيل تعذر التوصيل بنجاح");
+    }
+
+    [HttpGet("{orderNumber}/delivery")]
+    public async Task<IActionResult> GetDelivery(
+        string orderNumber,
+        CancellationToken cancellationToken)
+    {
+        var result = await _delivery.GetDeliveryAsync(orderNumber, cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم جلب بيانات التوصيل بنجاح");
     }
 
     private async Task<IActionResult?> ValidateAsync<T>(
