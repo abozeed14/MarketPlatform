@@ -18,6 +18,8 @@ public class MarketDbContext : DbContext, IApplicationDbContext
 
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<PhoneVerification> PhoneVerifications => Set<PhoneVerification>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
     public DbSet<Address> Addresses => Set<Address>();
     public DbSet<Zone> Zones => Set<Zone>();
     public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
@@ -78,8 +80,20 @@ public class MarketDbContext : DbContext, IApplicationDbContext
         b.Entity<Order>().HasIndex(o => o.OrderNumber).IsUnique();
         b.Entity<OrderItem>().Property(i => i.ItemNote).HasMaxLength(200);
         b.Entity<CartItem>().Property(i => i.ItemNote).HasMaxLength(200);
+        b.Entity<Customer>().HasIndex(customer => customer.Phone).IsUnique();
+        b.Entity<AdminUser>().HasIndex(admin => admin.Phone).IsUnique();
         b.Entity<ProductWeightOption>().HasKey(w => new { w.ProductId, w.WeightKg });
         b.Entity<Customer>().Property(c => c.Username).HasMaxLength(20);
+        b.Entity<RefreshToken>().HasIndex(token => token.TokenHash).IsUnique();
+        b.Entity<RefreshToken>().HasIndex(token => new { token.UserType, token.UserId, token.FamilyId });
+        b.Entity<RefreshToken>().Property(token => token.ConcurrencyStamp).IsConcurrencyToken();
+        b.Entity<LoginAttempt>().HasIndex(attempt => attempt.LoginKeyHash).IsUnique();
+        b.Entity<LoginAttempt>().Property(attempt => attempt.ConcurrencyStamp).IsConcurrencyToken();
+        b.Entity<Address>().HasIndex(address => address.CustomerId)
+            .IsUnique()
+            .HasFilter("\"IsDefault\" = TRUE");
+        b.Entity<PhoneVerification>().HasIndex(verification =>
+            new { verification.Phone, verification.Purpose, verification.IsUsed });
         b.Entity<Customer>().ToTable(t => t.HasCheckConstraint(
             "CK_Customers_Username_Length",
             "\"Username\" IS NULL OR char_length(\"Username\") BETWEEN 3 AND 20"));

@@ -1,6 +1,7 @@
 using MarketPlatform.Application.Catalog;
 using MarketPlatform.Application.Common.Models;
 using MarketPlatform.Api.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MarketPlatform.Api.Controllers;
@@ -31,6 +32,7 @@ public class CatalogController : ControllerBase
     }
 
     [HttpPost("categories")]
+    [Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> CreateCategory(
         [FromBody] CreateCategoryRequest request,
         CancellationToken cancellationToken = default)
@@ -63,6 +65,7 @@ public class CatalogController : ControllerBase
     }
 
     [HttpPost("products")]
+    [Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> CreateProduct(
         [FromBody] CreateProductRequest request,
         CancellationToken cancellationToken = default)
@@ -72,6 +75,7 @@ public class CatalogController : ControllerBase
     }
 
     [HttpPut("products/{id:int}")]
+    [Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> UpdateProduct(
         int id,
         [FromBody] UpdateProductRequest request,
@@ -83,6 +87,7 @@ public class CatalogController : ControllerBase
 
     /// <summary>Manual availability toggle — the ONLY availability mechanism in the MVP.</summary>
     [HttpPatch("products/{id:int}/availability")]
+    [Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> SetAvailability(
         int id,
         [FromBody] SetAvailabilityRequest request,
@@ -93,6 +98,7 @@ public class CatalogController : ControllerBase
     }
 
     [HttpPut("products/{id:int}/weight-options")]
+    [Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> SetWeightOptions(
         int id,
         [FromBody] SetWeightOptionsRequest request,

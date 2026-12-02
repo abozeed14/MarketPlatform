@@ -9,7 +9,5 @@ public class PhoneVerification : BaseEntity<int>
     public DateTime ExpiresAt { get; set; }
     public int Attempts { get; set; }
     public bool IsUsed { get; set; }
-    public string Purpose { get; set; } = "LinkPastOrders"; // ONLY purpose in the MVP
+    public string Purpose { get; set; } = null!; // Registration / PasswordReset
 }
-// NOT used in the guest checkout flow. OTP provider still open —
-// build behind one interface when it is added.

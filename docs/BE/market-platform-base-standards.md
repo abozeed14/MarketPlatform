@@ -259,8 +259,10 @@ Mapping rule: `Result<T>.IsSuccess == true` → HTTP 200/201 + `ApiResponse<T>{ 
 | `SLOT_UNAVAILABLE` | 400 | The slot is in the past, or less than 2 hours before its start. |
 | `PRODUCT_UNAVAILABLE` | 409 | A product in the order is not available. |
 | `PHONE_ALREADY_REGISTERED` | 409 | The phone number already has an account. |
+| `PHONE_NOT_VERIFIED` | 403 | The customer must verify phone ownership before login. |
 | `INVALID_CREDENTIALS` | 401 | Wrong phone/username or password. Do not say which one was wrong. |
 | `OTP_EXPIRED` / `OTP_INVALID` | 400 | The phone-verification code is wrong or expired. |
+| `ADDRESS_LIMIT_REACHED` | 409 | A registered customer already has the maximum of five addresses. |
 | `INTERNAL_ERROR` | 500 | Anything unhandled. `Message` is generic Arabic; details go to logs only. |
 
 Do not invent a new code in a service. Add it to this table first.
@@ -301,7 +303,7 @@ Do not invent a new code in a service. Add it to this table first.
 - Registration: phone (mandatory) + password + name. **OTP once at account creation** to prove the phone belongs to the customer. No OTP per order.
 - **Password reset: phone OTP only.** No email reset flow exists.
 - Guest checkout stays available: a guest order needs phone + name only, no account, no password, no OTP.
-- Password rules: minimum 8 characters. Stored as a **hash only** — never plain text, never reversible. Use the framework password hasher. After 5 failed login attempts, lock the account / throttle logins; do not reveal whether the phone or the password was wrong (`INVALID_CREDENTIALS` either way).
+- Password rules: minimum 8 characters. Stored as a **hash only** — never plain text, never reversible. Use the framework password hasher. After 5 consecutive failed login attempts for one phone, lock login for 15 minutes; reset the counter after successful login or lockout expiry. Do not reveal whether the phone or the password was wrong (`INVALID_CREDENTIALS` either way).
 
 ### 6.2 Admin / staff accounts
 
@@ -311,7 +313,7 @@ Do not invent a new code in a service. Add it to this table first.
 
 ### 6.3 Tokens
 
-- Access token: **JWT, 1 hour** (decision 3). Refresh token: rotating, stored hashed, revocable on logout / password change.
+- Access token: **JWT, 1 hour** (decision 3). Refresh token: rotating, stored hashed, expires after **30 days**, and is revocable on logout / password change.
 - The token carries: user id, role, and phone. It does not carry permissions lists or business data.
 - Every admin/staff endpoint requires a valid token. There are no unprotected admin endpoints in production — see §13, this is currently a gap in the built code.
 

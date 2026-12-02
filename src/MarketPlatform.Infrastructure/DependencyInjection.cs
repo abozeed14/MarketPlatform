@@ -1,3 +1,5 @@
+using MarketPlatform.Application.Identity;
+using MarketPlatform.Infrastructure.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,7 +14,11 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        // TODO: register repositories / Telegram sender / file storage here, as modules are built.
+        services.AddSingleton<IPasswordHashService, FrameworkPasswordHashService>();
+        services.AddScoped<IPhoneOtpSender, DevelopmentPhoneOtpSender>();
+        services.AddSingleton<JwtSigningKey>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddScoped<IGuestOrderLinker, GuestOrderLinker>();
         return services;
     }
 }

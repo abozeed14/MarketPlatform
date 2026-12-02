@@ -1,9 +1,13 @@
 using System.Net;
+using System.Collections.Concurrent;
 using System.Text.Json;
+using MarketPlatform.Application.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;
 using MarketPlatform.Infrastructure.Persistence;
@@ -82,8 +86,18 @@ internal sealed class TestApiFactory : WebApplicationFactory<Program>
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = _connectionString
+                ["ConnectionStrings:DefaultConnection"] = _connectionString,
+                ["Jwt:SigningKey"] = "identity-tests-only-signing-key-32-bytes-minimum",
+                ["Jwt:Issuer"] = "MarketPlatform.Tests",
+                ["Jwt:Audience"] = "MarketPlatform.Tests"
             });
+        });
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IPhoneOtpSender>();
+            services.AddSingleton<CapturingPhoneOtpSender>();
+            services.AddSingleton<IPhoneOtpSender>(
+                provider => provider.GetRequiredService<CapturingPhoneOtpSender>());
         });
     }
 
@@ -100,4 +114,20 @@ internal sealed class TestApiFactory : WebApplicationFactory<Program>
 
         return value;
     }
+}
+
+internal sealed class CapturingPhoneOtpSender : IPhoneOtpSender
+{
+    private readonly ConcurrentDictionary<string, string> _codes = new();
+
+    public Task SendAsync(string phone, string code, CancellationToken cancellationToken)
+    {
+        _codes[phone] = code;
+        return Task.CompletedTask;
+    }
+
+    public string GetCode(string phone) =>
+        _codes.TryGetValue(phone, out var code)
+            ? code
+            : throw new InvalidOperationException("No OTP was sent for the phone.");
 }

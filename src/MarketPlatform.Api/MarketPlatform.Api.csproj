@@ -4,9 +4,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>08c1a9b7-51e3-4fb2-9150-4a1f1bd81e7a</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
     <!-- Required by dotnet-ef: the Design package must be referenced by the startup project. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0">
