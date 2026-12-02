@@ -36,6 +36,38 @@ public sealed class IdentityEndpointsTests
     }
 
     [PostgresFact]
+    public async Task CorrectOtpIsRejectedAfterFiveFailedAttempts()
+    {
+        using var factory = await CreateInitializedFactoryAsync();
+        using var client = factory.CreateClient();
+        var phone = NewPhone();
+
+        using var registrationResponse = await client.PostAsJsonAsync(
+            "/api/v1/identity/register",
+            new { phone, password = "Password123!", name = "OTP test customer" });
+        Assert.Equal(HttpStatusCode.Created, registrationResponse.StatusCode);
+
+        var sender = factory.Services.GetRequiredService<CapturingPhoneOtpSender>();
+        var correctCode = sender.GetCode(phone);
+        var wrongCode = correctCode == "000000" ? "000001" : "000000";
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var wrongCodeResponse = await client.PostAsJsonAsync(
+                "/api/v1/identity/verify-phone",
+                new { phone, code = wrongCode });
+            await AssertErrorAsync(
+                wrongCodeResponse, HttpStatusCode.BadRequest, "OTP_INVALID");
+        }
+
+        using var correctCodeResponse = await client.PostAsJsonAsync(
+            "/api/v1/identity/verify-phone",
+            new { phone, code = correctCode });
+        await AssertErrorAsync(
+            correctCodeResponse, HttpStatusCode.BadRequest, "OTP_INVALID");
+    }
+
+    [PostgresFact]
     public async Task LoginWithWrongPasswordReturnsInvalidCredentials()
     {
         using var factory = await CreateInitializedFactoryAsync();
