@@ -390,8 +390,21 @@ public sealed class DeliveryService : IDeliveryService
         }
         else
         {
+            var previousFailureReasonId = delivery.DeliveryFailedReasonId;
             delivery.CourierId = courier.Id;
             delivery.AssignedAt = UtcNow;
+            delivery.DeliveryFailedReasonId = null;
+            delivery.DeliveryFailedAt = null;
+            if (previousFailureReasonId.HasValue)
+            {
+                AddChangeLog(
+                    order.Id,
+                    actor,
+                    "DeliveryFailureCleared",
+                    previousFailureReasonId.Value.ToString(CultureInfo.InvariantCulture),
+                    null,
+                    "Courier reassigned");
+            }
         }
         order.CourierId = courier.Id;
         AddChangeLog(
@@ -423,7 +436,20 @@ public sealed class DeliveryService : IDeliveryService
             delivery is null ||
             delivery.DeliveredAt.HasValue)
             return Conflict<DeliveryRecordDto>();
+        var previousFailureReasonId = delivery.DeliveryFailedReasonId;
         delivery.DeliveredAt = UtcNow;
+        delivery.DeliveryFailedReasonId = null;
+        delivery.DeliveryFailedAt = null;
+        if (previousFailureReasonId.HasValue)
+        {
+            AddChangeLog(
+                order.Id,
+                actor,
+                "DeliveryFailureCleared",
+                previousFailureReasonId.Value.ToString(CultureInfo.InvariantCulture),
+                null,
+                "Delivery completed");
+        }
         var transition = await _ordering.TransitionOrderStatusAsync(
             orderNumber, OrderStatus.Completed, actor, cancellationToken);
         if (!transition.IsSuccess)
@@ -449,18 +475,21 @@ public sealed class DeliveryService : IDeliveryService
         var payment = await _database.Payments.FirstOrDefaultAsync(
             item => item.OrderId == order.Id, cancellationToken);
         if (order.Status != OrderStatus.Completed ||
-            delivery?.DeliveredAt is null ||
+            delivery is null ||
+            delivery.DeliveredAt is null ||
             payment is not { Status: PaymentStatus.Pending } ||
             order.PaymentStatus != PaymentStatus.Pending)
             return Conflict<DeliveryRecordDto>();
+        if (request.CollectedByCourierId != delivery.CourierId)
+            return ValidationFailure<DeliveryRecordDto>("يجب أن يكون المحصل هو المندوب المعين للطلب");
+        var collector = await _database.Couriers.FirstOrDefaultAsync(
+            courier => courier.Id == delivery.CourierId,
+            cancellationToken);
+        if (collector is not { IsActive: true })
+            return ValidationFailure<DeliveryRecordDto>("المندوب المعين غير نشط");
         if (!order.FinalTotal.HasValue || request.AmountCollected != order.FinalTotal.Value)
             return ValidationFailure<DeliveryRecordDto>(
                 "المبلغ المحصل يجب أن يساوي إجمالي الطلب النهائي");
-        var collector = await _database.Couriers.FirstOrDefaultAsync(
-            courier => courier.Id == request.CollectedByCourierId,
-            cancellationToken);
-        if (collector is null)
-            return ValidationFailure<DeliveryRecordDto>("المندوب المحصل غير صالح");
 
         payment.AmountCollected = request.AmountCollected;
         payment.CollectedAt = UtcNow;

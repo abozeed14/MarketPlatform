@@ -213,10 +213,11 @@ public sealed class OrderingServiceTests
             order.Value.OrderNumber, courier.Value!.Id, "Staff:1");
         var delivered = await delivery.DeliverOrderAsync(order.Value.OrderNumber, "Staff:1");
         Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
+        var finalTotal = order.Value.FinalTotal!.Value;
 
         var wrongAmount = await delivery.CollectPaymentAsync(
             order.Value.OrderNumber,
-            new CollectPaymentRequest(order.Value.CurrentTotal + 1m, courier.Value.Id),
+            new CollectPaymentRequest(finalTotal + 1m, courier.Value.Id),
             "Staff:1");
 
         Assert.False(wrongAmount.IsSuccess);
@@ -229,20 +230,156 @@ public sealed class OrderingServiceTests
 
         var collected = await delivery.CollectPaymentAsync(
             order.Value.OrderNumber,
-            new CollectPaymentRequest(order.Value.CurrentTotal, courier.Value.Id),
+            new CollectPaymentRequest(finalTotal, courier.Value.Id),
             "Staff:1");
 
         Assert.True(collected.IsSuccess, collected.ErrorMessage);
         var paidPayment = await database.Payments.SingleAsync();
         Assert.Equal(PaymentStatus.Paid, paidPayment.Status);
-        Assert.Equal(order.Value.CurrentTotal, paidPayment.AmountCollected);
+        Assert.Equal(finalTotal, paidPayment.AmountCollected);
         Assert.NotNull(paidPayment.CollectedAt);
         Assert.Equal(courier.Value.Id, paidPayment.CollectedBy);
         Assert.Equal(PaymentStatus.Paid, collected.Value!.PaymentStatus);
+        Assert.Equal(PaymentStatus.Paid, (await database.Orders.SingleAsync()).PaymentStatus);
         Assert.Equal(OrderStatus.Completed, (await database.Orders.SingleAsync()).Status);
         Assert.Contains(
             await database.OrderStatusHistory.ToListAsync(),
             history => history.ToStatus == OrderStatus.Completed);
+    }
+
+    [Fact]
+    public async Task PaymentCollectionRejectsDifferentCourier()
+    {
+        await using var database = CreateDatabase();
+        var assigned = await CreateAssignedInProgressOrderAsync(database);
+        var otherCourier = await assigned.Service.CreateCourierAsync(
+            new CreateCourierRequest("Other courier", "+201012345679"));
+        Assert.True(otherCourier.IsSuccess, otherCourier.ErrorMessage);
+        var delivered = await assigned.Service.DeliverOrderAsync(
+            assigned.OrderNumber, "Staff:1");
+        Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
+
+        var result = await assigned.Service.CollectPaymentAsync(
+            assigned.OrderNumber,
+            new CollectPaymentRequest(assigned.FinalTotal, otherCourier.Value!.Id),
+            "Staff:1");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", result.ErrorCode);
+        var payment = await database.Payments.SingleAsync();
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+        Assert.Equal(0m, payment.AmountCollected);
+        Assert.Null(payment.CollectedAt);
+        Assert.Null(payment.CollectedBy);
+        Assert.Equal(
+            PaymentStatus.Pending,
+            (await database.Orders.SingleAsync()).PaymentStatus);
+    }
+
+    [Fact]
+    public async Task PaymentCollectionRejectsInactiveAssignedCourier()
+    {
+        await using var database = CreateDatabase();
+        var assigned = await CreateAssignedInProgressOrderAsync(database);
+        var delivered = await assigned.Service.DeliverOrderAsync(
+            assigned.OrderNumber, "Staff:1");
+        Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
+        Assert.True((await assigned.Service.SetCourierActiveAsync(
+            assigned.CourierId, false)).IsSuccess);
+
+        var result = await assigned.Service.CollectPaymentAsync(
+            assigned.OrderNumber,
+            new CollectPaymentRequest(assigned.FinalTotal, assigned.CourierId),
+            "Staff:1");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", result.ErrorCode);
+        var payment = await database.Payments.SingleAsync();
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+        Assert.Equal(0m, payment.AmountCollected);
+        Assert.Null(payment.CollectedAt);
+        Assert.Null(payment.CollectedBy);
+        Assert.Equal(
+            PaymentStatus.Pending,
+            (await database.Orders.SingleAsync()).PaymentStatus);
+    }
+
+    [Fact]
+    public async Task ReassigningCourierClearsPreviousDeliveryFailure()
+    {
+        await using var database = CreateDatabase();
+        var assigned = await CreateAssignedInProgressOrderAsync(database);
+        var reasonId = await AddDeliveryFailureReasonAsync(database);
+        var failed = await assigned.Service.MarkDeliveryFailedAsync(
+            assigned.OrderNumber, new DeliveryFailedRequest(reasonId), "Staff:1");
+        Assert.True(failed.IsSuccess, failed.ErrorMessage);
+        var replacement = await assigned.Service.CreateCourierAsync(
+            new CreateCourierRequest("Replacement courier", "+201012345679"));
+        Assert.True(replacement.IsSuccess, replacement.ErrorMessage);
+
+        var reassigned = await assigned.Service.AssignCourierAsync(
+            assigned.OrderNumber, replacement.Value!.Id, "Staff:1");
+
+        Assert.True(reassigned.IsSuccess, reassigned.ErrorMessage);
+        var delivery = await database.Deliveries.SingleAsync();
+        Assert.Null(delivery.DeliveryFailedReasonId);
+        Assert.Null(delivery.DeliveryFailedAt);
+        Assert.Contains(
+            await database.OrderChangeLogs.ToListAsync(),
+            log => log.FieldChanged == "DeliveryFailureCleared");
+    }
+
+    [Fact]
+    public async Task ReassignedDeliveryCanCompleteWithoutStaleFailureReason()
+    {
+        await using var database = CreateDatabase();
+        var assigned = await CreateAssignedInProgressOrderAsync(database);
+        var reasonId = await AddDeliveryFailureReasonAsync(database);
+        var failed = await assigned.Service.MarkDeliveryFailedAsync(
+            assigned.OrderNumber, new DeliveryFailedRequest(reasonId), "Staff:1");
+        Assert.True(failed.IsSuccess, failed.ErrorMessage);
+        var replacement = await assigned.Service.CreateCourierAsync(
+            new CreateCourierRequest("Replacement courier", "+201012345679"));
+        Assert.True(replacement.IsSuccess, replacement.ErrorMessage);
+        var reassigned = await assigned.Service.AssignCourierAsync(
+            assigned.OrderNumber, replacement.Value!.Id, "Staff:1");
+        Assert.True(reassigned.IsSuccess, reassigned.ErrorMessage);
+
+        var delivered = await assigned.Service.DeliverOrderAsync(
+            assigned.OrderNumber, "Staff:1");
+
+        Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
+        Assert.Null(delivered.Value!.DeliveryFailureReasonId);
+        Assert.Null(delivered.Value.DeliveryFailedAt);
+        Assert.NotNull(delivered.Value.DeliveredAt);
+        Assert.Equal(
+            OrderStatus.Completed,
+            (await database.Orders.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task SuccessfulDeliveryClearsPreviousFailureMetadata()
+    {
+        await using var database = CreateDatabase();
+        var assigned = await CreateAssignedInProgressOrderAsync(database);
+        var reasonId = await AddDeliveryFailureReasonAsync(database);
+        var failed = await assigned.Service.MarkDeliveryFailedAsync(
+            assigned.OrderNumber, new DeliveryFailedRequest(reasonId), "Staff:1");
+        Assert.True(failed.IsSuccess, failed.ErrorMessage);
+
+        var delivered = await assigned.Service.DeliverOrderAsync(
+            assigned.OrderNumber, "Staff:1");
+
+        Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
+        Assert.Null(delivered.Value!.DeliveryFailureReasonId);
+        Assert.Null(delivered.Value.DeliveryFailedAt);
+        Assert.NotNull(delivered.Value.DeliveredAt);
+        Assert.Contains(
+            await database.OrderChangeLogs.ToListAsync(),
+            log => log.FieldChanged == "DeliveryFailureCleared");
+        Assert.Equal(
+            OrderStatus.Completed,
+            (await database.Orders.SingleAsync()).Status);
     }
 
     [Fact]
@@ -406,6 +543,46 @@ public sealed class OrderingServiceTests
 
     private static DeliveryService CreateDeliveryService(OrderingTestDbContext database) =>
         new(database, CreateService(database), new FixedTimeProvider(UtcNow()));
+
+    private static async Task<(
+        string OrderNumber,
+        decimal FinalTotal,
+        int CourierId,
+        DeliveryService Service)> CreateAssignedInProgressOrderAsync(
+            OrderingTestDbContext database)
+    {
+        var data = await SeedAsync(database);
+        var ordering = CreateService(database);
+        var created = await ordering.CreateOrderAsync(Request(data.Product.Id), null);
+        Assert.True(created.IsSuccess, created.ErrorMessage);
+        var confirmed = await ordering.ConfirmOrderAsync(
+            created.Value!.OrderNumber, "Staff:1");
+        Assert.True(confirmed.IsSuccess, confirmed.ErrorMessage);
+        var delivery = CreateDeliveryService(database);
+        var courier = await delivery.CreateCourierAsync(
+            new CreateCourierRequest("Test courier", "+201012345678"));
+        Assert.True(courier.IsSuccess, courier.ErrorMessage);
+        var assigned = await delivery.AssignCourierAsync(
+            created.Value.OrderNumber, courier.Value!.Id, "Staff:1");
+        Assert.True(assigned.IsSuccess, assigned.ErrorMessage);
+        var order = await database.Orders.SingleAsync(
+            candidate => candidate.OrderNumber == created.Value.OrderNumber);
+
+        return (
+            order.OrderNumber,
+            order.FinalTotal!.Value,
+            courier.Value.Id,
+            delivery);
+    }
+
+    private static async Task<int> AddDeliveryFailureReasonAsync(
+        OrderingTestDbContext database)
+    {
+        var reason = new DeliveryFailureReason { ReasonAr = "سبب اختبار", IsActive = true };
+        database.DeliveryFailureReasons.Add(reason);
+        await database.SaveChangesAsync();
+        return reason.Id;
+    }
 
     private static async Task<SeedData> SeedAsync(
         OrderingTestDbContext database,
