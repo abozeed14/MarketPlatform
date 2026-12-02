@@ -816,10 +816,21 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.Property<int?>("CustomerId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("GuestPhone")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique()
+                        .HasFilter("\"CustomerId\" IS NOT NULL");
+
+                    b.HasIndex("GuestPhone")
+                        .IsUnique()
+                        .HasFilter("\"CustomerId\" IS NULL");
 
                     b.ToTable("Carts");
                 });
@@ -865,6 +876,8 @@ namespace MarketPlatform.Infrastructure.Migrations
 
                     b.HasIndex("CartId");
 
+                    b.HasIndex("ProductId");
+
                     b.ToTable("CartItems");
                 });
 
@@ -900,7 +913,15 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.Property<int>("CustomerId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("CustomerNameSnapshot")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("CustomerNotes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CustomerPhoneSnapshot")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<decimal>("DeliveryFee")
@@ -920,6 +941,9 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.Property<decimal?>("FinalTotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("IsSlotReserved")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("OrderNumber")
                         .IsRequired()
@@ -1069,7 +1093,39 @@ namespace MarketPlatform.Infrastructure.Migrations
 
                     b.HasIndex("OrderId");
 
+                    b.HasIndex("ProductId");
+
                     b.ToTable("OrderItems");
+                });
+
+            modelBuilder.Entity("MarketPlatform.Domain.Ordering.OrderNumberCounter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Year")
+                        .IsUnique();
+
+                    b.ToTable("OrderNumberCounters");
                 });
 
             modelBuilder.Entity("MarketPlatform.Domain.Ordering.OrderStatusHistory", b =>
@@ -1190,6 +1246,12 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .HasForeignKey("CartId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("MarketPlatform.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MarketPlatform.Domain.Ordering.Order", b =>
@@ -1209,6 +1271,12 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .WithMany("Items")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MarketPlatform.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

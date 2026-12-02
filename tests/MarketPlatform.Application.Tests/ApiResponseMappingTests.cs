@@ -43,6 +43,27 @@ public class ApiResponseMappingTests
         Assert.Null(response.Data);
     }
 
+    [Theory]
+    [InlineData("PRODUCT_UNAVAILABLE", StatusCodes.Status409Conflict)]
+    [InlineData("SLOT_FULL", StatusCodes.Status409Conflict)]
+    [InlineData("CONFLICT", StatusCodes.Status409Conflict)]
+    [InlineData("SLOT_UNAVAILABLE", StatusCodes.Status400BadRequest)]
+    [InlineData("NOT_FOUND", StatusCodes.Status404NotFound)]
+    public void MapsOrderingBusinessFailuresToCatalogHttpStatuses(
+        string errorCode,
+        int expectedStatusCode)
+    {
+        var result = Result<string>.Failure(errorCode, "تعذر تنفيذ الطلب", [errorCode])
+            .ToApiActionResult(CreateContext(), "تم بنجاح");
+
+        Assert.Equal(expectedStatusCode, result.StatusCode);
+        var response = Assert.IsType<ApiResponse<string>>(
+            Assert.IsType<ObjectResult>(result).Value);
+        Assert.False(response.Success);
+        Assert.Equal(new[] { errorCode }, response.Errors);
+        Assert.Null(response.Data);
+    }
+
     private static DefaultHttpContext CreateContext()
     {
         var context = new DefaultHttpContext();

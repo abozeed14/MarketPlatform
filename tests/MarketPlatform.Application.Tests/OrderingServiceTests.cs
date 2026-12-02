@@ -1,0 +1,370 @@
+using MarketPlatform.Application.Common.Interfaces;
+using MarketPlatform.Application.Ordering;
+using MarketPlatform.Domain.Catalog;
+using MarketPlatform.Domain.Common;
+using MarketPlatform.Domain.Delivery;
+using MarketPlatform.Domain.Identity;
+using MarketPlatform.Domain.Notifications;
+using MarketPlatform.Domain.Ordering;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace MarketPlatform.Application.Tests;
+
+public sealed class OrderingServiceTests
+{
+    [Fact]
+    public async Task CreateOrderWithUnavailableProductReturnsProductUnavailable()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, productAvailable: false);
+        var service = CreateService(database);
+
+        var result = await service.CreateOrderAsync(Request(data.Product.Id), null);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("PRODUCT_UNAVAILABLE", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task EleventhScheduledOrderForSlotReturnsSlotFull()
+    {
+        var databaseName = Guid.NewGuid().ToString();
+        await using var database = CreateDatabase(databaseName);
+        var data = await SeedAsync(database, slotDate: Today().AddDays(1));
+
+        for (var index = 0; index < 10; index++)
+        {
+            await using var requestDatabase = CreateDatabase(databaseName);
+            var service = CreateService(requestDatabase);
+            var request = Request(data.Product.Id, DeliveryType.Scheduled, data.Slot.Id);
+            request.Phone = $"+20101234{index:0000}";
+            var result = await service.CreateOrderAsync(request, null);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+        }
+
+        await using var finalRequestDatabase = CreateDatabase(databaseName);
+        var finalService = CreateService(finalRequestDatabase);
+        var eleventh = Request(data.Product.Id, DeliveryType.Scheduled, data.Slot.Id);
+        eleventh.Phone = "+201012349999";
+        var failure = await finalService.CreateOrderAsync(eleventh, null);
+
+        Assert.False(failure.IsSuccess);
+        Assert.Equal("SLOT_FULL", failure.ErrorCode);
+        Assert.Equal(10, await finalRequestDatabase.DeliverySlotInstances
+            .Where(slot => slot.Id == data.Slot.Id)
+            .Select(slot => slot.ReservedCount)
+            .SingleAsync());
+    }
+
+    [Fact]
+    public async Task ScheduledSlotStartingInLessThanTwoHoursIsUnavailable()
+    {
+        await using var database = CreateDatabase();
+        var localNow = CairoNow();
+        var startTime = TimeOnly.FromDateTime(localNow.AddHours(1));
+        var data = await SeedAsync(database, slotDate: Today(), slotStart: startTime);
+        var service = CreateService(database);
+
+        var result = await service.CreateOrderAsync(
+            Request(data.Product.Id, DeliveryType.Scheduled, data.Slot.Id), null);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("SLOT_UNAVAILABLE", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task AvailableSlotsOmitsFullSlots()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, slotDate: Today().AddDays(1));
+        data.Slot.ReservedCount = 10;
+        data.Slot.IsFull = true;
+        await database.SaveChangesAsync();
+        var service = CreateService(database);
+
+        var result = await service.GetAvailableSlotsAsync(data.Slot.SlotDate);
+
+        Assert.True(result.IsSuccess);
+        Assert.DoesNotContain(result.Value!, slot => slot.SlotId == data.Slot.Id);
+    }
+
+    [Fact]
+    public async Task AvailableSlotsOmitsSlotsStartingInLessThanTwoHours()
+    {
+        await using var database = CreateDatabase();
+        var startTime = TimeOnly.FromDateTime(CairoNow().AddHours(1));
+        var data = await SeedAsync(database, slotDate: Today(), slotStart: startTime);
+        var service = CreateService(database);
+
+        var result = await service.GetAvailableSlotsAsync(data.Slot.SlotDate);
+
+        Assert.True(result.IsSuccess);
+        Assert.DoesNotContain(result.Value!, slot => slot.SlotId == data.Slot.Id);
+    }
+
+    [Fact]
+    public async Task TrackingWithWrongPhoneReturnsNotFound()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var service = CreateService(database);
+        var created = await service.CreateOrderAsync(Request(data.Product.Id), null);
+        Assert.True(created.IsSuccess);
+
+        var tracked = await service.TrackOrderAsync(created.Value!.OrderNumber, "+201099999999");
+
+        Assert.False(tracked.IsSuccess);
+        Assert.Equal("NOT_FOUND", tracked.ErrorCode);
+    }
+
+    [Fact]
+    public async Task PendingOrderCannotTransitionDirectlyToCompleted()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var service = CreateService(database);
+        var created = await service.CreateOrderAsync(Request(data.Product.Id), null);
+        Assert.True(created.IsSuccess);
+
+        var transition = await service.TransitionOrderStatusAsync(
+            created.Value!.OrderNumber, OrderStatus.Completed, "Staff:1");
+
+        Assert.False(transition.IsSuccess);
+        Assert.Equal("CONFLICT", transition.ErrorCode);
+    }
+
+    [Fact]
+    public async Task WeighedOrderStoresEstimateAndFixesActualPrice()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, weighed: true);
+        var service = CreateService(database);
+        var request = Request(data.Product.Id);
+        request.Items = [new CartItemRequest(data.Product.Id, 1, 0.5m)];
+
+        var created = await service.CreateOrderAsync(request, null);
+        Assert.True(created.IsSuccess, created.ErrorMessage);
+        Assert.Equal(50m, created.Value!.Items[0].EstimatedLineTotal);
+
+        var fixedOrder = await service.FixOrderWeightAsync(
+            created.Value.OrderNumber,
+            new FixOrderWeightRequest(created.Value.Items[0].Id, 0.6m),
+            "Staff:1");
+
+        Assert.True(fixedOrder.IsSuccess, fixedOrder.ErrorMessage);
+        Assert.Equal(60m, fixedOrder.Value!.Items[0].FinalLineTotal);
+        Assert.Equal(85m, fixedOrder.Value.CurrentTotal);
+        Assert.Equal(75m, fixedOrder.Value.EstimatedTotal);
+        Assert.Equal(85m, fixedOrder.Value.FinalTotal);
+    }
+
+    [Fact]
+    public async Task CustomerCannotCancelAfterOrderLeavesPendingConfirmation()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var service = CreateService(database);
+        var request = Request(data.Product.Id);
+        var created = await service.CreateOrderAsync(request, null);
+        Assert.True(created.IsSuccess);
+
+        var confirmed = await service.ConfirmOrderAsync(created.Value!.OrderNumber, "Staff:1");
+        Assert.True(confirmed.IsSuccess);
+        var cancellation = await service.CancelCustomerOrderAsync(
+            confirmed.Value!.OrderNumber, request.Phone);
+
+        Assert.False(cancellation.IsSuccess);
+        Assert.Equal("CONFLICT", cancellation.ErrorCode);
+    }
+
+    private static OrderingTestDbContext CreateDatabase(string? databaseName = null)
+    {
+        var options = new DbContextOptionsBuilder<OrderingTestDbContext>()
+            .UseInMemoryDatabase(databaseName ?? Guid.NewGuid().ToString())
+            .Options;
+        return new OrderingTestDbContext(options);
+    }
+
+    private static OrderingService CreateService(OrderingTestDbContext database) =>
+        new(database, new FixedTimeProvider(UtcNow()));
+
+    private static async Task<SeedData> SeedAsync(
+        OrderingTestDbContext database,
+        bool productAvailable = true,
+        bool weighed = false,
+        DateOnly? slotDate = null,
+        TimeOnly? slotStart = null)
+    {
+        var zone = new Zone { Name = "Test zone", DeliveryFee = 25m, IsActive = true };
+        var category = new Category { NameAr = "تصنيف", SortOrder = 1, IsActive = true };
+        var product = new Product
+        {
+            NameAr = "منتج اختبار",
+            Category = category,
+            CategoryId = 1,
+            PricingType = weighed ? PricingType.Weighed : PricingType.Fixed,
+            Unit = weighed ? "Kg" : "Piece",
+            PricePerUnit = 100m,
+            IsActive = true,
+            IsAvailable = productAvailable
+        };
+        if (weighed)
+        {
+            product.WeightOptions.Add(new ProductWeightOption
+            {
+                WeightKg = 0.5m,
+                IsActive = true
+            });
+        }
+
+        var template = new DeliverySlotTemplate
+        {
+            Label = "14:00 - 16:00",
+            StartTime = slotStart ?? new TimeOnly(14, 0),
+            EndTime = (slotStart ?? new TimeOnly(14, 0)).AddHours(2),
+            MaxOrdersPerSlot = 10,
+            IsActive = true
+        };
+        var slot = new DeliverySlotInstance
+        {
+            Template = template,
+            SlotDate = slotDate ?? Today().AddDays(1),
+            ReservedCount = 0,
+            IsFull = false
+        };
+        database.Zones.Add(zone);
+        database.Categories.Add(category);
+        database.Products.Add(product);
+        database.StoreSettings.Add(new StoreSettings
+        {
+            FreeDeliveryEnabled = false,
+            FreeDeliveryThreshold = 500m
+        });
+        database.DeliverySlotTemplates.Add(template);
+        database.DeliverySlotInstances.Add(slot);
+        await database.SaveChangesAsync();
+        return new SeedData(product, zone, slot);
+    }
+
+    private static CreateOrderRequest Request(
+        int productId,
+        DeliveryType deliveryType = DeliveryType.Asap,
+        int? slotId = null) =>
+        new()
+        {
+            Phone = "+201012345678",
+            Name = "Test customer",
+            Address = new OrderAddressRequest { ZoneId = 1, Details = "Test address" },
+            DeliveryType = deliveryType,
+            SlotId = slotId,
+            Items = [new CartItemRequest(productId, 1)]
+        };
+
+    private static DateTimeOffset UtcNow()
+    {
+        var local = DateTime.SpecifyKind(
+            new DateTime(2026, 12, 2, 8, 0, 0), DateTimeKind.Unspecified);
+        return TimeZoneInfo.ConvertTimeToUtc(local, CairoTimeZone);
+    }
+
+    private static DateTime CairoNow() =>
+        TimeZoneInfo.ConvertTimeFromUtc(UtcNow().UtcDateTime, CairoTimeZone);
+
+    private static DateOnly Today() => DateOnly.FromDateTime(CairoNow());
+
+    private static TimeZoneInfo CairoTimeZone
+    {
+        get
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo");
+            }
+            catch (TimeZoneNotFoundException)
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById("Egypt Standard Time");
+            }
+        }
+    }
+
+    private sealed record SeedData(
+        Product Product,
+        Zone Zone,
+        DeliverySlotInstance Slot);
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+}
+
+internal sealed class OrderingTestDbContext(
+    DbContextOptions<OrderingTestDbContext> options)
+    : DbContext(options), IOrderingDbContext
+{
+    private static int _nextOrderNumber;
+
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Address> Addresses => Set<Address>();
+    public DbSet<PhoneVerification> PhoneVerifications => Set<PhoneVerification>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
+    public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductWeightOption> ProductWeightOptions => Set<ProductWeightOption>();
+    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
+    public DbSet<OrderChangeLog> OrderChangeLogs => Set<OrderChangeLog>();
+    public DbSet<Zone> Zones => Set<Zone>();
+    public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
+    public DbSet<DeliverySlotTemplate> DeliverySlotTemplates => Set<DeliverySlotTemplate>();
+    public DbSet<DeliverySlotInstance> DeliverySlotInstances => Set<DeliverySlotInstance>();
+    public DbSet<Courier> Couriers => Set<Courier>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<DeliveryFailureReason> DeliveryFailureReasons => Set<DeliveryFailureReason>();
+    public DbSet<Delivery> Deliveries => Set<Delivery>();
+    public DbSet<TelegramNotification> TelegramNotifications => Set<TelegramNotification>();
+
+    public Task<IOrderingTransaction> BeginOrderingTransactionAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IOrderingTransaction>(new NoopOrderingTransaction());
+
+    public Task LockSlotTemplateAsync(
+        int templateId,
+        CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task<int> NextOrderNumberAsync(
+        int year,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(Interlocked.Increment(ref _nextOrderNumber));
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ProductWeightOption>()
+            .HasKey(option => new { option.ProductId, option.WeightKg });
+        modelBuilder.Entity<Cart>()
+            .HasMany(cart => cart.Items).WithOne()
+            .HasForeignKey(item => item.CartId);
+        modelBuilder.Entity<Order>()
+            .HasMany(order => order.Items).WithOne()
+            .HasForeignKey(item => item.OrderId);
+        modelBuilder.Entity<DeliverySlotInstance>()
+            .HasOne(instance => instance.Template).WithMany()
+            .HasForeignKey(instance => instance.TemplateId);
+        modelBuilder.Entity<Order>()
+            .HasOne(order => order.Customer).WithMany(customer => customer.Orders)
+            .HasForeignKey(order => order.CustomerId);
+    }
+
+    private sealed class NoopOrderingTransaction : IOrderingTransaction
+    {
+        public Task CommitAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task RollbackAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+}

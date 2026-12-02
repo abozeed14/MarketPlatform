@@ -5,6 +5,7 @@ using MarketPlatform.Api.Middleware;
 using MarketPlatform.Infrastructure;
 using MarketPlatform.Infrastructure.Identity;
 using MarketPlatform.Infrastructure.Persistence;
+using MarketPlatform.Application.Ordering;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
@@ -61,6 +62,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddDbContext<MarketDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IApplicationDbContext>(
+    services => services.GetRequiredService<MarketDbContext>());
+builder.Services.AddScoped<IOrderingDbContext>(
     services => services.GetRequiredService<MarketDbContext>());
 
 // CORS for the future Angular apps (customer :4200, admin :4201).

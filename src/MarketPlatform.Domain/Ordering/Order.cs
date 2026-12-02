@@ -7,9 +7,12 @@ public class Order : BaseEntity<int>
 {
     public string OrderNumber { get; set; } = null!; // unique, shown to the customer for tracking
     public int CustomerId { get; set; }
+    public string CustomerNameSnapshot { get; set; } = null!;
+    public string CustomerPhoneSnapshot { get; set; } = null!;
     public string AddressSnapshot { get; set; } = null!; // address as it was at order time — never re-read from Addresses
     public int ZoneId { get; set; }
     public int? DeliverySlotInstanceId { get; set; } // null for ASAP
+    public bool IsSlotReserved { get; set; }
     public DeliveryType DeliveryType { get; set; }
     public decimal Subtotal { get; set; }
     public decimal DeliveryFee { get; set; }         // snapshot at order time; 0 if free delivery applied
