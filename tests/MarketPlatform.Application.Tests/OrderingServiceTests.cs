@@ -1,5 +1,7 @@
+using System.Globalization;
 using MarketPlatform.Application.Common.Interfaces;
 using MarketPlatform.Application.Delivery;
+using MarketPlatform.Application.Notifications;
 using MarketPlatform.Application.Ordering;
 using MarketPlatform.Domain.Catalog;
 using MarketPlatform.Domain.Common;
@@ -8,6 +10,7 @@ using MarketPlatform.Domain.Identity;
 using MarketPlatform.Domain.Notifications;
 using MarketPlatform.Domain.Ordering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace MarketPlatform.Application.Tests;
@@ -25,6 +28,87 @@ public sealed class OrderingServiceTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("PRODUCT_UNAVAILABLE", result.ErrorCode);
+        Assert.Empty(await database.TelegramNotifications.ToListAsync());
+    }
+
+    [Fact]
+    public async Task CreateOrderEnqueuesExactlyOnePendingSnapshotNotification()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var request = Request(data.Product.Id);
+        request.Items = [new CartItemRequest(data.Product.Id, 2)];
+
+        var result = await CreateService(database).CreateOrderAsync(request, null);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        var notification = await database.TelegramNotifications.SingleAsync();
+        Assert.Equal(result.Value!.OrderNumber, notification.Order.OrderNumber);
+        Assert.Equal(TelegramNotificationStatus.Pending, notification.Status);
+        Assert.Equal(0, notification.RetryCount);
+        Assert.Equal("test-admin-chat", notification.ChatId);
+        Assert.Contains(result.Value.OrderNumber, notification.MessageText);
+        Assert.Contains(request.Phone, notification.MessageText);
+        Assert.Contains(
+            result.Value.CurrentTotal.ToString("N2", CultureInfo.InvariantCulture),
+            notification.MessageText);
+        Assert.Contains("فوري", notification.MessageText);
+        Assert.Contains("عدد المنتجات: 2", notification.MessageText);
+    }
+
+    [Fact]
+    public async Task InvalidOrderDoesNotEnqueueNotification()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var request = Request(data.Product.Id);
+        request.Items = Array.Empty<CartItemRequest>();
+
+        var result = await CreateService(database).CreateOrderAsync(request, null);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", result.ErrorCode);
+        Assert.Empty(await database.Orders.ToListAsync());
+        Assert.Empty(await database.TelegramNotifications.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ScheduledNotificationContainsTheChosenSlotFromTheOrderSnapshot()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, slotDate: Today().AddDays(1));
+        database.ChangeTracker.Clear();
+        var request = Request(data.Product.Id, DeliveryType.Scheduled, data.Slot.Id);
+
+        var result = await CreateService(database).CreateOrderAsync(request, null);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        var notification = await database.TelegramNotifications.SingleAsync();
+        Assert.Contains("مجدول", notification.MessageText);
+        Assert.Contains("14:00", notification.MessageText);
+    }
+
+    [Fact]
+    public async Task BackgroundSendFailureDoesNotFailOrderCreationOrChangeItsStatus()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var result = await CreateService(database).CreateOrderAsync(Request(data.Product.Id), null);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        var notification = await database.TelegramNotifications.SingleAsync();
+        var processor = new TelegramNotificationProcessor(
+            database,
+            new FailedTelegramSender(),
+            new FixedTimeProvider(UtcNow()),
+            NullLogger<TelegramNotificationProcessor>.Instance);
+
+        await processor.ProcessDueNotificationsAsync(CancellationToken.None);
+
+        var order = await database.Orders.SingleAsync(
+            item => item.OrderNumber == result.Value!.OrderNumber);
+        Assert.Equal(OrderStatus.PendingConfirmation, order.Status);
+        Assert.Equal(TelegramNotificationStatus.Failed, notification.Status);
     }
 
     [Fact]
@@ -539,7 +623,20 @@ public sealed class OrderingServiceTests
     }
 
     private static OrderingService CreateService(OrderingTestDbContext database) =>
-        new(database, new FixedTimeProvider(UtcNow()));
+        new(database, new TestNotificationSettings("test-admin-chat"),
+            new FixedTimeProvider(UtcNow()));
+
+    private sealed record TestNotificationSettings(string? AdminChatId)
+        : ITelegramNotificationSettings;
+
+    private sealed class FailedTelegramSender : ITelegramSender
+    {
+        public Task<TelegramSendResult> SendAsync(
+            string chatId,
+            string message,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(TelegramSendResult.Failure("not configured"));
+    }
 
     private static DeliveryService CreateDeliveryService(OrderingTestDbContext database) =>
         new(database, CreateService(database), new FixedTimeProvider(UtcNow()));
@@ -756,6 +853,9 @@ internal sealed class OrderingTestDbContext(
         modelBuilder.Entity<Order>()
             .HasOne(order => order.Customer).WithMany(customer => customer.Orders)
             .HasForeignKey(order => order.CustomerId);
+        modelBuilder.Entity<TelegramNotification>()
+            .HasOne(notification => notification.Order).WithOne()
+            .HasForeignKey<TelegramNotification>(notification => notification.OrderId);
     }
 
     private sealed class NoopOrderingTransaction : IOrderingTransaction

@@ -786,7 +786,17 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<string>("MessageText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("NextRetryAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RetryCount")
                         .HasColumnType("integer");
 
                     b.Property<DateTime?>("SentAt")
@@ -799,6 +809,9 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
 
                     b.ToTable("TelegramNotifications");
                 });
@@ -1240,6 +1253,17 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("Zone");
+                });
+
+            modelBuilder.Entity("MarketPlatform.Domain.Notifications.TelegramNotification", b =>
+                {
+                    b.HasOne("MarketPlatform.Domain.Ordering.Order", "Order")
+                        .WithOne()
+                        .HasForeignKey("MarketPlatform.Domain.Notifications.TelegramNotification", "OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("MarketPlatform.Domain.Ordering.CartItem", b =>

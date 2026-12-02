@@ -2,6 +2,7 @@ using System.Text.Json;
 using MarketPlatform.Application.Common;
 using MarketPlatform.Application.Common.Interfaces;
 using MarketPlatform.Application.Identity;
+using MarketPlatform.Application.Notifications;
 using MarketPlatform.Domain.Common;
 using MarketPlatform.Domain.Ordering;
 using Microsoft.EntityFrameworkCore;
@@ -13,15 +14,18 @@ namespace MarketPlatform.Application.Ordering;
 public sealed partial class OrderingService : IOrderingService
 {
     private readonly IOrderingDbContext _db;
+    private readonly ITelegramNotificationSettings _notificationSettings;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<OrderingService> _logger;
 
     public OrderingService(
         IOrderingDbContext db,
+        ITelegramNotificationSettings notificationSettings,
         TimeProvider timeProvider,
         ILogger<OrderingService>? logger = null)
     {
         _db = db;
+        _notificationSettings = notificationSettings;
         _timeProvider = timeProvider;
         _logger = logger ?? NullLogger<OrderingService>.Instance;
     }

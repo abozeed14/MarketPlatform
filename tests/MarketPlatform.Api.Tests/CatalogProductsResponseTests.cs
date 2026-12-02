@@ -89,7 +89,8 @@ internal sealed class TestApiFactory : WebApplicationFactory<Program>
                 ["ConnectionStrings:DefaultConnection"] = _connectionString,
                 ["Jwt:SigningKey"] = "identity-tests-only-signing-key-32-bytes-minimum",
                 ["Jwt:Issuer"] = "MarketPlatform.Tests",
-                ["Jwt:Audience"] = "MarketPlatform.Tests"
+                ["Jwt:Audience"] = "MarketPlatform.Tests",
+                ["Telegram:PollingIntervalSeconds"] = "3600"
             });
         });
         builder.ConfigureTestServices(services =>

@@ -1,10 +1,12 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using MarketPlatform.Application.Common;
 using MarketPlatform.Domain.Catalog;
 using MarketPlatform.Domain.Common;
 using MarketPlatform.Domain.Delivery;
 using MarketPlatform.Domain.Identity;
+using MarketPlatform.Domain.Notifications;
 using MarketPlatform.Domain.Ordering;
 using Microsoft.EntityFrameworkCore;
 
@@ -141,6 +143,13 @@ public sealed partial class OrderingService
             Items = lineItems
         };
         _db.Orders.Add(order);
+        _db.TelegramNotifications.Add(new TelegramNotification
+        {
+            Order = order,
+            ChatId = _notificationSettings.AdminChatId ?? string.Empty,
+            MessageText = BuildNewOrderNotificationMessage(order),
+            Status = TelegramNotificationStatus.Pending
+        });
 
         if (slotResult.Slot is not null)
         {
@@ -170,6 +179,30 @@ public sealed partial class OrderingService
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<OrderDto>.Success(ToDto(order));
+    }
+
+    private static string BuildNewOrderNotificationMessage(Order order)
+    {
+        var total = order.FinalTotal ?? order.Total;
+        var deliveryType = order.DeliveryType == DeliveryType.Asap ? "فوري" : "مجدول";
+        var message = new StringBuilder()
+            .AppendLine("طلب جديد")
+            .AppendLine($"رقم الطلب: {order.OrderNumber}")
+            .AppendLine($"الإجمالي: {total.ToString("N2", CultureInfo.InvariantCulture)} جنيه")
+            .AppendLine($"هاتف العميل: {order.CustomerPhoneSnapshot}")
+            .AppendLine($"نوع التوصيل: {deliveryType}");
+
+        if (order.DeliveryType == DeliveryType.Scheduled && order.ScheduledFor.HasValue)
+        {
+            var scheduledLocal = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(order.ScheduledFor.Value, DateTimeKind.Utc),
+                CairoTimeZone);
+            message.AppendLine(
+                $"الموعد: {scheduledLocal.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
+        }
+
+        message.Append($"عدد المنتجات: {order.Items.Sum(item => item.Qty)}");
+        return message.ToString();
     }
 
     public async Task<Result<IReadOnlyList<AvailableSlotDto>>> GetAvailableSlotsAsync(
