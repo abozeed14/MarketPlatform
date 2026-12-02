@@ -19,14 +19,14 @@ public sealed class GuestOrderLinker : IGuestOrderLinker
             .Where(customer => customer.IsGuest && customer.Phone == normalizedPhone)
             .Select(customer => customer.Id)
             .ToListAsync(cancellationToken);
-        if (guestCustomerIds.Count == 0)
-            return 0;
-
         return await _database.Orders
-            .Where(order => guestCustomerIds.Contains(order.CustomerId))
+            .Where(order =>
+                order.CustomerId.HasValue && guestCustomerIds.Contains(order.CustomerId.Value) ||
+                !order.CustomerId.HasValue &&
+                order.CustomerPhoneSnapshot == normalizedPhone)
             .ExecuteUpdateAsync(
                 update => update.SetProperty(
-                    order => order.CustomerId, registeredCustomerId),
+                    order => order.CustomerId, (int?)registeredCustomerId),
                 cancellationToken);
     }
 }

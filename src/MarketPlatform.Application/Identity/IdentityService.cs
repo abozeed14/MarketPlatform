@@ -54,12 +54,19 @@ public sealed class IdentityService : IIdentityService
                 "VALIDATION_ERROR", "بيانات التسجيل غير صحيحة",
                 ["VALIDATION_ERROR: رقم الهاتف المصري غير صحيح"]);
 
-        if (await _database.Customers.AnyAsync(
-                customer => customer.Phone == phone, cancellationToken))
+        var customer = await _database.Customers.SingleOrDefaultAsync(
+            existing => existing.Phone == phone,
+            cancellationToken);
+        if (customer is { IsGuest: false })
         {
             return Result<RegisteredCustomerDto>.Failure(
                 "PHONE_ALREADY_REGISTERED", "رقم الهاتف مسجل بالفعل");
         }
+        var convertingGuest = customer is not null;
+        var guestName = customer?.Name;
+        var guestPasswordHash = customer?.PasswordHash;
+        var guestUsername = customer?.Username;
+        var guestPhoneVerified = customer?.IsPhoneVerified ?? false;
 
         var username = string.IsNullOrWhiteSpace(request.Username)
             ? null
@@ -70,17 +77,18 @@ public sealed class IdentityService : IIdentityService
                 "CONFLICT", "اسم المستخدم مستخدم بالفعل");
         }
 
-        var customer = new Customer
+        customer ??= new Customer
         {
             Phone = phone,
-            Name = request.Name.Trim(),
-            IsGuest = false,
-            PasswordHash = _passwords.Hash(request.Password),
-            Username = username,
-            IsPhoneVerified = false
         };
+        customer.Name = request.Name.Trim();
+        customer.IsGuest = false;
+        customer.PasswordHash = _passwords.Hash(request.Password);
+        customer.Username = username;
+        customer.IsPhoneVerified = false;
 
-        _database.Customers.Add(customer);
+        if (!convertingGuest)
+            _database.Customers.Add(customer);
         try
         {
             await _database.SaveChangesAsync(cancellationToken);
@@ -88,7 +96,8 @@ public sealed class IdentityService : IIdentityService
         catch (DbUpdateException)
         {
             if (await _database.Customers.AnyAsync(
-                    existing => existing.Phone == phone, cancellationToken))
+                    existing => existing.Phone == phone && !existing.IsGuest,
+                    cancellationToken))
             {
                 return Result<RegisteredCustomerDto>.Failure(
                     "PHONE_ALREADY_REGISTERED", "رقم الهاتف مسجل بالفعل");
@@ -112,7 +121,18 @@ public sealed class IdentityService : IIdentityService
         catch
         {
             _database.PhoneVerifications.Remove(verification);
-            _database.Customers.Remove(customer);
+            if (convertingGuest)
+            {
+                customer.Name = guestName!;
+                customer.IsGuest = true;
+                customer.PasswordHash = guestPasswordHash;
+                customer.Username = guestUsername;
+                customer.IsPhoneVerified = guestPhoneVerified;
+            }
+            else
+            {
+                _database.Customers.Remove(customer);
+            }
             await _database.SaveChangesAsync(cancellationToken);
             throw;
         }

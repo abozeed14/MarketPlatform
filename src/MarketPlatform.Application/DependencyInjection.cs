@@ -1,5 +1,6 @@
 using MarketPlatform.Application.Catalog;
 using MarketPlatform.Application.Identity;
+using MarketPlatform.Application.Ordering;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +15,7 @@ public static class DependencyInjection
     {
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddScoped<IIdentityService, IdentityService>();
+        services.AddScoped<IOrderingService, OrderingService>();
         services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
         services.AddSingleton(TimeProvider.System);
         return services;

@@ -43,6 +43,64 @@ public sealed class CatalogAuthorizationTests
             response, HttpStatusCode.Forbidden, "FORBIDDEN");
     }
 
+    [Fact]
+    public async Task UnauthenticatedAdminOrderListReturnsUnauthorizedApiResponse()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/v1/admin/orders");
+
+        await AssertAuthorizationFailureAsync(
+            response, HttpStatusCode.Unauthorized, "UNAUTHORIZED");
+    }
+
+    [Fact]
+    public async Task CustomerCannotAccessAdminOrderList()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+        var tokenService = factory.Services.GetRequiredService<ITokenService>();
+        var tokens = tokenService.Issue(123, "Customer", "+201012345678");
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+
+        using var response = await client.GetAsync("/api/v1/admin/orders");
+
+        await AssertAuthorizationFailureAsync(
+            response, HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
+    [Fact]
+    public async Task UnauthenticatedOrderConfirmationReturnsUnauthorizedApiResponse()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsync(
+            "/api/v1/admin/orders/MP-2026-000001/confirm", content: null);
+
+        await AssertAuthorizationFailureAsync(
+            response, HttpStatusCode.Unauthorized, "UNAUTHORIZED");
+    }
+
+    [Fact]
+    public async Task CustomerCannotConfirmAdminOrder()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+        var tokenService = factory.Services.GetRequiredService<ITokenService>();
+        var tokens = tokenService.Issue(123, "Customer", "+201012345678");
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+
+        using var response = await client.PostAsync(
+            "/api/v1/admin/orders/MP-2026-000001/confirm", content: null);
+
+        await AssertAuthorizationFailureAsync(
+            response, HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
     private static async Task AssertAuthorizationFailureAsync(
         HttpResponseMessage response,
         HttpStatusCode expectedStatus,

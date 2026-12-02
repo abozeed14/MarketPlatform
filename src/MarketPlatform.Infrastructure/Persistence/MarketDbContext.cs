@@ -1,4 +1,5 @@
 using MarketPlatform.Application.Common.Interfaces;
+using MarketPlatform.Application.Ordering;
 using MarketPlatform.Domain.Catalog;
 using MarketPlatform.Domain.Common;
 using MarketPlatform.Domain.Delivery;
@@ -6,10 +7,11 @@ using MarketPlatform.Domain.Identity;
 using MarketPlatform.Domain.Notifications;
 using MarketPlatform.Domain.Ordering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace MarketPlatform.Infrastructure.Persistence;
 
-public class MarketDbContext : DbContext, IApplicationDbContext
+public class MarketDbContext : DbContext, IApplicationDbContext, IOrderingDbContext
 {
     private static readonly DateTime StandardSeedCreatedAt =
         new(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc);
@@ -34,6 +36,7 @@ public class MarketDbContext : DbContext, IApplicationDbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
     public DbSet<OrderChangeLog> OrderChangeLogs => Set<OrderChangeLog>();
+    public DbSet<OrderNumberCounter> OrderNumberCounters => Set<OrderNumberCounter>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Courier> Couriers => Set<Courier>();
     public DbSet<DeliveryFailureReason> DeliveryFailureReasons => Set<DeliveryFailureReason>();
@@ -59,6 +62,47 @@ public class MarketDbContext : DbContext, IApplicationDbContext
         return base.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<IOrderingTransaction> BeginOrderingTransactionAsync(
+        CancellationToken cancellationToken = default) =>
+        new OrderingTransaction(await Database.BeginTransactionAsync(cancellationToken));
+
+    public async Task LockSlotTemplateAsync(
+        int templateId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var command = Database.GetDbConnection().CreateCommand();
+        command.CommandText =
+            "SELECT 1 FROM \"DeliverySlotTemplates\" WHERE \"Id\" = @templateId FOR UPDATE";
+        command.Transaction = Database.CurrentTransaction?.GetDbTransaction();
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "templateId";
+        parameter.Value = templateId;
+        command.Parameters.Add(parameter);
+        await command.ExecuteScalarAsync(cancellationToken);
+    }
+
+    public async Task<int> NextOrderNumberAsync(
+        int year,
+        CancellationToken cancellationToken = default)
+    {
+        await using var command = Database.GetDbConnection().CreateCommand();
+        command.CommandText = """
+            INSERT INTO "OrderNumberCounters" ("Year", "LastNumber", "CreatedAt")
+            VALUES (@year, 1, CURRENT_TIMESTAMP)
+            ON CONFLICT ("Year")
+            DO UPDATE SET "LastNumber" = "OrderNumberCounters"."LastNumber" + 1
+            RETURNING "LastNumber";
+            """;
+        command.Transaction = Database.CurrentTransaction?.GetDbTransaction();
+        var yearParameter = command.CreateParameter();
+        yearParameter.ParameterName = "year";
+        yearParameter.Value = year;
+        command.Parameters.Add(yearParameter);
+
+        var value = await command.ExecuteScalarAsync(cancellationToken);
+        return Convert.ToInt32(value);
+    }
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Money precision everywhere
@@ -78,8 +122,17 @@ public class MarketDbContext : DbContext, IApplicationDbContext
         }
 
         b.Entity<Order>().HasIndex(o => o.OrderNumber).IsUnique();
+        b.Entity<OrderNumberCounter>().HasIndex(counter => counter.Year).IsUnique();
+        b.Entity<Cart>().HasIndex(cart => cart.CustomerId).IsUnique()
+            .HasFilter("\"CustomerId\" IS NOT NULL");
+        b.Entity<Cart>().HasIndex(cart => cart.GuestPhone).IsUnique()
+            .HasFilter("\"CustomerId\" IS NULL");
         b.Entity<OrderItem>().Property(i => i.ItemNote).HasMaxLength(200);
         b.Entity<CartItem>().Property(i => i.ItemNote).HasMaxLength(200);
+        b.Entity<Cart>().HasMany(cart => cart.Items).WithOne()
+            .HasForeignKey(item => item.CartId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<CartItem>().HasOne<Product>().WithMany()
+            .HasForeignKey(item => item.ProductId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Customer>().HasIndex(customer => customer.Phone).IsUnique();
         b.Entity<AdminUser>().HasIndex(admin => admin.Phone).IsUnique();
         b.Entity<ProductWeightOption>().HasKey(w => new { w.ProductId, w.WeightKg });
@@ -107,6 +160,8 @@ public class MarketDbContext : DbContext, IApplicationDbContext
         // Preserve order history: deleting a product / customer must not delete old orders.
         b.Entity<OrderItem>().HasOne<Order>().WithMany(o => o.Items)
             .HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<OrderItem>().HasOne<Product>().WithMany()
+            .HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Order>().HasOne(o => o.Customer).WithMany(c => c.Orders)
             .HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<DeliverySlotInstance>().HasIndex(i => new { i.TemplateId, i.SlotDate }).IsUnique();
@@ -131,5 +186,16 @@ public class MarketDbContext : DbContext, IApplicationDbContext
             new DeliveryFailureReason { Id = 2, CreatedAt = StandardSeedCreatedAt, ReasonAr = "العنوان غير صحيح", IsActive = true },
             new DeliveryFailureReason { Id = 3, CreatedAt = StandardSeedCreatedAt, ReasonAr = "رفض الاستلام", IsActive = true },
             new DeliveryFailureReason { Id = 4, CreatedAt = StandardSeedCreatedAt, ReasonAr = "رفض فرق السعر", IsActive = true });
+    }
+
+    private sealed class OrderingTransaction(IDbContextTransaction transaction) : IOrderingTransaction
+    {
+        public Task CommitAsync(CancellationToken cancellationToken = default) =>
+            transaction.CommitAsync(cancellationToken);
+
+        public Task RollbackAsync(CancellationToken cancellationToken = default) =>
+            transaction.RollbackAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
     }
 }
