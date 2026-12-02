@@ -123,6 +123,7 @@ public class MarketDbContext : DbContext, IApplicationDbContext, IOrderingDbCont
 
         b.Entity<Order>().HasIndex(o => o.OrderNumber).IsUnique();
         b.Entity<OrderNumberCounter>().HasIndex(counter => counter.Year).IsUnique();
+        b.Entity<Delivery>().HasIndex(delivery => delivery.OrderId).IsUnique();
         b.Entity<Cart>().HasIndex(cart => cart.CustomerId).IsUnique()
             .HasFilter("\"CustomerId\" IS NOT NULL");
         b.Entity<Cart>().HasIndex(cart => cart.GuestPhone).IsUnique()

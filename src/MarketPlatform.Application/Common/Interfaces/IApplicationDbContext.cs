@@ -36,7 +36,7 @@ public interface IApplicationDbContext
     DbSet<Courier> Couriers { get; }
     DbSet<Payment> Payments { get; }
     DbSet<DeliveryFailureReason> DeliveryFailureReasons { get; }
-    DbSet<Delivery> Deliveries { get; }
+    DbSet<MarketPlatform.Domain.Delivery.Delivery> Deliveries { get; }
     DbSet<TelegramNotification> TelegramNotifications { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

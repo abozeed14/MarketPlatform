@@ -145,7 +145,8 @@ public sealed partial class OrderingService
         if (slotResult.Slot is not null)
         {
             slotResult.Slot.ReservedCount++;
-            slotResult.Slot.IsFull = slotResult.Slot.ReservedCount >= SlotCapacity;
+            slotResult.Slot.IsFull =
+                slotResult.Slot.ReservedCount >= slotResult.Slot.Template.MaxOrdersPerSlot;
         }
 
         var cart = customerId.HasValue
@@ -221,7 +222,7 @@ public sealed partial class OrderingService
                 StartsAt = ToUtc(instance.SlotDate, instance.Template.StartTime)
             })
             .Where(candidate =>
-                candidate.Instance.ReservedCount < SlotCapacity &&
+                candidate.Instance.ReservedCount < candidate.Instance.Template.MaxOrdersPerSlot &&
                 candidate.StartsAt >= minimumStart)
             .Select(candidate => new AvailableSlotDto(
                 candidate.Instance.Id,
@@ -230,7 +231,7 @@ public sealed partial class OrderingService
                 candidate.Instance.Template.Label,
                 candidate.Instance.SlotDate,
                 candidate.StartsAt,
-                SlotCapacity - candidate.Instance.ReservedCount))
+                candidate.Instance.Template.MaxOrdersPerSlot - candidate.Instance.ReservedCount))
             .ToList();
         return Result<IReadOnlyList<AvailableSlotDto>>.Success(slots);
     }
@@ -346,7 +347,7 @@ public sealed partial class OrderingService
         if (slot.SlotDate < today || slot.SlotDate > today.AddDays(1) ||
             startsAt < UtcNow.AddHours(2))
             return (null, SlotUnavailable<OrderDto>());
-        if (slot.ReservedCount >= SlotCapacity)
+        if (slot.ReservedCount >= slot.Template.MaxOrdersPerSlot)
             return (null, SlotFull<OrderDto>());
 
         _db.DeliverySlotInstances.Attach(slot);

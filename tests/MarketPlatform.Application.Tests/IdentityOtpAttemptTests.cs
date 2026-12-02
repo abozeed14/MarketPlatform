@@ -118,7 +118,8 @@ internal sealed class IdentityTestDbContext(
     public DbSet<Courier> Couriers => Set<Courier>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<DeliveryFailureReason> DeliveryFailureReasons => Set<DeliveryFailureReason>();
-    public DbSet<Delivery> Deliveries => Set<Delivery>();
+    public DbSet<MarketPlatform.Domain.Delivery.Delivery> Deliveries =>
+        Set<MarketPlatform.Domain.Delivery.Delivery>();
     public DbSet<TelegramNotification> TelegramNotifications => Set<TelegramNotification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

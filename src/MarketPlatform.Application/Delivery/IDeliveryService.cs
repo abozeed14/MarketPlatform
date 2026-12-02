@@ -1,0 +1,100 @@
+using MarketPlatform.Application.Common;
+using MarketPlatform.Application.Common.Models;
+
+namespace MarketPlatform.Application.Delivery;
+
+public interface IDeliveryService
+{
+    Task<Result<PagedResult<ZoneDto>>> ListZonesAsync(
+        PaginationParams pagination,
+        bool activeOnly = false,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<ZoneDto>> GetZoneAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<Result<ZoneDto>> CreateZoneAsync(
+        CreateZoneRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<ZoneDto>> UpdateZoneAsync(
+        int id,
+        UpdateZoneRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<Result> SetZoneActiveAsync(
+        int id,
+        bool isActive,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<PagedResult<DeliverySlotTemplateDto>>> ListSlotTemplatesAsync(
+        PaginationParams pagination,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<DeliverySlotTemplateDto>> CreateSlotTemplateAsync(
+        CreateDeliverySlotTemplateRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<DeliverySlotTemplateDto>> UpdateSlotTemplateAsync(
+        int id,
+        UpdateDeliverySlotTemplateRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<Result> SetSlotTemplateActiveAsync(
+        int id,
+        bool isActive,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<PagedResult<SlotInstanceDto>>> ListSlotInstancesAsync(
+        DateOnly date,
+        PaginationParams pagination,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<GeneratedSlotInstancesDto>> GenerateSlotInstancesAsync(
+        DateOnly date,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<PagedResult<CourierDto>>> ListCouriersAsync(
+        PaginationParams pagination,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<CourierDto>> CreateCourierAsync(
+        CreateCourierRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<CourierDto>> UpdateCourierAsync(
+        int id,
+        UpdateCourierRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<Result> SetCourierActiveAsync(
+        int id,
+        bool isActive,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<DeliveryRecordDto>> AssignCourierAsync(
+        string orderNumber,
+        int courierId,
+        string actor,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<DeliveryRecordDto>> DeliverOrderAsync(
+        string orderNumber,
+        string actor,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<DeliveryRecordDto>> CollectPaymentAsync(
+        string orderNumber,
+        CollectPaymentRequest request,
+        string actor,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<DeliveryRecordDto>> MarkDeliveryFailedAsync(
+        string orderNumber,
+        DeliveryFailedRequest request,
+        string actor,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<DeliveryRecordDto>> GetDeliveryAsync(
+        string orderNumber,
+        CancellationToken cancellationToken = default);
+}

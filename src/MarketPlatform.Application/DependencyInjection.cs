@@ -1,4 +1,5 @@
 using MarketPlatform.Application.Catalog;
+using MarketPlatform.Application.Delivery;
 using MarketPlatform.Application.Identity;
 using MarketPlatform.Application.Ordering;
 using FluentValidation;
@@ -14,6 +15,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<ICatalogService, CatalogService>();
+        services.AddScoped<IDeliveryService, DeliveryService>();
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IOrderingService, OrderingService>();
         services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();

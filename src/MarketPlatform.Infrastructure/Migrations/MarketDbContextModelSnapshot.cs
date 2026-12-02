@@ -207,6 +207,9 @@ namespace MarketPlatform.Infrastructure.Migrations
 
                     b.HasIndex("DeliveryFailedReasonId");
 
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
                     b.ToTable("Deliveries");
                 });
 

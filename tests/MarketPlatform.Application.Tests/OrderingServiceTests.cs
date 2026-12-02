@@ -1,4 +1,5 @@
 using MarketPlatform.Application.Common.Interfaces;
+using MarketPlatform.Application.Delivery;
 using MarketPlatform.Application.Ordering;
 using MarketPlatform.Domain.Catalog;
 using MarketPlatform.Domain.Common;
@@ -86,6 +87,162 @@ public sealed class OrderingServiceTests
             .Where(slot => slot.Id == data.Slot.Id)
             .Select(slot => slot.ReservedCount)
             .SingleAsync());
+    }
+
+    [Fact]
+    public async Task ThirdScheduledOrderForCapacityTwoSlotReturnsSlotFull()
+    {
+        var databaseName = Guid.NewGuid().ToString();
+        await using var seedDatabase = CreateDatabase(databaseName);
+        var data = await SeedAsync(seedDatabase, slotCapacity: 2);
+
+        for (var index = 0; index < 3; index++)
+        {
+            await using var database = CreateDatabase(databaseName);
+            var request = Request(data.Product.Id, DeliveryType.Scheduled, data.Slot.Id);
+            request.Phone = $"+20101234{index:0000}";
+            var result = await CreateService(database).CreateOrderAsync(request, null);
+            if (index < 2)
+                Assert.True(result.IsSuccess, result.ErrorMessage);
+            else
+            {
+                Assert.False(result.IsSuccess);
+                Assert.Equal("SLOT_FULL", result.ErrorCode);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task OrderCannotUseZoneAfterItIsDisabled()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var delivery = CreateDeliveryService(database);
+        var zone = await delivery.CreateZoneAsync(new CreateZoneRequest("New zone", 15m));
+        Assert.True(zone.IsSuccess);
+        Assert.True((await delivery.SetZoneActiveAsync(zone.Value!.Id, false)).IsSuccess);
+        var request = Request(data.Product.Id);
+        request.Address.ZoneId = zone.Value.Id;
+
+        var result = await CreateService(database).CreateOrderAsync(request, null);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task CourierCannotBeAssignedBeforeOrderIsInProgress()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var order = await CreateService(database).CreateOrderAsync(Request(data.Product.Id), null);
+        Assert.True(order.IsSuccess);
+        var delivery = CreateDeliveryService(database);
+        var courier = await delivery.CreateCourierAsync(
+            new CreateCourierRequest("Test courier", "+201012345678"));
+        Assert.True(courier.IsSuccess);
+
+        var assigned = await delivery.AssignCourierAsync(
+            order.Value!.OrderNumber, courier.Value!.Id, "Staff:1");
+
+        Assert.False(assigned.IsSuccess);
+        Assert.Equal("CONFLICT", assigned.ErrorCode);
+        Assert.Empty(await database.Deliveries.ToListAsync());
+    }
+
+    [Fact]
+    public async Task DeliveryFailureRequiresAReason()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var ordering = CreateService(database);
+        var order = await ordering.CreateOrderAsync(Request(data.Product.Id), null);
+        Assert.True(order.IsSuccess);
+        await ordering.ConfirmOrderAsync(order.Value!.OrderNumber, "Staff:1");
+        var delivery = CreateDeliveryService(database);
+        var courier = await delivery.CreateCourierAsync(
+            new CreateCourierRequest("Test courier", "+201012345678"));
+        Assert.True(courier.IsSuccess);
+        await delivery.AssignCourierAsync(
+            order.Value.OrderNumber, courier.Value!.Id, "Staff:1");
+
+        var failed = await delivery.MarkDeliveryFailedAsync(
+            order.Value.OrderNumber, new DeliveryFailedRequest(0), "Staff:1");
+
+        Assert.False(failed.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", failed.ErrorCode);
+    }
+
+    [Fact]
+    public async Task StaffCannotCancelOrderAfterCourierIsAssigned()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var ordering = CreateService(database);
+        var order = await ordering.CreateOrderAsync(Request(data.Product.Id), null);
+        Assert.True(order.IsSuccess);
+        await ordering.ConfirmOrderAsync(order.Value!.OrderNumber, "Staff:1");
+        var delivery = CreateDeliveryService(database);
+        var courier = await delivery.CreateCourierAsync(
+            new CreateCourierRequest("Test courier", "+201012345678"));
+        Assert.True(courier.IsSuccess);
+        await delivery.AssignCourierAsync(
+            order.Value.OrderNumber, courier.Value!.Id, "Staff:1");
+
+        var cancelled = await ordering.CancelAdminOrderAsync(
+            order.Value.OrderNumber, "Customer unavailable", "Staff:1");
+
+        Assert.False(cancelled.IsSuccess);
+        Assert.Equal("CONFLICT", cancelled.ErrorCode);
+    }
+
+    [Fact]
+    public async Task PaymentRequiresExactFinalTotalAndRecordsCollection()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var ordering = CreateService(database);
+        var order = await ordering.CreateOrderAsync(Request(data.Product.Id), null);
+        Assert.True(order.IsSuccess);
+        await ordering.ConfirmOrderAsync(order.Value!.OrderNumber, "Staff:1");
+        var delivery = CreateDeliveryService(database);
+        var courier = await delivery.CreateCourierAsync(
+            new CreateCourierRequest("Test courier", "+201012345678"));
+        Assert.True(courier.IsSuccess);
+        await delivery.AssignCourierAsync(
+            order.Value.OrderNumber, courier.Value!.Id, "Staff:1");
+        var delivered = await delivery.DeliverOrderAsync(order.Value.OrderNumber, "Staff:1");
+        Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
+
+        var wrongAmount = await delivery.CollectPaymentAsync(
+            order.Value.OrderNumber,
+            new CollectPaymentRequest(order.Value.CurrentTotal + 1m, courier.Value.Id),
+            "Staff:1");
+
+        Assert.False(wrongAmount.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", wrongAmount.ErrorCode);
+        var pendingPayment = await database.Payments.SingleAsync();
+        Assert.Equal(PaymentStatus.Pending, pendingPayment.Status);
+        Assert.Equal(0m, pendingPayment.AmountCollected);
+        Assert.Null(pendingPayment.CollectedAt);
+        Assert.Null(pendingPayment.CollectedBy);
+
+        var collected = await delivery.CollectPaymentAsync(
+            order.Value.OrderNumber,
+            new CollectPaymentRequest(order.Value.CurrentTotal, courier.Value.Id),
+            "Staff:1");
+
+        Assert.True(collected.IsSuccess, collected.ErrorMessage);
+        var paidPayment = await database.Payments.SingleAsync();
+        Assert.Equal(PaymentStatus.Paid, paidPayment.Status);
+        Assert.Equal(order.Value.CurrentTotal, paidPayment.AmountCollected);
+        Assert.NotNull(paidPayment.CollectedAt);
+        Assert.Equal(courier.Value.Id, paidPayment.CollectedBy);
+        Assert.Equal(PaymentStatus.Paid, collected.Value!.PaymentStatus);
+        Assert.Equal(OrderStatus.Completed, (await database.Orders.SingleAsync()).Status);
+        Assert.Contains(
+            await database.OrderStatusHistory.ToListAsync(),
+            history => history.ToStatus == OrderStatus.Completed);
     }
 
     [Fact]
@@ -247,12 +404,16 @@ public sealed class OrderingServiceTests
     private static OrderingService CreateService(OrderingTestDbContext database) =>
         new(database, new FixedTimeProvider(UtcNow()));
 
+    private static DeliveryService CreateDeliveryService(OrderingTestDbContext database) =>
+        new(database, CreateService(database), new FixedTimeProvider(UtcNow()));
+
     private static async Task<SeedData> SeedAsync(
         OrderingTestDbContext database,
         bool productAvailable = true,
         bool weighed = false,
         DateOnly? slotDate = null,
-        TimeOnly? slotStart = null)
+        TimeOnly? slotStart = null,
+        int slotCapacity = 10)
     {
         var zone = new Zone { Name = "Test zone", DeliveryFee = 25m, IsActive = true };
         var category = new Category { NameAr = "تصنيف", SortOrder = 1, IsActive = true };
@@ -281,7 +442,7 @@ public sealed class OrderingServiceTests
             Label = "14:00 - 16:00",
             StartTime = slotStart ?? new TimeOnly(14, 0),
             EndTime = (slotStart ?? new TimeOnly(14, 0)).AddHours(2),
-            MaxOrdersPerSlot = 10,
+            MaxOrdersPerSlot = slotCapacity,
             IsActive = true
         };
         var slot = new DeliverySlotInstance
@@ -385,7 +546,8 @@ internal sealed class OrderingTestDbContext(
     public DbSet<Courier> Couriers => Set<Courier>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<DeliveryFailureReason> DeliveryFailureReasons => Set<DeliveryFailureReason>();
-    public DbSet<Delivery> Deliveries => Set<Delivery>();
+    public DbSet<MarketPlatform.Domain.Delivery.Delivery> Deliveries =>
+        Set<MarketPlatform.Domain.Delivery.Delivery>();
     public DbSet<TelegramNotification> TelegramNotifications => Set<TelegramNotification>();
 
     public Task<IOrderingTransaction> BeginOrderingTransactionAsync(
