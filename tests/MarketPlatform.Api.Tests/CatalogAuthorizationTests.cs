@@ -72,6 +72,34 @@ public sealed class CatalogAuthorizationTests
     }
 
     [Fact]
+    public async Task UnauthenticatedNotificationListReturnsUnauthorized()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/v1/admin/notifications");
+
+        await AssertAuthorizationFailureAsync(
+            response, HttpStatusCode.Unauthorized, "UNAUTHORIZED");
+    }
+
+    [Fact]
+    public async Task CustomerCannotAccessAdminNotifications()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+        var tokenService = factory.Services.GetRequiredService<ITokenService>();
+        var tokens = tokenService.Issue(123, "Customer", "+201012345678");
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+
+        using var response = await client.GetAsync("/api/v1/admin/notifications");
+
+        await AssertAuthorizationFailureAsync(
+            response, HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
+    [Fact]
     public async Task UnauthenticatedZoneManagementReturnsUnauthorized()
     {
         using var factory = new AuthorizationApiFactory();

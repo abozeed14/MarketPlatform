@@ -4,7 +4,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using MarketPlatform.Application.Identity;
 using MarketPlatform.Domain.Catalog;
+using MarketPlatform.Domain.Common;
 using MarketPlatform.Domain.Delivery;
+using MarketPlatform.Domain.Notifications;
+using MarketPlatform.Domain.Ordering;
 using MarketPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -107,10 +110,22 @@ public sealed class OrderingApiTests
         var orderNumber = createdOrder.GetProperty("orderNumber").GetString()!;
         Assert.StartsWith("MP-", orderNumber);
         var expectedTotal = createdOrder.GetProperty("currentTotal").GetDecimal();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            var notification = await database.TelegramNotifications
+                .Include(item => item.Order)
+                .SingleAsync(item => item.Order.OrderNumber == orderNumber);
+            Assert.Equal(TelegramNotificationStatus.Pending, notification.Status);
+            Assert.Equal(0, notification.RetryCount);
+            Assert.Contains(orderNumber, notification.MessageText);
+            Assert.Contains(phone, notification.MessageText);
+        }
 
+        var unavailablePhone = $"+2010{Random.Shared.Next(10_000_000, 99_999_999)}";
         using var unavailableResponse = await client.PostAsJsonAsync("/api/v1/orders", new
         {
-            phone = $"+2010{Random.Shared.Next(10_000_000, 99_999_999)}",
+            phone = unavailablePhone,
             name = "Ordering unavailable-product test",
             address = new { zoneId, details = "Test address" },
             deliveryType = 0,
@@ -123,6 +138,13 @@ public sealed class OrderingApiTests
             "PRODUCT_UNAVAILABLE",
             unavailableDocument.RootElement.GetProperty("errors")
                 .EnumerateArray().Select(error => error.GetString()));
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            Assert.False(await database.TelegramNotifications
+                .Include(item => item.Order)
+                .AnyAsync(item => item.Order.CustomerPhoneSnapshot == unavailablePhone));
+        }
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -167,6 +189,88 @@ public sealed class OrderingApiTests
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", customerToken.AccessToken);
         using var customerAdminResponse = await client.GetAsync("/api/v1/admin/orders");
         Assert.Equal(HttpStatusCode.Forbidden, customerAdminResponse.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task AdminCanRequeueFailedNotificationAndCannotRetrySentNotification()
+    {
+        using var factory = new TestApiFactory();
+        int notificationId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            await database.Database.MigrateAsync();
+            var order = new Order
+            {
+                OrderNumber = $"MP-2099-{Random.Shared.Next(0, 1_000_000):D6}",
+                CustomerNameSnapshot = "Notification endpoint test",
+                CustomerPhoneSnapshot = "+201012345678",
+                AddressSnapshot = "{}",
+                ZoneId = 1,
+                DeliveryType = DeliveryType.Asap,
+                Total = 125m,
+                EstimatedTotal = 125m,
+                Status = OrderStatus.PendingConfirmation
+            };
+            var notification = new TelegramNotification
+            {
+                Order = order,
+                ChatId = "test-private-chat",
+                MessageText = "طلب جديد",
+                Status = TelegramNotificationStatus.Failed,
+                RetryCount = 3,
+                NextRetryAt = DateTime.UtcNow.AddMinutes(-1)
+            };
+            database.TelegramNotifications.Add(notification);
+            await database.SaveChangesAsync();
+            notificationId = notification.Id;
+        }
+
+        using var client = factory.CreateClient();
+        var tokenService = factory.Services.GetRequiredService<ITokenService>();
+        var staffToken = tokenService.Issue(19, "Staff", "+201099999999");
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", staffToken.AccessToken);
+
+        using var listResponse = await client.GetAsync("/api/v1/admin/notifications");
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        using var listJson = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
+        var firstNotification = listJson.RootElement.GetProperty("data")
+            .GetProperty("items").EnumerateArray().Single();
+        Assert.Equal(notificationId, firstNotification.GetProperty("id").GetInt32());
+        Assert.False(firstNotification.TryGetProperty("chatId", out _));
+        Assert.False(firstNotification.TryGetProperty("botToken", out _));
+
+        using var retryResponse = await client.PostAsync(
+            $"/api/v1/admin/notifications/{notificationId}/retry", content: null);
+        Assert.Equal(HttpStatusCode.OK, retryResponse.StatusCode);
+        using var retryJson = JsonDocument.Parse(await retryResponse.Content.ReadAsStringAsync());
+        var retryDto = retryJson.RootElement.GetProperty("data");
+        Assert.Equal(
+            (int)TelegramNotificationStatus.Pending,
+            retryDto.GetProperty("status").GetInt32());
+        Assert.Equal(3, retryDto.GetProperty("retryCount").GetInt32());
+        Assert.True(retryDto.GetProperty("nextRetryAt").GetDateTime() <= DateTime.UtcNow);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            var notification = await database.TelegramNotifications
+                .SingleAsync(item => item.Id == notificationId);
+            notification.Status = TelegramNotificationStatus.Sent;
+            notification.SentAt = DateTime.UtcNow;
+            await database.SaveChangesAsync();
+        }
+
+        using var sentRetryResponse = await client.PostAsync(
+            $"/api/v1/admin/notifications/{notificationId}/retry", content: null);
+        Assert.Equal(HttpStatusCode.Conflict, sentRetryResponse.StatusCode);
+        using var sentRetryJson =
+            JsonDocument.Parse(await sentRetryResponse.Content.ReadAsStringAsync());
+        Assert.Contains(
+            "CONFLICT",
+            sentRetryJson.RootElement.GetProperty("errors")
+                .EnumerateArray().Select(error => error.GetString()));
     }
 
     private static TimeZoneInfo GetCairoTimeZone()
