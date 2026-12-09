@@ -3,6 +3,7 @@ using System.Text;
 using MarketPlatform.Application.Common;
 using MarketPlatform.Application.Common.Interfaces;
 using MarketPlatform.Application.Common.Models;
+using MarketPlatform.Application.Ordering;
 using MarketPlatform.Domain.Delivery;
 using MarketPlatform.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -784,6 +785,13 @@ public sealed class IdentityService : IIdentityService
     private static AddressDto ToAddressDto(Address address) =>
         new(address.Id, address.ZoneId, address.Details, address.Label, address.IsDefault);
 
+    private static Result<T> NotFound<T>() =>
+        Result<T>.Failure("NOT_FOUND", "الحساب غير موجود", ["NOT_FOUND"]);
+
+    private static Result<T> Forbidden<T>() =>
+        Result<T>.Failure(
+            "FORBIDDEN", "هذه الخدمة متاحة للحسابات المسجلة فقط", ["FORBIDDEN"]);
+
     private static IdentityTokenDto ToTokenDto(IssuedTokenSet issued) =>
         new(issued.AccessToken, issued.RefreshToken, 3600);
 
@@ -797,4 +805,67 @@ public sealed class IdentityService : IIdentityService
         Result.Failure("VALIDATION_ERROR", message, [error]);
 
     private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
+
+    public async Task<Result<CustomerProfileDto>> GetMyProfileAsync(
+        int customerId,
+        CancellationToken cancellationToken)
+    {
+        var customer = await _database.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == customerId, cancellationToken);
+        if (customer is null)
+            return NotFound<CustomerProfileDto>();
+        if (customer.IsGuest)
+            return Forbidden<CustomerProfileDto>();
+
+        var defaultAddressId = await _database.Addresses.AsNoTracking()
+            .Where(address => address.CustomerId == customerId && address.IsDefault)
+            .Select(address => (int?)address.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        return Result<CustomerProfileDto>.Success(new CustomerProfileDto(
+            customer.Id,
+            customer.Name,
+            customer.Phone,
+            customer.Username,
+            customer.IsPhoneVerified,
+            defaultAddressId));
+    }
+
+    public async Task<Result<PagedResult<OrderListItemDto>>> GetMyOrdersAsync(
+        int customerId,
+        PaginationParams pagination,
+        CancellationToken cancellationToken)
+    {
+        var customer = await _database.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == customerId, cancellationToken);
+        if (customer is null)
+            return NotFound<PagedResult<OrderListItemDto>>();
+        if (customer.IsGuest)
+            return Forbidden<PagedResult<OrderListItemDto>>();
+
+        var query = _database.Orders.AsNoTracking()
+            .Where(order => order.CustomerId == customerId);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(order => order.CreatedAt)
+            .ThenByDescending(order => order.Id)
+            .Skip((int)Math.Min((long)(pagination.Page - 1) * pagination.PageSize, int.MaxValue))
+            .Take(pagination.PageSize)
+            .Select(order => new OrderListItemDto(
+                order.OrderNumber,
+                order.CustomerNameSnapshot,
+                order.CustomerPhoneSnapshot,
+                order.Status,
+                order.DeliveryType,
+                order.Total,
+                order.CreatedAt,
+                order.ScheduledFor))
+            .ToListAsync(cancellationToken);
+        return Result<PagedResult<OrderListItemDto>>.Success(new PagedResult<OrderListItemDto>
+        {
+            Items = items,
+            Page = pagination.Page,
+            PageSize = pagination.PageSize,
+            TotalCount = totalCount
+        });
+    }
 }

@@ -5,6 +5,17 @@ namespace MarketPlatform.Application.Delivery;
 
 public interface IDeliveryService
 {
+    Task<Result<PagedResult<DeliveryFailureReasonDto>>> ListDeliveryFailureReasonsAsync(
+        PaginationParams pagination,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<StoreSettingsDto>> GetStoreSettingsAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<Result<StoreSettingsDto>> UpdateStoreSettingsAsync(
+        UpdateStoreSettingsRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<Result<PagedResult<ZoneDto>>> ListZonesAsync(
         PaginationParams pagination,
         bool activeOnly = false,

@@ -16,6 +16,36 @@ public sealed class AdminDeliveryController : ControllerBase
 
     public AdminDeliveryController(IDeliveryService delivery) => _delivery = delivery;
 
+    [HttpGet("delivery/failure-reasons")]
+    public async Task<IActionResult> ListDeliveryFailureReasons(
+        [FromQuery] PaginationParams pagination,
+        CancellationToken cancellationToken)
+    {
+        var result = await _delivery.ListDeliveryFailureReasonsAsync(
+            pagination, cancellationToken);
+        return result.ToPagedApiActionResult(HttpContext, "تم جلب أسباب تعذر التوصيل بنجاح");
+    }
+
+    [HttpGet("settings")]
+    public async Task<IActionResult> GetStoreSettings(CancellationToken cancellationToken)
+    {
+        var result = await _delivery.GetStoreSettingsAsync(cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم جلب إعدادات المتجر بنجاح");
+    }
+
+    [HttpPut("settings")]
+    public async Task<IActionResult> UpdateStoreSettings(
+        [FromBody] UpdateStoreSettingsRequest request,
+        [FromServices] IValidator<UpdateStoreSettingsRequest> validator,
+        CancellationToken cancellationToken)
+    {
+        var invalid = await ValidateAsync(request, validator, cancellationToken);
+        if (invalid is not null)
+            return invalid;
+        var result = await _delivery.UpdateStoreSettingsAsync(request, cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم تحديث إعدادات المتجر بنجاح");
+    }
+
     [HttpGet("zones")]
     public async Task<IActionResult> ListZones(
         [FromQuery] PaginationParams pagination,

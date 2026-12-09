@@ -80,6 +80,10 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<decimal?>("DiscountPercent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("ImageUrl")
                         .HasColumnType("text");
 
@@ -87,6 +91,9 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsAvailable")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFeatured")
                         .HasColumnType("boolean");
 
                     b.Property<string>("NameAr")

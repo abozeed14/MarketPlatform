@@ -78,20 +78,31 @@ public class CatalogProductsResponseTests
 internal sealed class TestApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _connectionString = GetTestConnectionString();
+    private readonly IReadOnlyDictionary<string, string?> _additionalConfiguration;
+
+    public TestApiFactory(
+        IReadOnlyDictionary<string, string?>? additionalConfiguration = null)
+    {
+        _additionalConfiguration = additionalConfiguration
+            ?? new Dictionary<string, string?>();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            var values = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = _connectionString,
                 ["Jwt:SigningKey"] = "identity-tests-only-signing-key-32-bytes-minimum",
                 ["Jwt:Issuer"] = "MarketPlatform.Tests",
                 ["Jwt:Audience"] = "MarketPlatform.Tests",
                 ["Telegram:PollingIntervalSeconds"] = "3600"
-            });
+            };
+            foreach (var setting in _additionalConfiguration)
+                values[setting.Key] = setting.Value;
+            configuration.AddInMemoryCollection(values);
         });
         builder.ConfigureTestServices(services =>
         {

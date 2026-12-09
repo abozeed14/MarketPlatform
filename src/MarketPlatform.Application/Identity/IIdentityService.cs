@@ -1,11 +1,21 @@
 using MarketPlatform.Application.Common;
 using MarketPlatform.Application.Common.Models;
+using MarketPlatform.Application.Ordering;
 using MarketPlatform.Domain.Identity;
 
 namespace MarketPlatform.Application.Identity;
 
 public interface IIdentityService
 {
+    Task<Result<CustomerProfileDto>> GetMyProfileAsync(
+        int customerId,
+        CancellationToken cancellationToken);
+
+    Task<Result<PagedResult<OrderListItemDto>>> GetMyOrdersAsync(
+        int customerId,
+        PaginationParams pagination,
+        CancellationToken cancellationToken);
+
     Task<Result<RegisteredCustomerDto>> RegisterAsync(
         RegisterRequest request,
         CancellationToken cancellationToken);

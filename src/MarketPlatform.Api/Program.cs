@@ -77,6 +77,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+await AdminUserSeeder.SeedAsync(app.Services, app.Configuration);
+
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 

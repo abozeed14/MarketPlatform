@@ -4,6 +4,14 @@ namespace MarketPlatform.Application.Delivery;
 
 public sealed record ZoneDto(int Id, string Name, decimal DeliveryFee, bool IsActive);
 
+public sealed record DeliveryFailureReasonDto(int Id, string NameAr, bool IsActive);
+
+public sealed record StoreSettingsDto(bool FreeDeliveryEnabled, decimal FreeDeliveryThreshold);
+
+public sealed record UpdateStoreSettingsRequest(
+    bool FreeDeliveryEnabled,
+    decimal FreeDeliveryThreshold);
+
 public sealed record CreateZoneRequest(string Name, decimal DeliveryFee);
 
 public sealed record UpdateZoneRequest(string? Name, decimal? DeliveryFee);

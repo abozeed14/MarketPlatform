@@ -90,6 +90,31 @@ public sealed class IdentityController : ControllerBase
         return result.ToApiActionResult(HttpContext, "تم تسجيل الخروج بنجاح");
     }
 
+    [Authorize(Roles = "Customer")]
+    [HttpGet("me")]
+    public async Task<IActionResult> GetMyProfile(CancellationToken cancellationToken)
+    {
+        if (!TryGetIdentity(out var customerId, out _))
+            return Unauthorized(ApiResponseMapper.Failure(
+                HttpContext, "UNAUTHORIZED", "يلزم تسجيل الدخول"));
+        var result = await _identity.GetMyProfileAsync(customerId, cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم جلب بيانات الحساب بنجاح");
+    }
+
+    [Authorize(Roles = "Customer")]
+    [HttpGet("orders")]
+    public async Task<IActionResult> GetMyOrders(
+        [FromQuery] PaginationParams pagination,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetIdentity(out var customerId, out _))
+            return Unauthorized(ApiResponseMapper.Failure(
+                HttpContext, "UNAUTHORIZED", "يلزم تسجيل الدخول"));
+        var result = await _identity.GetMyOrdersAsync(
+            customerId, pagination, cancellationToken);
+        return result.ToPagedApiActionResult(HttpContext, "تم جلب طلباتك بنجاح");
+    }
+
     [AllowAnonymous]
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword(
