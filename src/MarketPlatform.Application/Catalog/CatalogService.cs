@@ -3,6 +3,7 @@ using MarketPlatform.Application.Common.Interfaces;
 using MarketPlatform.Application.Common.Models;
 using MarketPlatform.Domain.Catalog;
 using MarketPlatform.Domain.Common;
+using MarketPlatform.Domain.Ordering;
 using Microsoft.EntityFrameworkCore;
 
 namespace MarketPlatform.Application.Catalog;
@@ -68,6 +69,38 @@ public class CatalogService : ICatalogService
             category.ParentId, category.SortOrder, category.IsActive));
     }
 
+    public async Task<Result<CategoryDto>> UpdateCategoryAsync(
+        int id, UpdateCategoryRequest request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.NameAr))
+            return ValidationFailure<CategoryDto>("Category name (Arabic) is required.");
+
+        var category = await _db.Categories.FirstOrDefaultAsync(
+            item => item.Id == id, cancellationToken);
+        if (category is null)
+            return NotFound<CategoryDto>();
+
+        category.NameAr = request.NameAr.Trim();
+        category.NameEn = string.IsNullOrWhiteSpace(request.NameEn)
+            ? null
+            : request.NameEn.Trim();
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result<CategoryDto>.Success(ToDto(category));
+    }
+
+    public async Task<Result<CategoryDto>> SetCategoryActiveAsync(
+        int id, bool isActive, CancellationToken cancellationToken = default)
+    {
+        var category = await _db.Categories.FirstOrDefaultAsync(
+            item => item.Id == id, cancellationToken);
+        if (category is null)
+            return NotFound<CategoryDto>();
+
+        category.IsActive = isActive;
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result<CategoryDto>.Success(ToDto(category));
+    }
+
     public async Task<Result<PagedResult<ProductDto>>> ListProductsAsync(
         PaginationParams pagination, int? categoryId, string? search, bool includeUnavailable,
         CancellationToken cancellationToken = default)
@@ -106,6 +139,71 @@ public class CatalogService : ICatalogService
             PageSize = pagination.PageSize,
             TotalCount = totalCount
         });
+    }
+
+    public async Task<Result<PagedResult<ProductDto>>> ListFeaturedProductsAsync(
+        PaginationParams pagination, CancellationToken cancellationToken = default)
+    {
+        var query = _db.Products.Where(product =>
+            product.IsActive && product.IsFeatured);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var products = await query
+            .OrderByDescending(product => product.UpdatedAt ?? product.CreatedAt)
+            .ThenByDescending(product => product.Id)
+            .Skip(GetOffset(pagination))
+            .Take(pagination.PageSize)
+            .Select(product => product.Id)
+            .ToListAsync(cancellationToken);
+        var items = await LoadProductsInOrderAsync(products, cancellationToken);
+        return SuccessPage(items, pagination, totalCount);
+    }
+
+    public async Task<Result<PagedResult<ProductDto>>> ListMostRequestedProductsAsync(
+        PaginationParams pagination, CancellationToken cancellationToken = default)
+    {
+        var ranked = _db.Products
+            .Where(product => product.IsActive)
+            .Select(product => new
+            {
+                product.Id,
+                product.NameAr,
+                OrderLineCount = _db.OrderItems.Count(orderItem =>
+                    orderItem.ProductId == product.Id &&
+                    _db.Orders.Any(order =>
+                        order.Id == orderItem.OrderId &&
+                        order.Status != OrderStatus.Cancelled))
+            });
+        var totalCount = await ranked.CountAsync(cancellationToken);
+        var productIds = await ranked
+            .OrderByDescending(product => product.OrderLineCount)
+            .ThenBy(product => product.NameAr)
+            .ThenBy(product => product.Id)
+            .Skip(GetOffset(pagination))
+            .Take(pagination.PageSize)
+            .Select(product => product.Id)
+            .ToListAsync(cancellationToken);
+        var items = await LoadProductsInOrderAsync(productIds, cancellationToken);
+        return SuccessPage(items, pagination, totalCount);
+    }
+
+    public async Task<Result<PagedResult<ProductDto>>> ListOfferProductsAsync(
+        PaginationParams pagination, CancellationToken cancellationToken = default)
+    {
+        var query = _db.Products.Where(product =>
+            product.IsActive &&
+            product.DiscountPercent.HasValue &&
+            product.DiscountPercent.Value > 0);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var products = await query
+            .OrderByDescending(product => product.DiscountPercent)
+            .ThenBy(product => product.NameAr)
+            .ThenBy(product => product.Id)
+            .Skip(GetOffset(pagination))
+            .Take(pagination.PageSize)
+            .Select(product => product.Id)
+            .ToListAsync(cancellationToken);
+        var items = await LoadProductsInOrderAsync(products, cancellationToken);
+        return SuccessPage(items, pagination, totalCount);
     }
 
     public async Task<Result<ProductDto>> GetProductAsync(
@@ -241,11 +339,60 @@ public class CatalogService : ICatalogService
         return Result<ProductDto>.Success(ToDto(updated!));
     }
 
+    public async Task<Result<ProductDto>> SetFeaturedAsync(
+        int id, bool isFeatured, CancellationToken cancellationToken = default)
+    {
+        var product = await FindProductAsync(id, cancellationToken);
+        if (product is null)
+            return NotFound<ProductDto>();
+        product.IsFeatured = isFeatured;
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result<ProductDto>.Success(ToDto(product));
+    }
+
+    public async Task<Result<ProductDto>> SetOfferAsync(
+        int id, decimal? discountPercent, CancellationToken cancellationToken = default)
+    {
+        var product = await FindProductAsync(id, cancellationToken);
+        if (product is null)
+            return NotFound<ProductDto>();
+        if (discountPercent is < 0 or > 100)
+            return ValidationFailure<ProductDto>(
+                "Discount percent must be between 0 and 100.");
+        product.DiscountPercent = discountPercent;
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result<ProductDto>.Success(ToDto(product));
+    }
+
     private async Task<Product?> FindProductAsync(int id, CancellationToken cancellationToken) =>
         await _db.Products
             .Include(p => p.Category)
             .Include(p => p.WeightOptions)
             .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+    private async Task<List<ProductDto>> LoadProductsInOrderAsync(
+        IReadOnlyList<int> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+            return [];
+        var products = await _db.Products
+            .Include(product => product.Category)
+            .Include(product => product.WeightOptions)
+            .Where(product => ids.Contains(product.Id))
+            .ToListAsync(cancellationToken);
+        var byId = products.ToDictionary(product => product.Id);
+        return ids.Where(byId.ContainsKey).Select(id => ToDto(byId[id])).ToList();
+    }
+
+    private static Result<PagedResult<ProductDto>> SuccessPage(
+        List<ProductDto> items, PaginationParams pagination, int totalCount) =>
+        Result<PagedResult<ProductDto>>.Success(new PagedResult<ProductDto>
+        {
+            Items = items,
+            Page = pagination.Page,
+            PageSize = pagination.PageSize,
+            TotalCount = totalCount
+        });
 
     private static int GetOffset(PaginationParams pagination) =>
         (int)Math.Min((long)(pagination.Page - 1) * pagination.PageSize, int.MaxValue);
@@ -269,6 +416,14 @@ public class CatalogService : ICatalogService
         p.PricePerUnit,
         p.IsActive,
         p.IsAvailable,
+        p.IsFeatured,
+        p.DiscountPercent,
+        p.DiscountPercent.HasValue
+            ? decimal.Round(
+                p.PricePerUnit * (100m - p.DiscountPercent.Value) / 100m,
+                2,
+                MidpointRounding.AwayFromZero)
+            : null,
         p.WeightOptions
             .Where(w => w.IsActive)
             .OrderBy(w => w.WeightKg)
@@ -285,6 +440,13 @@ public class CatalogService : ICatalogService
         p.PricingType == PricingType.Weighed
             ? p.PricePerUnit * weightKg
             : p.PricePerUnit;
+
+    private static CategoryDto ToDto(Category category) =>
+        new(category.Id, category.NameAr, category.NameEn,
+            category.ParentId, category.SortOrder, category.IsActive);
+
+    private static Result<T> NotFound<T>() =>
+        Result<T>.Failure("NOT_FOUND", "العنصر غير موجود", ["NOT_FOUND"]);
 
     private static string? ValidateProductInput(
         string nameAr, string unit, decimal pricePerUnit,

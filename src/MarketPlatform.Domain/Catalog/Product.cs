@@ -14,6 +14,8 @@ public class Product : BaseEntity<int>
     public decimal PricePerUnit { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsAvailable { get; set; } = true;   // manual toggle — the ONLY availability mechanism in the MVP
+    public bool IsFeatured { get; set; }
+    public decimal? DiscountPercent { get; set; }
     public Category Category { get; set; } = null!;
     public ICollection<ProductWeightOption> WeightOptions { get; set; } = new List<ProductWeightOption>();
 }

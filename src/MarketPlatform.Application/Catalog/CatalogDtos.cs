@@ -34,6 +34,9 @@ public record ProductDto(
     decimal PricePerUnit,
     bool IsActive,
     bool IsAvailable,
+    bool IsFeatured,
+    decimal? DiscountPercent,
+    decimal? DiscountedPrice,
     IReadOnlyList<ProductWeightOptionDto> WeightOptions);
 
 public record CreateCategoryRequest(
@@ -65,3 +68,13 @@ public record UpdateProductRequest(
 public record SetAvailabilityRequest(bool IsAvailable);
 
 public record SetWeightOptionsRequest(IReadOnlyList<decimal> WeightKgOptions);
+
+public record UpdateCategoryRequest(
+    string NameAr,
+    string? NameEn);
+
+public record SetCategoryActiveRequest(bool IsActive);
+
+public record SetFeaturedRequest(bool IsFeatured);
+
+public record SetOfferRequest(decimal? DiscountPercent);

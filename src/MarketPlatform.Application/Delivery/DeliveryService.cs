@@ -30,6 +30,55 @@ public sealed class DeliveryService : IDeliveryService
 
     private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
 
+    public async Task<Result<PagedResult<DeliveryFailureReasonDto>>> ListDeliveryFailureReasonsAsync(
+        PaginationParams pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _database.DeliveryFailureReasons.AsNoTracking()
+            .Where(reason => reason.IsActive);
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query.OrderBy(reason => reason.Id)
+            .Skip((pagination.Page - 1) * pagination.PageSize)
+            .Take(pagination.PageSize)
+            .Select(reason => new DeliveryFailureReasonDto(
+                reason.Id, reason.ReasonAr, reason.IsActive))
+            .ToListAsync(cancellationToken);
+        return Result<PagedResult<DeliveryFailureReasonDto>>.Success(
+            ToPaged(items, pagination, total));
+    }
+
+    public async Task<Result<StoreSettingsDto>> GetStoreSettingsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var settings = await _database.StoreSettings.AsNoTracking()
+            .OrderBy(setting => setting.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        return Result<StoreSettingsDto>.Success(settings is null
+            ? new StoreSettingsDto(false, 500m)
+            : ToDto(settings));
+    }
+
+    public async Task<Result<StoreSettingsDto>> UpdateStoreSettingsAsync(
+        UpdateStoreSettingsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.FreeDeliveryThreshold < 0)
+            return ValidationFailure<StoreSettingsDto>(
+                "حد التوصيل المجاني يجب ألا يقل عن صفر");
+        var settings = await _database.StoreSettings
+            .OrderBy(setting => setting.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (settings is null)
+        {
+            settings = new StoreSettings();
+            _database.StoreSettings.Add(settings);
+        }
+        settings.FreeDeliveryEnabled = request.FreeDeliveryEnabled;
+        settings.FreeDeliveryThreshold = Money(request.FreeDeliveryThreshold);
+        await _database.SaveChangesAsync(cancellationToken);
+        return Result<StoreSettingsDto>.Success(ToDto(settings));
+    }
+
     public async Task<Result<PagedResult<ZoneDto>>> ListZonesAsync(
         PaginationParams pagination,
         bool activeOnly = false,
@@ -703,4 +752,7 @@ public sealed class DeliveryService : IDeliveryService
 
     private static CourierDto ToDto(Courier courier) =>
         new(courier.Id, courier.Name, courier.Phone, courier.Notes, courier.IsActive);
+
+    private static StoreSettingsDto ToDto(StoreSettings settings) =>
+        new(settings.FreeDeliveryEnabled, settings.FreeDeliveryThreshold);
 }

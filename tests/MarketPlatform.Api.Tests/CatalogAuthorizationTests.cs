@@ -179,6 +179,27 @@ public sealed class CatalogAuthorizationTests
             response, HttpStatusCode.Forbidden, "FORBIDDEN");
     }
 
+    [Fact]
+    public async Task FailureReasonListRequiresAdminAuthorization()
+    {
+        using var factory = new AuthorizationApiFactory();
+        using var client = factory.CreateClient();
+
+        using var anonymousResponse = await client.GetAsync(
+            "/api/v1/admin/delivery/failure-reasons");
+        await AssertAuthorizationFailureAsync(
+            anonymousResponse, HttpStatusCode.Unauthorized, "UNAUTHORIZED");
+
+        var tokenService = factory.Services.GetRequiredService<ITokenService>();
+        var tokens = tokenService.Issue(123, "Customer", "+201012345678");
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        using var customerResponse = await client.GetAsync(
+            "/api/v1/admin/delivery/failure-reasons");
+        await AssertAuthorizationFailureAsync(
+            customerResponse, HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
     private static async Task AssertAuthorizationFailureAsync(
         HttpResponseMessage response,
         HttpStatusCode expectedStatus,

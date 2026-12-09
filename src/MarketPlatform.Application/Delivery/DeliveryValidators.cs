@@ -15,6 +15,15 @@ public sealed class CreateZoneRequestValidator : AbstractValidator<CreateZoneReq
     }
 }
 
+public sealed class UpdateStoreSettingsRequestValidator
+    : AbstractValidator<UpdateStoreSettingsRequest>
+{
+    public UpdateStoreSettingsRequestValidator() =>
+        RuleFor(request => request.FreeDeliveryThreshold)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("حد التوصيل المجاني يجب ألا يقل عن صفر");
+}
+
 public sealed class UpdateZoneRequestValidator : AbstractValidator<UpdateZoneRequest>
 {
     public UpdateZoneRequestValidator()

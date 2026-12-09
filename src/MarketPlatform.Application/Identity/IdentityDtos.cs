@@ -68,3 +68,11 @@ public sealed record AddressDto(
     bool IsDefault);
 
 public sealed record LinkedGuestOrdersDto(int LinkedCount);
+
+public sealed record CustomerProfileDto(
+    int Id,
+    string Name,
+    string Phone,
+    string? Username,
+    bool IsPhoneVerified,
+    int? DefaultAddressId);

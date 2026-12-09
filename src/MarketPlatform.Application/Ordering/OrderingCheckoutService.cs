@@ -110,11 +110,9 @@ public sealed partial class OrderingService
         var subtotal = Money(lineItems.Sum(item => item.EstimatedPrice));
         var settings = await _db.StoreSettings.OrderBy(setting => setting.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        if (settings is null)
-            return Result<OrderDto>.Failure(
-                "INTERNAL_ERROR", "حدث خطأ غير متوقع، حاول مرة أخرى", ["INTERNAL_ERROR"]);
-
-        var deliveryFee = settings.FreeDeliveryEnabled && subtotal >= settings.FreeDeliveryThreshold
+        var freeDeliveryEnabled = settings?.FreeDeliveryEnabled ?? false;
+        var freeDeliveryThreshold = settings?.FreeDeliveryThreshold ?? 500m;
+        var deliveryFee = freeDeliveryEnabled && subtotal >= freeDeliveryThreshold
             ? 0m
             : orderZone.DeliveryFee;
         var total = Money(subtotal + deliveryFee);
