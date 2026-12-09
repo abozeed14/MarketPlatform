@@ -1,0 +1,224 @@
+// Customer header — reproduces the prototype `.topbar` (gradient tint at the
+// very top fading into the white page, categories in one dropdown button,
+// search as an icon, cart on the far end, slim sticky form on scroll).
+:host {
+  display: block;
+}
+
+.topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+  border-block-start: 4px solid var(--inkblock);
+  border-block-end: 1.5px solid #e7e7e7;
+  background: linear-gradient(180deg, #fdeed3 0, #fdf6ea 55%, var(--bg) 100%);
+}
+
+.topbar-in {
+  max-inline-size: 1120px;
+  margin: 0 auto;
+  padding: 10px 14px;
+}
+
+.top-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.logo {
+  order: 0;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.demo-tag {
+  order: 1;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.catdd-slot {
+  order: 2;
+  min-inline-size: 0;
+  margin-inline-start: auto;
+}
+
+.iconbtn {
+  order: 3;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1.5px solid var(--card-line);
+  border-radius: 12px 12px 12px 3px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.iconbtn svg {
+  inline-size: 21px;
+  block-size: 21px;
+}
+
+.iconbtn.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.cartbtn {
+  order: 4;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--brand);
+  color: var(--on-brand);
+  cursor: pointer;
+}
+
+.cartbtn svg {
+  inline-size: 21px;
+  block-size: 21px;
+}
+
+.searchrow {
+  display: none;
+  margin-block-start: 10px;
+}
+
+.searchrow.open {
+  display: block;
+}
+
+.searchbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 50px;
+  padding: 0 14px;
+  border: 1.5px solid var(--card-line);
+  border-radius: 14px 14px 14px 4px;
+  background: #fff;
+}
+
+.searchbox svg {
+  flex: none;
+  color: var(--brand-d);
+}
+
+.searchbox input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+/* slim sticky form: one compact row (name + dropdown + search + cart) */
+.topbar.slim .topbar-in {
+  padding-block: 6px;
+}
+
+.topbar.slim .top-row {
+  flex-wrap: nowrap;
+}
+
+.topbar.slim .logo {
+  font-size: 21px;
+}
+
+.topbar.slim .demo-tag,
+.topbar.slim .searchrow {
+  display: none;
+}
+
+.topbar.slim .searchrow.open {
+  display: block;
+}
+
+.topbar.slim .iconbtn,
+.topbar.slim .cartbtn {
+  inline-size: 40px;
+  block-size: 40px;
+}
+
+/* mobile: row 1 = logo + search + cart, row 2 = the full-width dropdown */
+@media (max-width: 640px) {
+  .topbar-in {
+    padding: 8px 10px;
+  }
+
+  .logo {
+    font-size: 23px;
+  }
+
+  .demo-tag {
+    order: 0;
+  }
+
+  .iconbtn {
+    order: 1;
+    margin-inline-start: auto;
+  }
+
+  .cartbtn {
+    order: 2;
+  }
+
+  .catdd-slot {
+    order: 3;
+    flex: 1 1 100%;
+    margin: 2px 0 0;
+  }
+
+  .searchrow {
+    margin-block-start: 8px;
+  }
+
+  .searchbox {
+    min-block-size: 48px;
+    padding: 0 12px;
+  }
+
+  .topbar.slim .topbar-in {
+    padding: 5px 10px;
+  }
+
+  .topbar.slim .catdd-slot {
+    flex: 1 1 auto;
+    margin: 0;
+  }
+
+  .topbar.slim .logo {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .demo-tag {
+    display: none;
+  }
+}

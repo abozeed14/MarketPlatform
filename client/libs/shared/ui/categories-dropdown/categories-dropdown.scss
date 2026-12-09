@@ -66,6 +66,13 @@
   transform: rotate(180deg);
 }
 
+/* Compact (slim header): a shorter button and a slightly smaller label. */
+:host(.compact) .catdd-btn {
+  min-block-size: 40px;
+  padding: 6px 11px;
+  font-size: 13.5px;
+}
+
 .catdd-menu {
   position: absolute;
   inset-block-start: calc(100% + 8px);
@@ -174,6 +181,11 @@
     min-inline-size: 0;
     inline-size: 100%;
     max-inline-size: none;
+  }
+
+  /* On small screens the slim header drops the icon chip to save width. */
+  :host(.compact) .catdd-ic {
+    display: none;
   }
 }
 

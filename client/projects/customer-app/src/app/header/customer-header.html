@@ -1,0 +1,53 @@
+<header class="topbar" [class.slim]="slim()">
+  <div class="topbar-in">
+    <div class="top-row">
+      <a class="logo" routerLink="/">ماركت الاقصي</a>
+      <span class="demo-tag">نسخة تجريبية</span>
+
+      <button
+        type="button"
+        class="iconbtn"
+        [class.on]="searchOpen()"
+        [attr.aria-expanded]="searchOpen()"
+        aria-label="بحث في المنتجات"
+        (click)="toggleSearch()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.8-3.8" />
+        </svg>
+      </button>
+
+      <button type="button" class="cartbtn" aria-label="سلة المشتريات">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="21" r="1.4" />
+          <circle cx="19" cy="21" r="1.4" />
+          <path d="M2.5 3h2l2.6 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21.5 7H6" />
+        </svg>
+      </button>
+
+      <div class="catdd-slot">
+        <mp-categories-dropdown
+          [categories]="categories()"
+          [compact]="slim()"
+          [selectedId]="selectedCategoryId()"
+          (selected)="categorySelected.emit($event)"
+        />
+      </div>
+    </div>
+
+    <div class="searchrow" [class.open]="searchOpen()">
+      <form class="searchbox" (submit)="onSearchSubmit($event)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.8-3.8" />
+        </svg>
+        <input
+          type="search"
+          placeholder="دوّر بسرعة: طماطم، عيش، جبنة، زيت…"
+          aria-label="بحث في المنتجات"
+        />
+      </form>
+    </div>
+  </div>
+</header>

@@ -17,6 +17,7 @@ let nextMenuId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.open]': 'open()',
+    '[class.compact]': 'compact()',
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
   },
 })
@@ -24,6 +25,8 @@ export class CategoriesDropdown {
   readonly categories = input<readonly CategoryDto[]>([]);
   readonly selectedId = input<number | null>(null);
   readonly allLabel = input('كل الأصناف');
+  /** Slimmer button (icon hidden on small screens) for the collapsed header. */
+  readonly compact = input(false);
 
   readonly selected = output<CategoryDto | null>();
 

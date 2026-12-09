@@ -1,0 +1,46 @@
+// Catalog screen. Section/empty/state classes are global (shared browse
+// styles); the ghost button and the pager are specific to this screen.
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 52px;
+  padding: 10px 22px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 26px;
+}
+
+.pager-btn {
+  min-block-size: 44px;
+  padding: 8px 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px 12px 12px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pager-btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pager-label {
+  color: var(--ink2);
+  font-weight: 600;
+}

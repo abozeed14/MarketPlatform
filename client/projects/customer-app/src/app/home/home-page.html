@@ -1,0 +1,31 @@
+<mp-hero-carousel [slides]="slides" (cta)="onCta()" />
+
+<section class="sec-head" #productsSection>
+  <h2>كل المنتجات</h2>
+  @if (countText()) {
+    <p>{{ countText() }}</p>
+  }
+</section>
+
+@if (loading()) {
+  <p class="state">بنحمّل المنتجات…</p>
+} @else if (error()) {
+  <p class="err">{{ error() }}</p>
+} @else if (products().length === 0) {
+  <div class="empty">
+    <div class="big">مفيش منتجات متاحة دلوقتي</div>
+    <p>جرّب تحدّث الصفحة بعد شويّة.</p>
+  </div>
+} @else {
+  <mp-product-grid
+    [products]="products()"
+    [quantities]="quantities()"
+    [selectedWeights]="selectedWeights()"
+    (quantityChange)="onQuantity($event)"
+    (weightChange)="onWeight($event)"
+    (open)="openProduct($event)"
+  />
+  <div class="more">
+    <a class="linkbtn" routerLink="/products">شوف كل المنتجات</a>
+  </div>
+}

@@ -1,0 +1,43 @@
+<div class="page-head">
+  <h1>{{ title() }}</h1>
+  @if (countText()) {
+    <p>{{ countText() }}</p>
+  }
+</div>
+
+@if (loading()) {
+  <p class="state">بنحمّل المنتجات…</p>
+} @else if (error()) {
+  <p class="err">{{ error() }}</p>
+} @else if (products().length === 0) {
+  <div class="empty">
+    <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.8-3.8M8.5 11h5" />
+    </svg>
+    <div class="big">مفيش منتجات بالوصف ده</div>
+    <p>جرّب كلمة تانية، أو شيل الفلتر وشوف الكل.</p>
+    <button type="button" class="btn-ghost" (click)="clearFilters()">عرض كل المنتجات</button>
+  </div>
+} @else {
+  <mp-product-grid
+    [products]="products()"
+    [quantities]="quantities()"
+    [selectedWeights]="selectedWeights()"
+    (quantityChange)="onQuantity($event)"
+    (weightChange)="onWeight($event)"
+    (open)="openProduct($event)"
+  />
+
+  @if (totalPages() > 1) {
+    <nav class="pager" aria-label="ترقيم الصفحات">
+      <button type="button" class="pager-btn" [disabled]="!canPrev()" (click)="goToPage(page() - 1)">
+        السابق
+      </button>
+      <span class="pager-label">{{ pageLabel() }}</span>
+      <button type="button" class="pager-btn" [disabled]="!canNext()" (click)="goToPage(page() + 1)">
+        التالي
+      </button>
+    </nav>
+  }
+}

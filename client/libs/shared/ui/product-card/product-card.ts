@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { PricingType, ProductDto, ProductWeightOptionDto } from '@shared/data-access';
-import { formatAmount, formatEgp, formatPricePerUnit } from '@shared/utils';
+import { formatEgp, formatPackLabel, formatPricePerUnit } from '@shared/utils';
 import { QuantityStepper } from '../quantity-stepper/quantity-stepper';
 
 export type ProductCardSize = 'grid' | 'rail';
-
-const weightFormatter = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 });
 
 /**
  * Presentational product card.
@@ -57,7 +55,7 @@ export class ProductCard {
   protected readonly canAdjust = computed(() => !this.isWeighed() || this.selectedWeightKg() !== null);
 
   protected weightLabel(weightKg: number): string {
-    return `${weightFormatter.format(weightKg)} كجم`;
+    return formatPackLabel(weightKg);
   }
 
   protected estimatedPrice(option: ProductWeightOptionDto): string {

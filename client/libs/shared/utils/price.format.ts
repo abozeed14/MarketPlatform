@@ -35,6 +35,23 @@ export function formatEgp(value: number): string {
 }
 
 /**
+ * Weighed products are sold in preset packs only (0.25 / 0.5 / 1 / 2 kg).
+ * These are the prototype's approved Arabic labels; any other weight falls back
+ * to a plain localized kg label so an unexpected option is still readable.
+ */
+const PACK_LABELS = new Map<number, string>([
+  [0.25, 'ربع كيلو'],
+  [0.5, 'نص كيلو'],
+  [1, '١ كيلو'],
+  [2, '٢ كيلو'],
+]);
+
+/** Label for a preset weight pack, e.g. `نص كيلو`. */
+export function formatPackLabel(weightKg: number): string {
+  return PACK_LABELS.get(weightKg) ?? `${formatAmount(weightKg)} كجم`;
+}
+
+/**
  * Formats a per-unit price, appending the API-provided unit (e.g. `كيلو`).
  * The unit string always comes from the API — never hardcoded here.
  */
