@@ -1,0 +1,89 @@
+import { PagedQuery } from './api-response.models';
+import { PricingType } from './enums';
+
+/** Preset weighed packs only: 0.25 / 0.5 / 1 / 2 kg. */
+export interface ProductWeightOptionDto {
+  weightKg: number;
+  isActive: boolean;
+  /** `pricePerUnit × weightKg`, computed server-side. Final price is fixed at packing. */
+  estimatedPrice: number;
+}
+
+export interface ProductDto {
+  id: number;
+  categoryId: number;
+  categoryNameAr: string;
+  nameAr: string;
+  nameEn: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  pricingType: PricingType;
+  unit: string;
+  pricePerUnit: number;
+  isActive: boolean;
+  isAvailable: boolean;
+  weightOptions: ProductWeightOptionDto[];
+}
+
+export interface CategoryDto {
+  id: number;
+  nameAr: string;
+  nameEn: string | null;
+  parentId: number | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface CategoryQuery extends PagedQuery {
+  includeInactive?: boolean;
+}
+
+/** Customer app sends `includeUnavailable` omitted/false; `true` is the admin view. */
+export interface ProductQuery extends PagedQuery {
+  categoryId?: number;
+  search?: string;
+  includeUnavailable?: boolean;
+}
+
+export interface ProductIdQuery {
+  includeUnavailable?: boolean;
+}
+
+export interface CreateCategoryRequest {
+  nameAr: string;
+  nameEn?: string | null;
+  parentId?: number | null;
+  sortOrder: number;
+}
+
+export interface CreateProductRequest {
+  categoryId: number;
+  nameAr: string;
+  nameEn?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+  pricingType: PricingType;
+  unit: string;
+  pricePerUnit: number;
+  /** Only used when `pricingType` is `Weighed`. */
+  weightKgOptions: number[];
+}
+
+/** Cannot change category, pricing type, weight options or availability. */
+export interface UpdateProductRequest {
+  nameAr: string;
+  nameEn?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+  unit: string;
+  pricePerUnit: number;
+  isActive: boolean;
+}
+
+export interface SetAvailabilityRequest {
+  isAvailable: boolean;
+}
+
+export interface SetWeightOptionsRequest {
+  weightKgOptions: number[];
+}

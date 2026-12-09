@@ -1,0 +1,48 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@shared/ui": ["libs/shared/ui/index.ts"],
+      "@shared/data-access": ["libs/shared/data-access/index.ts"],
+      "@shared/data-access/*": ["libs/shared/data-access/*"],
+      "@shared/auth": ["libs/shared/auth/index.ts"],
+      "@shared/utils": ["libs/shared/utils/index.ts"],
+      "@shared/*": ["libs/shared/*"]
+    },
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve"
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./projects/customer-app/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/customer-app/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/admin-app/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/admin-app/tsconfig.spec.json"
+    }
+  ]
+}

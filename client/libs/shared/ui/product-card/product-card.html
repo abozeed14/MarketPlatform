@@ -1,0 +1,72 @@
+<article class="pcard">
+  <button type="button" class="pimg" (click)="onOpen()" [attr.aria-label]="product().nameAr">
+    @if (product().imageUrl) {
+      <img [src]="product().imageUrl" [alt]="product().nameAr" loading="lazy" />
+    } @else {
+      <span class="pimg-empty" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path
+            d="M4 8h16l-1.4 11.2A2 2 0 0 1 16.6 21H7.4a2 2 0 0 1-2-1.8L4 8Zm4 0a4 4 0 0 1 8 0"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </span>
+    }
+  </button>
+
+  <div class="pbody">
+    <button type="button" class="pname" (click)="onOpen()">{{ product().nameAr }}</button>
+    <span class="pmeta">{{ product().unit }}</span>
+
+    <div class="prow-price">
+      <span class="pprice">{{ priceText() }}</span>
+      @if (isWeighed()) {
+        <span class="estchip">سعر تقديري</span>
+      }
+    </div>
+
+    @if (deliveryLabel()) {
+      <span class="pdtime">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7" />
+          <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+        {{ deliveryLabel() }}
+      </span>
+    }
+
+    @if (isWeighed() && activeWeights().length) {
+      <div class="packs" role="group" aria-label="اختيار الوزن">
+        @for (option of activeWeights(); track option.weightKg) {
+          <button
+            type="button"
+            class="pack"
+            [class.on]="option.weightKg === selectedWeightKg()"
+            [attr.aria-pressed]="option.weightKg === selectedWeightKg()"
+            (click)="selectWeight(option.weightKg, $event)"
+          >
+            <span>{{ weightLabel(option.weightKg) }}</span>
+            <small>{{ estimatedPrice(option) }}</small>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="pfoot">
+    @if (isWeighed() && !canAdjust()) {
+      <p class="hint">اختر الوزن الأول</p>
+    }
+    <mp-quantity-stepper
+      variant="dark"
+      [quantity]="quantity()"
+      [disabled]="!canAdjust()"
+      [label]="product().nameAr"
+      (quantityChange)="emitQuantity($event)"
+    />
+  </div>
+</article>

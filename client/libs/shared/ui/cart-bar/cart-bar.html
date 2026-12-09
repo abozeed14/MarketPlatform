@@ -1,0 +1,20 @@
+<div class="bar-in" role="region" aria-label="سلة المشتريات">
+  <div class="info">
+    <span class="line">
+      @if (itemsText()) {
+        <span class="cnt">{{ itemsText() }}</span>
+        <span class="sep" aria-hidden="true">·</span>
+      }
+      <span class="tot">{{ totalText() }}</span>
+    </span>
+    @if (noticeText()) {
+      <small [class.is-estimate]="estimateNotice()">
+        {{ noticeText() }}
+      </small>
+    }
+  </div>
+
+  <button type="button" [disabled]="disabled()" (click)="checkout.emit()">
+    {{ checkoutLabel() }}
+  </button>
+</div>

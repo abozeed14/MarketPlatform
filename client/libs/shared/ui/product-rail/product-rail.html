@@ -1,0 +1,49 @@
+@if (title()) {
+  <div class="rail-head">
+    <h2 class="rail-title">{{ title() }}</h2>
+  </div>
+}
+
+<div class="hwrap">
+  <div class="hrail" #scroller role="list">
+    @for (product of products(); track product.id) {
+      <div class="rail-item" role="listitem">
+        <mp-product-card
+          size="rail"
+          [product]="product"
+          [quantity]="quantityFor(product.id)"
+          [selectedWeightKg]="weightFor(product.id)"
+          [deliveryLabel]="deliveryLabel()"
+          (quantityChange)="quantityChange.emit({ productId: product.id, quantity: $event })"
+          (weightChange)="weightChange.emit({ productId: product.id, weightKg: $event })"
+          (open)="open.emit($event)"
+        />
+      </div>
+    }
+  </div>
+
+  @if (hasOverflow()) {
+    <button
+      type="button"
+      class="harrow prev"
+      [class.off]="atStart()"
+      aria-label="السابق"
+      (click)="previous()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="harrow next"
+      [class.off]="atEnd()"
+      aria-label="التالي"
+      (click)="next()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+  }
+</div>

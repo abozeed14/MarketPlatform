@@ -1,0 +1,204 @@
+:host {
+  display: block;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+.pcard {
+  display: flex;
+  block-size: 100%;
+  flex-direction: column;
+  gap: 0;
+  padding: 9px;
+  border: 1.5px solid var(--card-line);
+  border-radius: 14px;
+  background: #fff;
+  min-inline-size: 0;
+  --addw: 44px;
+}
+
+.pimg {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--surface2);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.pimg img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.pimg-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--brand-d);
+  opacity: 0.55;
+}
+
+.pimg-empty svg {
+  inline-size: 34%;
+  block-size: auto;
+  max-inline-size: 46px;
+}
+
+.pbody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 8px 2px 0;
+}
+
+.pname {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pmeta {
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+.prow-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 3px;
+}
+
+.pprice {
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.estchip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px 6px 6px 2px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pdtime {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--ink2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.pdtime svg {
+  inline-size: 13px;
+  block-size: 13px;
+  flex: none;
+}
+
+.packs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.pack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 9px;
+  min-block-size: 40px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px 10px 10px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pack small {
+  color: var(--ink2);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.pack.on {
+  border-color: var(--inkblock);
+  background: var(--inkblock);
+  color: var(--bg);
+}
+
+.pack.on small {
+  color: #e6cdb2;
+}
+
+.pfoot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Rail variant — narrower cards, square image, tighter type. */
+:host(.size-rail) .pimg {
+  aspect-ratio: 1 / 1;
+}
+
+:host(.size-rail) .pname {
+  font-size: 13.5px;
+}
+
+:host(.size-rail) .pmeta {
+  font-size: 11px;
+}
+
+:host(.size-rail) .pprice {
+  font-size: 16px;
+}
+
+:host(.size-rail) .estchip {
+  font-size: 10px;
+}
+
+:host(.size-rail) .pcard {
+  --addw: 40px;
+}

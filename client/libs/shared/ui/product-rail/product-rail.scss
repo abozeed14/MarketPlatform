@@ -1,0 +1,118 @@
+:host {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.rail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 20px 0 10px;
+}
+
+.rail-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.hwrap {
+  position: relative;
+}
+
+.hrail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.hrail::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-item {
+  /* Three cards visible on mobile. */
+  flex: 0 0 31.5%;
+  scroll-snap-align: start;
+  min-inline-size: 0;
+}
+
+.harrow {
+  position: absolute;
+  top: 38%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 34px;
+  block-size: 34px;
+  min-block-size: 34px;
+  padding: 0;
+  border: 1.5px solid #cfcfcf;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(43, 26, 16, 0.22);
+}
+
+.harrow svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+.harrow.prev {
+  inset-inline-start: 2px;
+}
+
+.harrow.next {
+  inset-inline-end: 2px;
+}
+
+/* The default chevron points right; the "next" arrow points the other way. */
+.harrow.next svg {
+  transform: scaleX(-1);
+}
+
+.harrow.off {
+  opacity: 0.3;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+@media (min-width: 1000px) {
+  .hrail {
+    gap: 10px;
+  }
+
+  .rail-item {
+    /* Five cards visible on desktop. */
+    flex-basis: 19%;
+  }
+
+  .harrow {
+    inline-size: 40px;
+    block-size: 40px;
+    min-block-size: 40px;
+  }
+
+  .harrow svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  .harrow.prev {
+    inset-inline-start: -6px;
+  }
+
+  .harrow.next {
+    inset-inline-end: -6px;
+  }
+}

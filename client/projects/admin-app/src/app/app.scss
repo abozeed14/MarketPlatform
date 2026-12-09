@@ -1,0 +1,36 @@
+// Admin app shell — minimal header while feature screens are built in later
+// phases. Uses the shared design tokens defined in libs/shared/ui/styles.
+.app-shell {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-top: 4px solid var(--inkblock);
+  border-bottom: 1.5px solid var(--card-line);
+  background: linear-gradient(180deg, #fdeed3 0, #fdf6ea 55%, var(--bg) 100%);
+}
+
+.app-brand {
+  display: block;
+  margin: 0 auto;
+  max-width: 1120px;
+  padding: 10px 14px;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: clamp(18px, 4vw, 24px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 14px;
+}

@@ -1,0 +1,62 @@
+<div
+  class="hero"
+  role="region"
+  aria-roledescription="carousel"
+  [attr.aria-label]="ariaLabel()"
+  tabindex="0"
+  (pointerdown)="onPointerDown($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerUp($event)"
+>
+  <div class="hero-track" [style.transform]="trackTransform()">
+    @for (slide of slides(); track slide.id; let i = $index) {
+      <div
+        class="hero-slide"
+        role="group"
+        aria-roledescription="slide"
+        [attr.aria-label]="slide.ariaLabel || ('الشريحة ' + (i + 1) + ' من ' + count())"
+        [attr.aria-hidden]="i === index() ? null : 'true'"
+        [attr.inert]="i === index() ? null : ''"
+      >
+        @if (slide.imageUrl) {
+          <img class="hero-bg" [src]="slide.imageUrl" alt="" />
+        }
+        <div class="hero-txt">
+          @if (slide.features?.length) {
+            <div class="hero-feats">
+              @for (feature of slide.features; track feature) {
+                <span>{{ feature }}</span>
+              }
+            </div>
+          }
+          <h2>{{ slide.title }}</h2>
+          @if (slide.text) {
+            <p>{{ slide.text }}</p>
+          }
+          @if (slide.ctaLabel) {
+            <button type="button" class="hero-cta" (click)="emitCta(slide)">
+              {{ slide.ctaLabel }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (count() > 1) {
+    <div class="hero-dots" role="tablist" [attr.aria-label]="ariaLabel()">
+      @for (slide of slides(); track slide.id; let i = $index) {
+        <button
+          type="button"
+          role="tab"
+          [class.on]="i === index()"
+          [attr.aria-selected]="i === index()"
+          [attr.aria-label]="slide.ariaLabel || ('الشريحة ' + (i + 1) + ': ' + slide.title)"
+          (click)="selectSlide(i)"
+        >
+          <i></i>
+        </button>
+      }
+    </div>
+  }
+</div>

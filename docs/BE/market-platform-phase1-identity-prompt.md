@@ -1,12 +1,5 @@
 # Prompt: Phase 1 — Identity (registration, login, addresses)
 
-Copy the prompt below and paste it into your coding AI, together with these two files:
-1. `market-platform-base-standards.md` — the authority, read it first
-2. The UPDATED project zip — the version where Phase 0 was already done by another AI
-   (do NOT use the old zip from 2026-11-28, it does not contain Phase 0)
-
----
-
 ## The prompt
 
 You are a senior .NET software engineer. Work on the **MarketPlatform** project — a grocery
