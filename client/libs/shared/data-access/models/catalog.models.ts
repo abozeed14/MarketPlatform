@@ -22,6 +22,16 @@ export interface ProductDto {
   pricePerUnit: number;
   isActive: boolean;
   isAvailable: boolean;
+  /** Admin-chosen; drives `GET /catalog/products/featured`. */
+  isFeatured: boolean;
+  /** 0–100, or `null` when the product has no offer. */
+  discountPercent: number | null;
+  /**
+   * Server-computed discounted **per-unit** price
+   * (`round(pricePerUnit × (100 − discountPercent) / 100, 2)`), or `null` when
+   * there is no offer. Display this as returned — never recompute it here.
+   */
+  discountedPrice: number | null;
   weightOptions: ProductWeightOptionDto[];
 }
 

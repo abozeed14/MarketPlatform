@@ -38,17 +38,6 @@
   text-decoration: none;
 }
 
-.demo-tag {
-  order: 1;
-  padding: 3px 10px;
-  border-radius: 99px;
-  background: var(--amber-soft);
-  color: var(--amber);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 .catdd-slot {
   order: 2;
   min-inline-size: 0;
@@ -150,7 +139,6 @@
   font-size: 21px;
 }
 
-.topbar.slim .demo-tag,
 .topbar.slim .searchrow {
   display: none;
 }
@@ -173,10 +161,6 @@
 
   .logo {
     font-size: 23px;
-  }
-
-  .demo-tag {
-    order: 0;
   }
 
   .iconbtn {
@@ -214,11 +198,5 @@
 
   .topbar.slim .logo {
     font-size: 18px;
-  }
-}
-
-@media (max-width: 480px) {
-  .demo-tag {
-    display: none;
   }
 }

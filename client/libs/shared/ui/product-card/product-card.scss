@@ -109,6 +109,14 @@
   font-weight: 700;
 }
 
+/* Struck-through original price, shown only when the API returns an offer. */
+.pprice-old {
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: line-through;
+}
+
 .pdtime {
   display: inline-flex;
   align-items: center;
@@ -193,6 +201,10 @@
 
 :host(.size-rail) .pprice {
   font-size: 16px;
+}
+
+:host(.size-rail) .pprice-old {
+  font-size: 11.5px;
 }
 
 :host(.size-rail) .estchip {

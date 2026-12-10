@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PricingType, ProductDto } from '@shared/data-access';
+import { formatEgp } from '@shared/utils';
 import { ProductCard } from './product-card';
 
 const fixedProduct: ProductDto = {
@@ -15,6 +16,9 @@ const fixedProduct: ProductDto = {
   pricePerUnit: 12.5,
   isActive: true,
   isAvailable: true,
+  isFeatured: false,
+  discountPercent: null,
+  discountedPrice: null,
   weightOptions: [],
 };
 
@@ -28,6 +32,14 @@ const weighedProduct: ProductDto = {
     { weightKg: 0.5, isActive: true, estimatedPrice: 15 },
     { weightKg: 1, isActive: false, estimatedPrice: 30 },
   ],
+};
+
+const offerProduct: ProductDto = {
+  ...fixedProduct,
+  id: 3,
+  pricePerUnit: 100,
+  discountPercent: 25,
+  discountedPrice: 75,
 };
 
 describe('ProductCard', () => {
@@ -76,6 +88,14 @@ describe('ProductCard', () => {
 
     (element.querySelector('.pack') as HTMLButtonElement).click();
     expect(emitted).toEqual([0.5]);
+  });
+
+  it('leads with the server-computed discounted price and shows the original struck through', async () => {
+    const fixture = await create(offerProduct);
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.pprice')?.textContent?.trim()).toBe(formatEgp(75));
+    expect(element.querySelector('.pprice-old')?.textContent?.trim()).toBe(formatEgp(100));
   });
 
   it('propagates the quantity action from the inner stepper', async () => {

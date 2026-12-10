@@ -24,6 +24,9 @@
 
     <div class="prow-price">
       <span class="pprice">{{ priceText() }}</span>
+      @if (hasOffer()) {
+        <span class="pprice-old">{{ originalPriceText() }}</span>
+      }
       @if (isWeighed()) {
         <span class="estchip">سعر تقديري</span>
       }

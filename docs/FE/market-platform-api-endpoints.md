@@ -1,9 +1,9 @@
 # MarketPlatform — API Endpoints Reference
 
-**Source:** repo `abozeed14/MarketPlatform`, branch **`main`**, latest commit checked **`b12b550`** — "Merge pull request #4 from abozeed14/feature/notifications" (2026-12-03 16:25 UTC).
-**Date generated:** 2026-12-03; **§8 Notifications added 2026-12-06** from the merged code.
-**What is in main:** Phase 0 (base pieces), Phase 1 (Identity), Phase 2 (Ordering), Phase 3 (Delivery, including the two fixes: cash collection only by the assigned active courier; stale delivery-failure reason cleared on reassignment/delivery), Phase 4 (Notifications — Telegram Outbox for admin, see §8).
-**Total endpoints documented: 61** (Identity 12, Catalog 8, Cart 5, Orders — customer 5, Health 1, Orders — admin 13, Delivery — admin 15, Notifications — admin 2).
+**Source:** repo `abozeed14/MarketPlatform`, branch **`main`**, latest commit checked **`3f36ac2`** — "Merge pull request #5 from abozeed14/feature/api-gap-fixes" (2026-12-09).
+**Date generated:** 2026-12-03; **§8 Notifications added 2026-12-06**; **the 12 gap-fixes endpoints added 2026-12-10** from the merged PR #5 code (§1.13–1.14, §2.9–2.15, §7.16–7.18).
+**What is in main:** Phase 0 (base pieces), Phase 1 (Identity), Phase 2 (Ordering), Phase 3 (Delivery, including the two fixes: cash collection only by the assigned active courier; stale delivery-failure reason cleared on reassignment/delivery), Phase 4 (Notifications — Telegram Outbox for admin, see §8), plus **PR #5 (API gap fixes)**: delivery-failure-reasons list, store settings GET/PUT, `GET /identity/me`, `GET /identity/orders`, category update/deactivate, first-admin seeding, and the Featured / Most Requested / Today's Offers catalog endpoints.
+**Total endpoints documented: 73** (Identity 14, Catalog 15, Cart 5, Orders — customer 5, Health 1, Orders — admin 13, Delivery — admin 18, Notifications — admin 2).
 **How this file was made:** every controller under `src/MarketPlatform.Api/Controllers/` was read in full from GitHub, plus the DTOs and validators they use. Nothing here is guessed — where a detail could not be verified from the code read, it says so.
 
 ## Common contract (applies to every endpoint)
@@ -74,7 +74,7 @@ Format **`MP-2026-000123`** — `MP-` + year + zero-padded 6-digit sequence (per
 
 ---
 
-## 1. Identity / Auth — `api/v1/identity` (12 endpoints)
+## 1. Identity / Auth — `api/v1/identity` (14 endpoints)
 
 ### 1.1 POST `/api/v1/identity/register` — Public
 Creates a customer account and sends a 6-digit OTP to the phone.
@@ -158,12 +158,26 @@ Links the caller's past guest orders (placed with the same phone before register
 - **Response:** **200**, `Data = LinkedGuestOrdersDto { LinkedCount: int }`, `Message: "تم ربط الطلبات السابقة بنجاح"`.
 - **Errors:** 404 `NOT_FOUND` ("الحساب غير موجود"); 403 `FORBIDDEN` ("يجب تأكيد رقم الهاتف للحساب المسجل" — guest account or phone not verified).
 
+### 1.13 GET `/api/v1/identity/me` — `[Authorize(Roles = "Customer")]`
+Returns the logged-in customer's own profile. No body, no query.
+- **Response:** **200**, `Data = CustomerProfileDto { Id: int, Name: string, Phone: string, Username: string?, IsPhoneVerified: bool, DefaultAddressId: int? }` (`DefaultAddressId` = the caller's address flagged `IsDefault`, else `null`), `Message: "تم جلب بيانات الحساب بنجاح"`.
+- **Errors:** 401 `UNAUTHORIZED` ("يلزم تسجيل الدخول" — missing/invalid token, or a non-integer `sub` claim); 403 `FORBIDDEN` (guest account); 404 `NOT_FOUND` (the account no longer exists).
+- **Frontend note:** this closes the old A1.4 gap — the customer app no longer has to decode JWT claims to show the profile.
+
+### 1.14 GET `/api/v1/identity/orders` — `[Authorize(Roles = "Customer")]`
+Lists the caller's own order history (newest first, same ordering as the admin list).
+- **Query:** `page` (default 1), `pageSize` (default 30, max 100).
+- **Response:** **200**, `Data = PagedResponse<OrderListItemDto>` — the **same item shape as §6.1** (`OrderNumber: string`, `CustomerName: string`, `CustomerPhone: string`, `Status: OrderStatus`, `DeliveryType: DeliveryType`, `Total: decimal`, `CreatedAt: DateTime`, `ScheduledFor: DateTime?`), `Message: "تم جلب طلباتك بنجاح"`.
+- **Errors:** 401 `UNAUTHORIZED` ("يلزم تسجيل الدخول"); 403 `FORBIDDEN` (guest account); 404 `NOT_FOUND` (the account no longer exists).
+- **Frontend note:** this closes the old A1.3 gap — order history no longer requires a new backend endpoint.
+
 ---
 
-## 2. Catalog — `api/v1/catalog` (8 endpoints)
+## 2. Catalog — `api/v1/catalog` + `api/v1/admin/catalog/products` (15 endpoints)
 
 `PricingType` enum: `Fixed`, `Weighed`. **Preset weighed packs only:** 0.25 / 0.5 / 1 / 2 kg.
-`ProductDto { Id: int, CategoryId: int, CategoryNameAr: string, NameAr: string, NameEn: string?, Description: string?, ImageUrl: string?, PricingType: PricingType, Unit: string, PricePerUnit: decimal, IsActive: bool, IsAvailable: bool, WeightOptions: ProductWeightOptionDto[] }`, where `ProductWeightOptionDto = { WeightKg: decimal, IsActive: bool, EstimatedPrice: decimal }` (`EstimatedPrice = PricePerUnit × WeightKg`, computed server-side; final price is fixed at packing on actual weight). Only active weight options are returned, ordered by weight ascending. **Prices are calculated in the backend only — the frontend must never compute prices itself.**
+`ProductDto { Id: int, CategoryId: int, CategoryNameAr: string, NameAr: string, NameEn: string?, Description: string?, ImageUrl: string?, PricingType: PricingType, Unit: string, PricePerUnit: decimal, IsActive: bool, IsAvailable: bool, IsFeatured: bool, DiscountPercent: decimal?, DiscountedPrice: decimal?, WeightOptions: ProductWeightOptionDto[] }`, where `ProductWeightOptionDto = { WeightKg: decimal, IsActive: bool, EstimatedPrice: decimal }` (`EstimatedPrice = PricePerUnit × WeightKg`, computed server-side; final price is fixed at packing on actual weight). Only active weight options are returned, ordered by weight ascending. **Prices are calculated in the backend only — the frontend must never compute prices itself.**
+`IsFeatured` / `DiscountPercent` / `DiscountedPrice` were added by PR #5. `DiscountedPrice` is the server-computed discounted **per-unit** price — `round(PricePerUnit × (100 − DiscountPercent) / 100, 2, AwayFromZero)` — and is `null` when the product has no discount. The customer app must display `DiscountedPrice` as returned and never recompute it. Note (observed in code): `WeightOptions[].EstimatedPrice` is still built from the **undiscounted** `PricePerUnit`, so a weighed product's pack estimate is not discounted — this is the server's behaviour, not a client-side defect to fix.
 `CategoryDto { Id: int, NameAr: string, NameEn: string?, ParentId: int?, SortOrder: int, IsActive: bool }`.
 Note: the controller's doc comment says admin endpoints are "admin-only … until JWT auth lands", but the code **does** carry `[Authorize(Roles = "Admin,Staff")]` on all write endpoints. GET endpoints have no `[Authorize]` — fully public. Catalog has **no FluentValidation validators** (`CatalogValidators.cs` does not exist); all Catalog validation is inline in `CatalogService`.
 
@@ -219,6 +233,60 @@ Replaces the whole set of preset weight packs for a weighed product.
 - **Rules:** only for `Weighed` products. The entire existing set is deleted and replaced (no free-form weights — preset packs 0.25/0.5/1/2 only).
 - **Response:** **200**, `Data = ProductDto`, `Message: "تم تحديث أوزان المنتج بنجاح"`.
 - **Errors:** 404 `NOT_FOUND` ("المنتج غير موجود"); 400 `VALIDATION_ERROR` ("Weight options apply only to weighed products."; or at least one option required / no duplicates / preset packs only).
+
+### 2.9 GET `/api/v1/catalog/products/featured` — Public
+Featured list for the customer app's **Featured** rail — admin-chosen products (set via §2.14).
+- **Query:** `page` (default 1), `pageSize` (default 30, max 100).
+- **Filter:** `IsActive && IsFeatured`. **`IsAvailable` is deliberately NOT filtered** — an admin can feature a temporarily unavailable product, so the client must still respect each item's `IsAvailable` (the customer card shows it as unavailable).
+- **Order:** `UpdatedAt ?? CreatedAt` desc, then `Id` desc.
+- **Response:** **200**, paged `ProductDto`, `Message: "تم جلب المنتجات المميزة بنجاح"`.
+- **Errors:** none defined in code.
+- **Frontend note:** the "show at most 30" rule is the **client's** cap (`pageSize=30`); the endpoint itself has no such limit.
+
+### 2.10 GET `/api/v1/catalog/products/most-requested` — Public
+"Most Requested" list for the customer app's rail — ranked from **real orders**.
+- **Query:** `page` (default 1), `pageSize` (default 30, max 100).
+- **Ranking:** only `IsActive` products, ordered by how many order lines reference the product across orders whose `Status != Cancelled`, then `NameAr`, then `Id`. (Computed in the database query — there is no stored popularity counter.)
+- **Response:** **200**, paged `ProductDto`, `Message: "تم جلب المنتجات الأكثر طلباً بنجاح"`.
+- **Errors:** none defined in code.
+- **Frontend note:** the ranking and the underlying counts are **server-side only** — the client must never display or recompute them. The "show at most 20" rule is the client's cap (`pageSize=20`).
+
+### 2.11 GET `/api/v1/catalog/products/offers` — Public
+"Today's Offers" list for the customer app's rail — products that currently carry a discount (set via §2.15).
+- **Query:** `page` (default 1), `pageSize` (default 30, max 100).
+- **Filter:** `IsActive && DiscountPercent.HasValue && DiscountPercent > 0`.
+- **Order:** `DiscountPercent` desc, then `NameAr`, then `Id`.
+- **Response:** **200**, paged `ProductDto`, `Message: "تم جلب العروض بنجاح"`.
+- **Errors:** none defined in code.
+- **Frontend note:** display the server-computed `DiscountedPrice` from each item **exactly as returned** — never compute the discount client-side. Because `ProductDto` is shared, every other list (§2.3, §2.9, §2.10) also returns `DiscountPercent`/`DiscountedPrice` for discounted products, so a single card component can render the offer price everywhere.
+
+### 2.12 PUT `/api/v1/catalog/categories/{id:int}` — `[Authorize(Roles = "Admin,Staff")]`
+Updates a category's names. Path `id: int`. (Categories can only be renamed — no parent/sort change here.)
+- **Request body — `UpdateCategoryRequest`:** `NameAr: string`, `NameEn: string?` (blank is stored as `null`).
+- **Response:** **200**, `Data = CategoryDto`, `Message: "تم تحديث التصنيف بنجاح"`.
+- **Errors:** 400 `VALIDATION_ERROR` ("Category name (Arabic) is required."); 404 `NOT_FOUND` ("التصنيف غير موجود").
+- **Frontend note:** closes the old A1.7 gap (category rename).
+
+### 2.13 PATCH `/api/v1/catalog/categories/{id:int}/active` — `[Authorize(Roles = "Admin,Staff")]`
+Activates/deactivates a category. Path `id: int`.
+- **Request body — `SetActiveRequest`:** `IsActive: bool` — must always be sent explicitly (see A3.7).
+- **Response:** **200**, `Data = CategoryDto`, `Message: "تم تحديث حالة التصنيف بنجاح"`.
+- **Errors:** 404 `NOT_FOUND` ("التصنيف غير موجود").
+- **Frontend note:** closes the old A1.7 gap (hide a category).
+
+### 2.14 PATCH `/api/v1/admin/catalog/products/{id:int}/featured` — `[Authorize(Roles = "Admin,Staff")]`
+Sets the admin-chosen `IsFeatured` flag that drives §2.9.
+- **Request body — `SetFeaturedRequest`:** `IsFeatured: bool`.
+- **Response:** **200**, `Data = ProductDto` (full product with the updated flag), `Message: "تم تحديث حالة تميز المنتج بنجاح"`.
+- **Errors:** 404 `NOT_FOUND` ("المنتج غير موجود").
+- **Note the prefix:** this lives in a **separate controller** with class-level `[Authorize(Roles = "Admin,Staff")]` and the route **`api/v1/admin/catalog/products`** — it is *not* under `api/v1/catalog`.
+
+### 2.15 PATCH `/api/v1/admin/catalog/products/{id:int}/offer` — `[Authorize(Roles = "Admin,Staff")]`
+Sets or clears a product's discount, which drives §2.11 and `DiscountedPrice` everywhere.
+- **Request body — `SetOfferRequest`:** `DiscountPercent: decimal?` — send `null` to clear the offer.
+- **Validation:** the value must be `0 ≤ DiscountPercent ≤ 100` (FluentValidation validator wired on the controller; the service also guards it) → otherwise 400 `VALIDATION_ERROR`.
+- **Response:** **200**, `Data = ProductDto` (with `DiscountPercent` and the recomputed `DiscountedPrice`), `Message: "تم تحديث عرض المنتج بنجاح"`.
+- **Errors:** 400 `VALIDATION_ERROR` ("Discount percent must be between 0 and 100."); 404 `NOT_FOUND` ("المنتج غير موجود").
 
 ---
 
@@ -410,7 +478,7 @@ Returns the delivery record for an order (courier, times, failure info, payment 
 
 ---
 
-## 7. Delivery — admin — `api/v1/admin` (15 endpoints)
+## 7. Delivery — admin — `api/v1/admin` (18 endpoints)
 
 **Auth:** class-level `[Authorize(Roles = "Admin,Staff")]` on `AdminDeliveryController`. **No endpoint is public.**
 `DeliveryRecordDto { OrderNumber: string, CourierId: int, CourierName: string, CourierPhone: string, AssignedAt: DateTime, DeliveredAt: DateTime?, DeliveryFailureReasonId: int?, DeliveryFailureReason: string? (Arabic label), DeliveryFailedAt: DateTime?, PaymentStatus: PaymentStatus }` — returned by all order-delivery actions (§6.9–6.13).
@@ -505,6 +573,28 @@ Sets `IsActive`. No validator wired.
 - **Response:** **200**, `Data = null`.
 - **Errors:** 404 `NOT_FOUND`.
 
+### 7.16 GET `/api/v1/admin/delivery/failure-reasons` — `[Authorize(Roles = "Admin,Staff")]`
+Lists the delivery-failure reasons used by `POST …/delivery-failed` (§6.12).
+- **Query:** `page` (default 1), `pageSize` (default 30, max 100).
+- **Filter / order:** only `IsActive` reasons, ordered by `Id`.
+- **Response:** **200**, `Data = PagedResponse<DeliveryFailureReasonDto>` where `DeliveryFailureReasonDto = { Id: int, NameAr: string, IsActive: bool }` (the Arabic label is mapped from the entity's `ReasonAr`), `Message: "تم جلب أسباب تعذر التوصيل بنجاح"`.
+- **Errors:** none defined in code.
+- **Frontend note:** closes the old A1.1 gap — the admin app no longer has to hardcode reason ids 1–4.
+
+### 7.17 GET `/api/v1/admin/settings` — `[Authorize(Roles = "Admin,Staff")]`
+Reads the store settings (free-delivery toggle + threshold).
+- **Response:** **200**, `Data = StoreSettingsDto { FreeDeliveryEnabled: bool, FreeDeliveryThreshold: decimal }`, `Message: "تم جلب إعدادات المتجر بنجاح"`.
+- **Errors:** none — this endpoint **never 404s**: when no `StoreSettings` row exists it returns the defaults `{ FreeDeliveryEnabled: false, FreeDeliveryThreshold: 500 }`.
+- **Frontend note:** closes the old A1.5 gap (read side).
+
+### 7.18 PUT `/api/v1/admin/settings` — `[Authorize(Roles = "Admin,Staff")]`
+Updates the store settings, and **creates the row if it does not exist** (upsert).
+- **Request body — `UpdateStoreSettingsRequest`:** `FreeDeliveryEnabled: bool`, `FreeDeliveryThreshold: decimal` (FluentValidation validator wired on the controller).
+- **Rules:** `FreeDeliveryThreshold` must be `≥ 0`; the stored value is rounded to the money scale (2 dp).
+- **Response:** **200**, `Data = StoreSettingsDto`, `Message: "تم تحديث إعدادات المتجر بنجاح"`.
+- **Errors:** 400 `VALIDATION_ERROR` ("حد التوصيل المجاني يجب ألا يقل عن صفر").
+- **Frontend note:** closes the old A1.5 gap (write side).
+
 ---
 
 ## 8. Notifications — admin — `api/v1/admin/notifications` (2 endpoints)
@@ -531,13 +621,13 @@ Evidence is from the code read on `main` (`b12b550`, after PR #4 merged Phase 4)
 
 ### A1. Missing endpoints the frontend will need
 
-1. **No endpoint lists delivery-failure reasons (blocks the admin app).** `POST …/delivery-failed` requires a `DeliveryFailureReasonId` from the seeded set (Ids 1–4, see §7), but no route and no `IDeliveryService` method lists them. The admin app must hardcode the 4 ids/labels, or a new `GET /api/v1/admin/delivery/failure-reasons` endpoint is needed. (Verified: `AdminDeliveryController.cs`, `AdminOrdersController.cs`, `IDeliveryService.cs`.)
-2. **No endpoint creates the first admin (blocks first use of the admin app).** No admin-management controller exists; `RegisterRequest` has no role field and `RegisterAsync` only creates/updates a `Customer` row; `MarketDbContext` seeds no `AdminUser` (only a unique index on `AdminUsers.Phone`). The first admin must be inserted directly in the database. (Verified: controller list, `IdentityController.cs`, `IdentityService.cs`, `MarketDbContext.cs`.)
-3. **No "my orders" endpoint for a logged-in customer.** A customer can only track one order at a time via `GET /api/v1/orders/{orderNumber}?phone=…`. There is no `GET /api/v1/identity/orders` (or similar) listing the caller's past orders — only the admin list exists (`GET /api/v1/admin/orders`). The customer app cannot show an order history without it. (Verified: `OrdersController.cs`, `IdentityController.cs`.)
-4. **No customer profile endpoint.** There is no `GET /api/v1/identity/me` (or similar) returning the logged-in customer's name/phone/username/verification state. The customer app must decode the JWT claims or re-use the login response. (Verified: `IdentityController.cs`.)
-5. **No store-settings endpoint.** `StoreSettings` exists in the Domain (free-delivery toggle + threshold), and checkout reads it (free delivery if enabled and subtotal ≥ threshold; 500 `INTERNAL_ERROR` if no row exists), but no endpoint reads or updates it. The admin app cannot show or change the free-delivery setting. (Verified: no settings route in any controller; `OrderingCheckoutService.cs` reads `StoreSettings`.)
+1. **No endpoint lists delivery-failure reasons (blocks the admin app).** — **RESOLVED in PR #5: see §7.16 (`GET /api/v1/admin/delivery/failure-reasons`).** Original finding: `POST …/delivery-failed` requires a `DeliveryFailureReasonId` from the seeded set (Ids 1–4, see §7), but no route and no `IDeliveryService` method lists them. The admin app must hardcode the 4 ids/labels, or a new `GET /api/v1/admin/delivery/failure-reasons` endpoint is needed. (Verified: `AdminDeliveryController.cs`, `AdminOrdersController.cs`, `IDeliveryService.cs`.)
+2. **No endpoint creates the first admin (blocks first use of the admin app).** — **RESOLVED in PR #5 by bootstrap seeding, not by an endpoint:** `AdminUserSeeder` creates the first admin at startup from the `Admin:SeedPhone` / `Admin:SeedPassword` configuration (it no-ops with a warning when they are missing or invalid). Original finding: No admin-management controller exists; `RegisterRequest` has no role field and `RegisterAsync` only creates/updates a `Customer` row; `MarketDbContext` seeds no `AdminUser` (only a unique index on `AdminUsers.Phone`). The first admin must be inserted directly in the database. (Verified: controller list, `IdentityController.cs`, `IdentityService.cs`, `MarketDbContext.cs`.)
+3. **No "my orders" endpoint for a logged-in customer.** — **RESOLVED in PR #5: see §1.14 (`GET /api/v1/identity/orders`).** Original finding: A customer can only track one order at a time via `GET /api/v1/orders/{orderNumber}?phone=…`. There is no `GET /api/v1/identity/orders` (or similar) listing the caller's past orders — only the admin list exists (`GET /api/v1/admin/orders`). The customer app cannot show an order history without it. (Verified: `OrdersController.cs`, `IdentityController.cs`.)
+4. **No customer profile endpoint.** — **RESOLVED in PR #5: see §1.13 (`GET /api/v1/identity/me`).** Original finding: There is no `GET /api/v1/identity/me` (or similar) returning the logged-in customer's name/phone/username/verification state. The customer app must decode the JWT claims or re-use the login response. (Verified: `IdentityController.cs`.)
+5. **No store-settings endpoint.** — **RESOLVED in PR #5: see §7.17–7.18 (`GET`/`PUT /api/v1/admin/settings`; `PUT` upserts the row and `GET` never 404s, A2.6 is therefore also handled).** Original finding: `StoreSettings` exists in the Domain (free-delivery toggle + threshold), and checkout reads it (free delivery if enabled and subtotal ≥ threshold; 500 `INTERNAL_ERROR` if no row exists), but no endpoint reads or updates it. The admin app cannot show or change the free-delivery setting. (Verified: no settings route in any controller; `OrderingCheckoutService.cs` reads `StoreSettings`.)
 6. **No delete endpoints for zones, slot templates, couriers, categories, or products** — deactivation via `IsActive` is the only removal mechanism, which matches the base standards (no soft delete, `IsActive` only), but the admin app must be built around "disable", not "delete". There is also no endpoint to **unassign** a courier or to **list orders by courier**. (Verified: `AdminDeliveryController.cs`, `CatalogController.cs`.)
-7. **No category update/deactivate endpoint.** Categories can be created and listed, but not updated or deactivated (`PUT/PATCH /catalog/categories/{id}` does not exist). The admin app cannot fix a category name or hide a category. (Verified: `CatalogController.cs`.)
+7. **No category update/deactivate endpoint.** — **RESOLVED in PR #5: see §2.12 (`PUT /api/v1/catalog/categories/{id}`) and §2.13 (`PATCH /api/v1/catalog/categories/{id}/active`).** Original finding: Categories can be created and listed, but not updated or deactivated (`PUT/PATCH /catalog/categories/{id}` does not exist). The admin app cannot fix a category name or hide a category. (Verified: `CatalogController.cs`.)
 8. **No endpoint lists a customer's own addresses by zone for checkout** — not a gap in practice: `GET /api/v1/identity/addresses` covers it, and checkout accepts a saved `AddressId`.
 
 ### A2. Known bugs in the code that will surface in the frontend
@@ -570,7 +660,9 @@ Evidence is from the code read on `main` (`b12b550`, after PR #4 merged Phase 4)
 
 ### A5. What would block the Angular apps
 
-- **Customer app — blocked on:** (A1.3) no "my orders" endpoint — order history cannot be built without a new backend endpoint or a decision to skip it; (A1.4) no profile endpoint — minor, work around by decoding the JWT.
-- **Admin app — blocked on:** (A1.1) no failure-reasons list endpoint — the `delivery-failed` form needs the 4 ids hardcoded or a new endpoint; (A1.2) no first-admin creation — the admin app cannot be used at all until an admin exists in the database; (A1.5) no store-settings endpoint — free-delivery settings cannot be managed from the UI.
-- **Both apps — must handle before launch:** (A2.6) the `StoreSettings` row must exist or checkout 500s; (A3.1–A3.2) the interceptor must tolerate missing-`Data` successes and a non-envelope 400; (A3.8) enum serialization must be confirmed from a live response.
-- **Nothing blocks starting Phase 5** if Mohamed accepts: hardcoding the 4 failure reasons, skipping customer order history (or adding the endpoint first), creating the first admin directly in the database, and leaving free-delivery settings out of the admin UI for now. The recommended order is: decide A1.1–A1.5 first, then hand the frontend prompt to the AI with this document attached.
+**Update (PR #5, merged 2026-12-09): every blocker listed here has been cleared.** A1.1–A1.5 all shipped — §7.16, `AdminUserSeeder`, §7.17–7.18, §1.13, §1.14, §2.12–2.13. The original assessment is kept below for history.
+
+- **Customer app — was blocked on:** (A1.3) no "my orders" endpoint — order history could not be built; (A1.4) no profile endpoint. **Now unblocked** — see §1.14 and §1.13.
+- **Admin app — was blocked on:** (A1.1) no failure-reasons list endpoint — the `delivery-failed` form needed the 4 ids hardcoded; (A1.2) no first-admin creation; (A1.5) no store-settings endpoint. **Now unblocked** — see §7.16, the `AdminUserSeeder` bootstrap, and §7.17–§7.18.
+- **Both apps — still to handle before launch:** (A3.1–A3.2) the interceptor must tolerate missing-`Data` successes and a non-envelope 400; (A3.8) enum serialization must be confirmed from a live response (the frontend build has since confirmed these are **numeric** on the wire). A2.6 (no `StoreSettings` row → checkout 500) is now handled server-side: `GET /api/v1/admin/settings` returns defaults and `PUT` upserts (§7.17–7.18).
+- **Nothing blocks Phase 5** — the A1 gaps this list used to gate on no longer exist on `main`.

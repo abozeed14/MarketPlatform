@@ -16,9 +16,10 @@ const CATALOG_BASE = '/api/v1/catalog';
  *
  * Only endpoints that exist in the API reference are exposed here:
  * `GET /catalog/categories`, `GET /catalog/products`,
- * `GET /catalog/products/{id}`. There is no featured / most-requested / offers
- * endpoint and no discount field on `ProductDto`, so nothing of that kind is
- * modelled. Prices are always the API's — this service never computes them.
+ * `GET /catalog/products/{id}`, plus the customer rails
+ * `GET /catalog/products/featured`, `GET /catalog/products/most-requested`
+ * and `GET /catalog/products/offers`. Prices (including any discount) are
+ * always the API's — this service never computes them.
  */
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
@@ -66,5 +67,35 @@ export class CatalogService {
     return this.api.get<ProductDto>(`${CATALOG_BASE}/products/${id}`, {
       params: { includeUnavailable: query?.includeUnavailable },
     });
+  }
+
+  /**
+   * Featured rail — admin-chosen products. `pageSize` caps how many the client
+   * shows (the endpoint itself has no limit).
+   */
+  getFeaturedProducts(pageSize: number): Observable<ProductDto[]> {
+    return this.rail(`${CATALOG_BASE}/products/featured`, pageSize);
+  }
+
+  /**
+   * Most Requested rail — ranked server-side from real orders. The ranking and
+   * counts are never returned to or recomputed by the client.
+   */
+  getMostRequestedProducts(pageSize: number): Observable<ProductDto[]> {
+    return this.rail(`${CATALOG_BASE}/products/most-requested`, pageSize);
+  }
+
+  /**
+   * Today's Offers rail — products with a discount. Each item carries the
+   * server-computed `DiscountedPrice`; the client renders it as returned.
+   */
+  getOfferProducts(pageSize: number): Observable<ProductDto[]> {
+    return this.rail(`${CATALOG_BASE}/products/offers`, pageSize);
+  }
+
+  private rail(url: string, pageSize: number): Observable<ProductDto[]> {
+    return this.api
+      .get<PagedResponse<ProductDto>>(url, { params: { page: 1, pageSize } })
+      .pipe(map((page) => page?.items ?? []));
   }
 }

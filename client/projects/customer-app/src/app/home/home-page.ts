@@ -16,24 +16,28 @@ import {
   HeroSlide,
   ProductGrid,
   ProductQuantityChange,
+  ProductRail,
   ProductWeightChange,
 } from '@shared/ui';
 import { formatAmount } from '@shared/utils';
+import { Observable, catchError, of } from 'rxjs';
 
 const PAGE_SIZE = 30;
+/** Client caps for the home rails — never surfaced to customers. */
+const FEATURED_LIMIT = 30;
+const MOST_REQUESTED_LIMIT = 20;
+const OFFERS_LIMIT = 30;
 
 /**
- * Home (`/`) — hero carousel + the "كل المنتجات" grid. Products come from the
- * real catalog API (first page). Quantity / weight selection is local UI state
- * only (this phase builds no cart); tapping a card opens the product details.
- *
- * The prototype's three product rails (featured / most-requested / offers) are
- * intentionally omitted: the API exposes no such endpoints and `ProductDto` has
- * no discount field. See the phase report.
+ * Home (`/`) — hero carousel + the three product rails (featured,
+ * most-requested, offers) + the "كل المنتجات" grid. Everything comes from the
+ * real catalog API; a rail whose list is empty is hidden entirely. Quantity /
+ * weight selection is local UI state only (this phase builds no cart); tapping
+ * a card opens the product details.
  */
 @Component({
   selector: 'mp-home-page',
-  imports: [RouterLink, HeroCarousel, ProductGrid],
+  imports: [RouterLink, HeroCarousel, ProductGrid, ProductRail],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +81,11 @@ export class HomePage {
   protected readonly quantities = signal<Record<number, number>>({});
   protected readonly selectedWeights = signal<Record<number, number | null>>({});
 
+  /** Rail data — an empty list hides the corresponding rail. */
+  protected readonly featured = signal<readonly ProductDto[]>([]);
+  protected readonly mostRequested = signal<readonly ProductDto[]>([]);
+  protected readonly offers = signal<readonly ProductDto[]>([]);
+
   private readonly totalCount = signal(0);
   protected readonly countText = computed(() => {
     const total = this.totalCount();
@@ -85,6 +94,7 @@ export class HomePage {
 
   constructor() {
     this.load();
+    this.loadRails();
   }
 
   protected onCta(): void {
@@ -122,5 +132,27 @@ export class HomePage {
           this.loading.set(false);
         },
       });
+  }
+
+  /**
+   * Loads the three rails independently: a failed or empty rail simply renders
+   * nothing (no empty section, no error banner — the grid owns the page error).
+   */
+  private loadRails(): void {
+    this.loadRail(this.catalog.getFeaturedProducts(FEATURED_LIMIT), this.featured);
+    this.loadRail(this.catalog.getMostRequestedProducts(MOST_REQUESTED_LIMIT), this.mostRequested);
+    this.loadRail(this.catalog.getOfferProducts(OFFERS_LIMIT), this.offers);
+  }
+
+  private loadRail(
+    request: Observable<ProductDto[]>,
+    target: { set(value: readonly ProductDto[]): void },
+  ): void {
+    request
+      .pipe(
+        catchError(() => of<ProductDto[]>([])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((items) => target.set(items));
   }
 }

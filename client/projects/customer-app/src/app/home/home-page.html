@@ -1,5 +1,41 @@
 <mp-hero-carousel [slides]="slides" (cta)="onCta()" />
 
+@if (featured().length) {
+  <mp-product-rail
+    title="منتجات مميزة"
+    [products]="featured()"
+    [quantities]="quantities()"
+    [selectedWeights]="selectedWeights()"
+    (quantityChange)="onQuantity($event)"
+    (weightChange)="onWeight($event)"
+    (open)="openProduct($event)"
+  />
+}
+
+@if (mostRequested().length) {
+  <mp-product-rail
+    title="الأكثر طلبًا"
+    [products]="mostRequested()"
+    [quantities]="quantities()"
+    [selectedWeights]="selectedWeights()"
+    (quantityChange)="onQuantity($event)"
+    (weightChange)="onWeight($event)"
+    (open)="openProduct($event)"
+  />
+}
+
+@if (offers().length) {
+  <mp-product-rail
+    title="عروض النهاردة"
+    [products]="offers()"
+    [quantities]="quantities()"
+    [selectedWeights]="selectedWeights()"
+    (quantityChange)="onQuantity($event)"
+    (weightChange)="onWeight($event)"
+    (open)="openProduct($event)"
+  />
+}
+
 <section class="sec-head" #productsSection>
   <h2>كل المنتجات</h2>
   @if (countText()) {

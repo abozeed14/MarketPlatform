@@ -40,12 +40,25 @@ export class ProductCard {
 
   protected readonly isWeighed = computed(() => this.product().pricingType === PricingType.Weighed);
 
+  /** True when the API returns a server-computed discounted price. */
+  protected readonly hasOffer = computed(() => this.product().discountedPrice != null);
+
   /** Only preset weights the API marks active are offered. */
   protected readonly activeWeights = computed<ProductWeightOptionDto[]>(() =>
     (this.product().weightOptions ?? []).filter((option) => option.isActive),
   );
 
+  /** The price to lead with — the API's discounted price when there is one. */
   protected readonly priceText = computed(() => {
+    const product = this.product();
+    const value = product.discountedPrice ?? product.pricePerUnit;
+    return this.isWeighed()
+      ? formatPricePerUnit(value, product.unit)
+      : formatEgp(value);
+  });
+
+  /** The undiscounted price, shown struck through when an offer applies. */
+  protected readonly originalPriceText = computed(() => {
     const product = this.product();
     return this.isWeighed()
       ? formatPricePerUnit(product.pricePerUnit, product.unit)
