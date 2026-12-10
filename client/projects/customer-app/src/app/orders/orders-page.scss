@@ -1,0 +1,26 @@
+// Order-history page scoped tweaks. The card vocabulary (.hist, .hist-top,
+// .status/.st-*, .hist-items, .hist-foot, .eta-chip, .state, .empty, .err,
+// .linkbtn) comes from the shared stylesheets; only the pager lives here.
+
+:host {
+  display: block;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.pager .btn {
+  inline-size: auto;
+  min-inline-size: 96px;
+}
+
+.pager-info {
+  color: var(--ink2);
+  font-size: 14px;
+  font-weight: 600;
+}

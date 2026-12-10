@@ -10,8 +10,16 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, CatalogService, ProductDto } from '@shared/data-access';
+import { AuthService } from '@shared/auth';
 import {
+  ApiError,
+  CatalogService,
+  CartService,
+  PricingType,
+  ProductDto,
+} from '@shared/data-access';
+import {
+  GuestPhonePrompt,
   HeroCarousel,
   HeroSlide,
   ProductGrid,
@@ -21,6 +29,7 @@ import {
 } from '@shared/ui';
 import { formatAmount } from '@shared/utils';
 import { Observable, catchError, of } from 'rxjs';
+import { AddToCartService } from '../cart/add-to-cart.service';
 
 const PAGE_SIZE = 30;
 /** Client caps for the home rails — never surfaced to customers. */
@@ -31,13 +40,14 @@ const OFFERS_LIMIT = 30;
 /**
  * Home (`/`) — hero carousel + the three product rails (featured,
  * most-requested, offers) + the "كل المنتجات" grid. Everything comes from the
- * real catalog API; a rail whose list is empty is hidden entirely. Quantity /
- * weight selection is local UI state only (this phase builds no cart); tapping
- * a card opens the product details.
+ * real catalog API; a rail whose list is empty is hidden entirely. The card
+ * steppers add to the real server cart (keyed by the customer's token or a
+ * remembered guest phone), so quantities and chosen pack weights are the
+ * server's truth; tapping a card opens the product details.
  */
 @Component({
   selector: 'mp-home-page',
-  imports: [RouterLink, HeroCarousel, ProductGrid, ProductRail],
+  imports: [RouterLink, HeroCarousel, ProductGrid, ProductRail, GuestPhonePrompt],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +56,9 @@ export class HomePage {
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cart = inject(CartService);
+  private readonly auth = inject(AuthService);
+  protected readonly addToCart = inject(AddToCartService);
 
   private readonly productsSection = viewChild<ElementRef<HTMLElement>>('productsSection');
 
@@ -78,8 +91,9 @@ export class HomePage {
   protected readonly products = signal<readonly ProductDto[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly quantities = signal<Record<number, number>>({});
-  protected readonly selectedWeights = signal<Record<number, number | null>>({});
+  /** Server-truth cart quantities and chosen pack weights, per product. */
+  protected readonly quantities = this.cart.quantitiesByProduct;
+  protected readonly selectedWeights = this.cart.displayWeights;
 
   /** Rail data — an empty list hides the corresponding rail. */
   protected readonly featured = signal<readonly ProductDto[]>([]);
@@ -95,6 +109,12 @@ export class HomePage {
   constructor() {
     this.load();
     this.loadRails();
+    if (this.auth.role() === 'Customer' || this.cart.guestPhone() !== null) {
+      this.cart
+        .load()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ error: () => undefined });
+    }
   }
 
   protected onCta(): void {
@@ -102,11 +122,28 @@ export class HomePage {
   }
 
   protected onQuantity(change: ProductQuantityChange): void {
-    this.quantities.update((map) => ({ ...map, [change.productId]: change.quantity }));
+    this.addToCart.setQuantity(change.productId, change.quantity, this.weightFor(change.productId));
   }
 
   protected onWeight(change: ProductWeightChange): void {
-    this.selectedWeights.update((map) => ({ ...map, [change.productId]: change.weightKg }));
+    this.addToCart.chooseWeight(change.productId, change.weightKg);
+  }
+
+  /** The pack weight for a weighed product's add, or `null` for a fixed one. */
+  private weightFor(productId: number): number | null {
+    const product = this.findProduct(productId);
+    return product?.pricingType === PricingType.Weighed
+      ? this.cart.displayWeights()[productId] ?? null
+      : null;
+  }
+
+  private findProduct(productId: number): ProductDto | undefined {
+    return (
+      this.products().find((item) => item.id === productId) ??
+      this.featured().find((item) => item.id === productId) ??
+      this.mostRequested().find((item) => item.id === productId) ??
+      this.offers().find((item) => item.id === productId)
+    );
   }
 
   protected openProduct(product: ProductDto): void {

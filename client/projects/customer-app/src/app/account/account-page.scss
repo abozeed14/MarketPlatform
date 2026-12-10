@@ -1,0 +1,146 @@
+// Account page scoped tweaks. The layout primitives (page-head, panel, field,
+// buttons, states, empty block, linkbtn) come from the shared stylesheets;
+// only the account-only additions live here.
+
+:host {
+  display: block;
+}
+
+// --- profile rows --------------------------------------------------------
+
+.prow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 15.5px;
+}
+
+.prow:last-of-type {
+  border-bottom: 0;
+}
+
+.prow span {
+  color: var(--ink2);
+}
+
+.prow b {
+  min-inline-size: 0;
+}
+
+.logout {
+  margin-top: 16px;
+}
+
+// --- saved-address rows --------------------------------------------------
+
+.addr-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px 18px 18px 4px;
+  background: var(--surface);
+}
+
+.addr-main {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+
+.addr-main b,
+.addr-main span {
+  display: block;
+}
+
+.addr-main b {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.addr-main span {
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.badge-default {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--brand-soft);
+  color: var(--brand-d);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.addr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.addr-actions .linkbtn {
+  padding: 6px 0;
+}
+
+.addr-actions .danger {
+  color: var(--offer-d);
+}
+
+// --- add / edit forms ----------------------------------------------------
+
+.addr-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.addr-form {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--brand);
+  border-radius: 18px 18px 18px 4px;
+  background: var(--surface);
+
+  .field:first-child {
+    margin-top: 2px;
+  }
+}
+
+// A checkbox row: not a full-width input like the text fields.
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.check input[type='checkbox'] {
+  inline-size: 20px;
+  min-block-size: auto;
+  block-size: 20px;
+  padding: 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+.check label {
+  margin: 0;
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.form-actions .btn {
+  flex: 1;
+  inline-size: auto;
+}

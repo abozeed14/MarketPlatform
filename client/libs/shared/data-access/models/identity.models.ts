@@ -74,9 +74,22 @@ export interface CreateAddressRequest {
 /** Full replacement — same fields as create. */
 export type UpdateAddressRequest = CreateAddressRequest;
 
+/** `GET /api/v1/identity/me` — the logged-in customer's own profile. */
+export interface CustomerProfileDto {
+  id: number;
+  name: string;
+  /** Stored in the API's normalized `+20…` form. */
+  phone: string;
+  username: string | null;
+  isPhoneVerified: boolean;
+  /** The caller's address flagged default, else `null`. */
+  defaultAddressId: number | null;
+}
+
 /**
- * Claims carried by the access token (`sub` = user id, `role`). There is no
- * `GET /me`, so profile data is read from the token or the login response.
+ * Claims carried by the access token (`sub` = user id, `role`). The token is
+ * read only for `sub`/`role`; profile data comes from
+ * `GET /api/v1/identity/me`.
  */
 export type UserRole = 'Customer' | 'Admin' | 'Staff';
 

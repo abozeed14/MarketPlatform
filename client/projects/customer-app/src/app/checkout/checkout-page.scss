@@ -1,0 +1,40 @@
+// Checkout-page scoped styles. The heavy lifting (page head, panels, fields,
+// segments, slots, paybox, totals, sticky CTA) lives in the shared
+// `_order.scss` / `_browse.scss`; only the saved-address picker is new here.
+
+.addrlist {
+  display: grid;
+  gap: 8px;
+}
+
+.addr {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &.on {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
+
+  b {
+    font-size: 15.5px;
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--ink2);
+    font-size: 13px;
+  }
+}
+
+.totals .trow.grand .est {
+  margin-inline-start: 4px;
+}

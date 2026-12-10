@@ -1,5 +1,15 @@
 <mp-hero-carousel [slides]="slides" (cta)="onCta()" />
 
+<mp-guest-phone-prompt
+  [open]="addToCart.phoneRequested()"
+  (submitted)="addToCart.submitPhone($event)"
+  (dismissed)="addToCart.dismissPhone()"
+/>
+
+@if (addToCart.error()) {
+  <p class="err" role="alert">{{ addToCart.error() }}</p>
+}
+
 @if (featured().length) {
   <mp-product-rail
     title="منتجات مميزة"

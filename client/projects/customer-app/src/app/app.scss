@@ -12,11 +12,12 @@
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 0 14px 60px;
+  /* Extra bottom padding clears the fixed bottom navigation bar. */
+  padding: 0 14px 96px;
 }
 
 @media (max-width: 640px) {
   .app-main {
-    padding: 0 10px 50px;
+    padding: 0 10px 90px;
   }
 }

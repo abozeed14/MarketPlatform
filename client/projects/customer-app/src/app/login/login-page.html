@@ -1,0 +1,49 @@
+<div class="page-head">
+  <h1>تسجيل الدخول</h1>
+  <p>
+    الدخول اختياري — تقدر تطلب كضيف من غير حساب. بس لو سجّلت دخول، هتحفظ عناوينك
+    وتقدر تتابع طلباتك كلها من مكان واحد.
+  </p>
+</div>
+
+<div class="panel">
+  <form class="login-form" (submit)="onSubmit($event)" novalidate>
+    <div class="field">
+      <label for="lLogin">رقم التليفون أو اسم المستخدم</label>
+      <input
+        id="lLogin"
+        type="text"
+        dir="ltr"
+        autocomplete="username"
+        placeholder="01xxxxxxxxx"
+        [value]="loginValue()"
+        (input)="onLoginInput($event)"
+      />
+    </div>
+
+    <div class="field">
+      <label for="lPass">كلمة السر</label>
+      <input
+        id="lPass"
+        type="password"
+        dir="ltr"
+        autocomplete="current-password"
+        [value]="password()"
+        (input)="onPasswordInput($event)"
+      />
+    </div>
+
+    @if (errorText()) {
+      <p class="err" role="alert">{{ errorText() }}</p>
+    }
+
+    <button type="submit" class="btn btn-green" [disabled]="submitting()">
+      {{ submitting() ? 'بندخّلك…' : 'دخول' }}
+    </button>
+  </form>
+
+  <p class="guest-hint">
+    مش عايز حساب؟
+    <a class="linkbtn" routerLink="/">اطلب كضيف من غير تسجيل دخول</a>
+  </p>
+</div>

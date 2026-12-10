@@ -1,0 +1,39 @@
+@if (hasOrder) {
+  <div class="success">
+    <div class="tick">
+      <svg
+        width="42"
+        height="42"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+    </div>
+    <h1>تمام، طلبك اتسجّل وبيتحضّر</h1>
+    <div class="ordno" dir="ltr">{{ orderNumber }}</div>
+    <span class="phone" dir="ltr">{{ phone }}</span>
+    <p>
+      احتفظ برقم الطلب ورقم تليفونك — بيهم تقدر تتابع الطلب في أي وقت من صفحة «تتبع الطلب».
+    </p>
+    <div class="success-actions">
+      <a
+        class="btn btn-green"
+        routerLink="/track"
+        [queryParams]="{ order: orderNumber, phone: phone }"
+        >تابع طلبك</a
+      >
+      <a class="btn btn-ghost" routerLink="/">ارجع للتصفح</a>
+    </div>
+  </div>
+} @else {
+  <div class="panel">
+    <h3>محتاجين رقم الطلب ورقم التليفون</h3>
+    <p>عشان نعرض تفاصيل الطلب، لازم يكون معاك رقم الطلب ورقم التليفون اللي طلبت بيه.</p>
+    <a class="linkbtn" routerLink="/track">روح لصفحة «تتبع الطلب»</a>
+  </div>
+}

@@ -119,7 +119,12 @@ export function toApiError(error: unknown): ApiError {
   });
 }
 
-function firstArabicDetail(error: ApiError): string | null {
+/**
+ * The API's own Arabic explanation, when it sent one. Returns `null` when the
+ * failure only carries an English code, so callers can fall back to
+ * `toUserMessage`.
+ */
+export function apiErrorDetail(error: ApiError): string | null {
   for (const raw of error.errors) {
     const text = stripErrorCode(raw);
     if (text && ARABIC_TEXT.test(text)) return text;
@@ -129,11 +134,12 @@ function firstArabicDetail(error: ApiError): string | null {
 }
 
 /**
- * Plain Arabic guidance with a next step. Never returns a raw English code,
- * and never shows an English framework message to the customer.
+ * Plain Arabic guidance with a next step. Prefers the API's own Arabic
+ * explanation (`apiErrorDetail`). Never returns a raw English code, and never
+ * shows an English framework message to the customer.
  */
 export function toUserMessage(error: ApiError): string {
-  const detail = firstArabicDetail(error);
+  const detail = apiErrorDetail(error);
   switch (error.kind) {
     case 'validation':
       return detail ?? 'فيه بيانات محتاجة تصحيح. راجع الحقول وحاول تاني.';

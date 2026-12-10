@@ -5,6 +5,16 @@
   }
 </div>
 
+<mp-guest-phone-prompt
+  [open]="addToCart.phoneRequested()"
+  (submitted)="addToCart.submitPhone($event)"
+  (dismissed)="addToCart.dismissPhone()"
+/>
+
+@if (addToCart.error()) {
+  <p class="err" role="alert">{{ addToCart.error() }}</p>
+}
+
 @if (loading()) {
   <p class="state">بنحمّل المنتجات…</p>
 } @else if (error()) {

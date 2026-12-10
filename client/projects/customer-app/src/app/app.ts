@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { CategoryDto } from '@shared/data-access';
 import { CustomerHeader } from './header/customer-header';
+import { BottomNav } from './bottom-nav/bottom-nav';
 
 /**
  * Customer app shell: the persistent browse header plus the routed screen.
@@ -12,7 +13,7 @@ import { CustomerHeader } from './header/customer-header';
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, CustomerHeader],
+  imports: [RouterOutlet, CustomerHeader, BottomNav],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

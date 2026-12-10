@@ -1,0 +1,209 @@
+<div class="page-head">
+  <h1>حسابي</h1>
+  <p>بياناتك وعناوينك المحفوظة في مكان واحد.</p>
+</div>
+
+@if (loadError()) {
+  <div class="err" role="alert">{{ loadError() }}</div>
+}
+
+<!-- البروفايل -->
+<div class="panel">
+  <h3>البروفايل</h3>
+
+  @if (profileLoading()) {
+    <p class="state">بنحمّل بياناتك…</p>
+  } @else if (profile(); as p) {
+    <div class="prow">
+      <span>الاسم</span>
+      <b>{{ p.name }}</b>
+    </div>
+    <div class="prow">
+      <span>رقم التليفون</span>
+      <b dir="ltr">{{ p.phone }}</b>
+    </div>
+    @if (p.username) {
+      <div class="prow">
+        <span>اسم المستخدم</span>
+        <b dir="ltr">{{ p.username }}</b>
+      </div>
+    }
+    <div class="prow">
+      <span>حالة رقم التليفون</span>
+      <b>
+        @if (p.isPhoneVerified) {
+          متأكَّد
+        } @else {
+          لسه محتاج تأكيد — أكّده من كود التأكيد اللي وصلك.
+        }
+      </b>
+    </div>
+
+    <button type="button" class="btn btn-ghost logout" [disabled]="loggingOut()" (click)="onLogout()">
+      {{ loggingOut() ? 'بنخرجك…' : 'تسجيل الخروج' }}
+    </button>
+  } @else {
+    <p class="state">معرفناش نجيب بياناتك. حدّث الصفحة وحاول تاني.</p>
+  }
+</div>
+
+<!-- العناوين -->
+<div class="panel">
+  <h3>العناوين</h3>
+
+  @if (addressesLoading()) {
+    <p class="state">بنحمّل عناوينك…</p>
+  } @else if (addresses().length) {
+    @for (address of addresses(); track address.id) {
+      @if (editingId() === address.id) {
+        <form class="addr-form" (submit)="onEditSubmit($event)" novalidate>
+          <div class="field">
+            <label for="eZone">المنطقة *</label>
+            <select id="eZone" [value]="editZoneId() ?? ''" (change)="onEditZoneChange($event)">
+              <option value="">— اختر المنطقة —</option>
+              @for (zone of zones(); track zone.id) {
+                <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="eDetails">العنوان بالتفصيل *</label>
+            <textarea
+              id="eDetails"
+              placeholder="اسم الشارع، رقم العمارة، الدور، الشقة، وأي علامة مميزة"
+              [value]="editDetails()"
+              (input)="onEditDetailsInput($event)"
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="eLabel">اسم العنوان (اختياري)</label>
+            <input
+              id="eLabel"
+              type="text"
+              placeholder="مثال: البيت / الشغل"
+              [value]="editLabel()"
+              (input)="onEditLabelInput($event)"
+            />
+          </div>
+
+          <div class="field check">
+            <input
+              id="eDefault"
+              type="checkbox"
+              [checked]="editIsDefault()"
+              (change)="onEditDefaultChange($event)"
+            />
+            <label for="eDefault">خليه العنوان الافتراضي</label>
+          </div>
+
+          @if (editError()) {
+            <p class="err" role="alert">{{ editError() }}</p>
+          }
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-green" [disabled]="editSubmitting()">
+              {{ editSubmitting() ? 'بنحفظ…' : 'احفظ التعديل' }}
+            </button>
+            <button type="button" class="btn btn-ghost" [disabled]="editSubmitting()" (click)="cancelEdit()">
+              إلغاء
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="addr-row">
+          <div class="addr-main">
+            @if (address.label) {
+              <b>{{ address.label }}</b>
+            }
+            <span>{{ address.details }}</span>
+            @if (addressZoneName(address)) {
+              <span>{{ addressZoneName(address) }}</span>
+            }
+            @if (address.isDefault) {
+              <span class="badge-default">افتراضي</span>
+            }
+          </div>
+
+          <div class="addr-actions">
+            <button type="button" class="linkbtn" (click)="startEdit(address)">تعديل</button>
+            @if (!address.isDefault) {
+              <button type="button" class="linkbtn" (click)="makeDefault(address)">اجعله افتراضي</button>
+            }
+            <button type="button" class="linkbtn danger" (click)="removeAddress(address)">حذف</button>
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    <div class="empty">
+      <div class="big">لسه مفيش عناوين</div>
+      <p>ضيف عنوانك الأول عشان تطلب بسرعة المرة الجاية من غير ما تكتبه من جديد.</p>
+    </div>
+  }
+</div>
+
+<!-- ضيف عنوان جديد -->
+<div class="panel">
+  <h3>ضيف عنوان جديد</h3>
+
+  @if (isAtLimit()) {
+    <div class="note-line">
+      <b>وصلت إلى الحد الأقصى للعناوين:</b> ينفع تحفظ ٥ عناوين بالكتير. امسح عنوان قديم لو عايز تضيف واحد جديد.
+    </div>
+  }
+
+  <form (submit)="onAddSubmit($event)" novalidate>
+    <fieldset class="addr-fieldset" [disabled]="isAtLimit()">
+      <div class="field">
+        <label for="aZone">المنطقة *</label>
+        <select id="aZone" [value]="addZoneId() ?? ''" (change)="onAddZoneChange($event)">
+          <option value="">— اختر المنطقة —</option>
+          @for (zone of zones(); track zone.id) {
+            <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="aDetails">العنوان بالتفصيل *</label>
+        <textarea
+          id="aDetails"
+          placeholder="اسم الشارع، رقم العمارة، الدور، الشقة، وأي علامة مميزة"
+          [value]="addDetails()"
+          (input)="onAddDetailsInput($event)"
+        ></textarea>
+      </div>
+
+      <div class="field">
+        <label for="aLabel">اسم العنوان (اختياري)</label>
+        <input
+          id="aLabel"
+          type="text"
+          placeholder="مثال: البيت / الشغل"
+          [value]="addLabel()"
+          (input)="onAddLabelInput($event)"
+        />
+      </div>
+
+      <div class="field check">
+        <input
+          id="aDefault"
+          type="checkbox"
+          [checked]="addIsDefault()"
+          (change)="onAddDefaultChange($event)"
+        />
+        <label for="aDefault">خليه العنوان الافتراضي</label>
+      </div>
+
+      @if (addError()) {
+        <p class="err" role="alert">{{ addError() }}</p>
+      }
+
+      <button type="submit" class="btn btn-green" [disabled]="addSubmitting()">
+        {{ addSubmitting() ? 'بنحفظ…' : 'أضف العنوان' }}
+      </button>
+    </fieldset>
+  </form>
+</div>

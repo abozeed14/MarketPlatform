@@ -1,0 +1,266 @@
+<div class="page-head">
+  <h1>تأكيد الطلب</h1>
+  <p>كضيف، من غير حساب: تليفونك ومنطقتك وعنوانك — وخلاص.</p>
+  <span class="eta-chip"
+    ><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" />
+    </svg>
+    التوصيل <b>٣٠–٤٥ دقيقة</b></span
+  >
+</div>
+
+@if (initialLoading() && isEmpty()) {
+  <p class="state">بنحمّل الطلب…</p>
+} @else if (isEmpty()) {
+  <div class="empty">
+    <svg
+      width="46"
+      height="46"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="9" cy="21" r="1.4" />
+      <circle cx="19" cy="21" r="1.4" />
+      <path d="M2.5 3h2l2.6 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21.5 7H6" />
+    </svg>
+    <div class="big">السلة فاضية</div>
+    <p>لسه ما ضفتش حاجة. ابدأ من العروض أو من منتجاتك المعتادة.</p>
+    <a class="btn btn-green" routerLink="/">ابدأ التسوق</a>
+  </div>
+} @else {
+  @if (errorText()) {
+    <div class="err" role="alert">{{ errorText() }}</div>
+  }
+
+  <form (submit)="onSubmit($event)" novalidate>
+    <div class="panel">
+      <h3>بيانات التوصيل</h3>
+
+      <div class="field">
+        <label for="fName">الاسم (اختياري)</label>
+        <input
+          id="fName"
+          type="text"
+          placeholder="مثال: أحمد محمد"
+          autocomplete="name"
+          [value]="name()"
+          (input)="onNameInput($event)"
+        />
+      </div>
+
+      <div class="field">
+        <label for="fPhone">رقم التليفون *</label>
+        <input
+          id="fPhone"
+          type="tel"
+          inputmode="numeric"
+          placeholder="01xxxxxxxxx"
+          autocomplete="tel"
+          dir="ltr"
+          [readonly]="isRegistered()"
+          [value]="phone()"
+          (input)="onPhoneInput($event)"
+        />
+        <div class="hint">١١ رقم بيبدأ بـ 01 — هنستخدمه لتأكيد الطلب وتتبّعه.</div>
+      </div>
+
+      @if (isRegistered() && savedAddresses().length) {
+        <div class="field">
+          <label>العنوان *</label>
+          <div class="addrlist">
+            @for (address of savedAddresses(); track address.id) {
+              <button
+                type="button"
+                class="addr"
+                [class.on]="addressMode() === 'saved' && selectedAddressId() === address.id"
+                (click)="selectAddress(address.id)"
+              >
+                @if (address.label) {
+                  <b>{{ address.label }}</b>
+                }
+                <span>{{ address.details }}</span>
+                @if (addressZoneName(address)) {
+                  <span>{{ addressZoneName(address) }}</span>
+                }
+              </button>
+            }
+            <button
+              type="button"
+              class="addr"
+              [class.on]="addressMode() === 'new'"
+              (click)="chooseNewAddress()"
+            >
+              <b>عنوان جديد</b>
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (showNewAddressForm()) {
+        <div class="field">
+          <label for="fZone">المنطقة *</label>
+          <select id="fZone" [value]="selectedZoneId() ?? ''" (change)="onZoneChange($event)">
+            <option value="">— اختر المنطقة —</option>
+            @for (zone of zones(); track zone.id) {
+              <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fAddr">العنوان بالتفصيل *</label>
+          <textarea
+            id="fAddr"
+            placeholder="اسم الشارع، رقم العمارة، الدور، الشقة، وأي علامة مميزة"
+            [value]="newAddressDetails()"
+            (input)="onAddressInput($event)"
+          ></textarea>
+          @if (isRegistered()) {
+            <div class="hint">العنوان الجديد بيتحفظ تلقائيًا في حسابك — بحد أقصى ٥ عناوين محفوظة.</div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="panel">
+      <h3>معاد التوصيل</h3>
+      <div class="seg" style="margin-top: 10px">
+        <button
+          type="button"
+          [class.on]="deliveryType() === DeliveryType.Asap"
+          (click)="setDelivery(DeliveryType.Asap)"
+        >
+          <b>فوري — بأسرع وقت</b><span>يوصل خلال ٣٠–٤٥ دقيقة</span>
+        </button>
+        <button
+          type="button"
+          [class.on]="deliveryType() === DeliveryType.Scheduled"
+          (click)="setDelivery(DeliveryType.Scheduled)"
+        >
+          <b>معاد محدد</b><span>اختار فترة ساعتين من ١٢ لـ ٨</span>
+        </button>
+      </div>
+
+      @if (deliveryType() === DeliveryType.Scheduled) {
+        <div>
+          <div class="field" style="margin-top: 14px">
+            <label>اليوم</label>
+            <div class="seg">
+              <button type="button" [class.on]="day() === 'today'" (click)="setDay('today')">
+                النهاردة
+              </button>
+              <button type="button" [class.on]="day() === 'tomorrow'" (click)="setDay('tomorrow')">
+                بكرة
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>الفترة (ساعتين)</label>
+            @if (slotsLoading()) {
+              <p class="state">بنحمّل الفترات…</p>
+            } @else if (slotsForZone().length) {
+              <div class="slots">
+                @for (slot of slotsForZone(); track slot.slotId) {
+                  <button
+                    type="button"
+                    class="slot"
+                    [class.on]="selectedSlotId() === slot.slotId"
+                    [class.full]="slotIsFull(slot)"
+                    [disabled]="slotIsFull(slot)"
+                    (click)="selectSlot(slot.slotId)"
+                  >
+                    {{ slotLabel(slot) }}{{ slotIsFull(slot) ? ' · كاملة' : '' }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <p class="state">مفيش فترات متاحة في اليوم ده. اختار «بكرة» أو ارجع للـ«فوري».</p>
+            }
+            <div class="hint">الفترات من ١٢ ظهرًا لحد ٨ بالليل. الفترة المشطوبة محجوزة بالكامل.</div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="panel">
+      <h3>الدفع</h3>
+      <div class="paybox">
+        <svg
+          width="30"
+          height="30"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <rect x="2" y="6" width="20" height="12" rx="2" />
+          <circle cx="12" cy="12" r="2.6" />
+          <path d="M6 9.5h.01M18 14.5h.01" />
+        </svg>
+        <div>
+          <b>الدفع عند الاستلام — كاش بس</b
+          ><span
+            >ادفع للمندوب لما الطلب يوصلك، بعد ما تتأكد من الوزن الفعلي للمنتجات الموزونة.</span
+          >
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fNote">ملحوظة على الطلب (اختياري)</label>
+        <input
+          id="fNote"
+          type="text"
+          maxlength="200"
+          placeholder="مثال: الطماطم تكون ناشفة شوية"
+          [value]="note()"
+          (input)="onNoteInput($event)"
+        />
+        <div class="hint">حد أقصى ٢٠٠ حرف.</div>
+      </div>
+    </div>
+
+    <div class="totals">
+      <div class="trow">
+        <span>المجموع الفرعي</span>
+        <span>{{ subtotalText() }}</span>
+      </div>
+      <div class="trow">
+        <span>التوصيل</span>
+        @if (selectedZone()) {
+          <span>{{ deliveryFeeText() }}</span>
+        } @else {
+          <span>بيتحدد حسب المنطقة</span>
+        }
+      </div>
+      @if (selectedZone()) {
+        <div class="trow grand">
+          <span>الإجمالي</span>
+          <span>
+            {{ totalText() }}
+            @if (hasWeighedItems()) {
+              <span class="est">تقديري</span>
+            }
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (hasWeighedItems() && estimateNotice()) {
+      <div class="note-line">
+        <b>فيه منتجات موزونة:</b> {{ estimateNotice() }}
+      </div>
+    }
+
+    <div class="sticky-cta">
+      <button class="btn btn-green" type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'بنأكد الطلب…' : 'أكّد الطلب — الدفع كاش عند الاستلام' }}
+      </button>
+    </div>
+  </form>
+}

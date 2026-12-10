@@ -5,6 +5,16 @@
   رجوع للمنتجات
 </a>
 
+<mp-guest-phone-prompt
+  [open]="addToCart.phoneRequested()"
+  (submitted)="addToCart.submitPhone($event)"
+  (dismissed)="addToCart.dismissPhone()"
+/>
+
+@if (addToCart.error()) {
+  <p class="err" role="alert">{{ addToCart.error() }}</p>
+}
+
 @if (loading()) {
   <p class="state">بنحمّل المنتج…</p>
 } @else if (error()) {
@@ -79,7 +89,7 @@
             [quantity]="quantity()"
             [disabled]="!canAdjust()"
             [label]="item.nameAr"
-            (quantityChange)="quantity.set($event)"
+            (quantityChange)="onQuantity($event)"
           />
         </div>
       </div>

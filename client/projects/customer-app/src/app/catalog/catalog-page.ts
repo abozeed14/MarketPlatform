@@ -1,9 +1,22 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ApiError, CatalogService, ProductDto } from '@shared/data-access';
-import { ProductGrid, ProductQuantityChange, ProductWeightChange } from '@shared/ui';
+import { AuthService } from '@shared/auth';
+import {
+  ApiError,
+  CatalogService,
+  CartService,
+  PricingType,
+  ProductDto,
+} from '@shared/data-access';
+import {
+  GuestPhonePrompt,
+  ProductGrid,
+  ProductQuantityChange,
+  ProductWeightChange,
+} from '@shared/ui';
 import { formatAmount } from '@shared/utils';
+import { AddToCartService } from '../cart/add-to-cart.service';
 
 const PAGE_SIZE = 30;
 
@@ -12,11 +25,13 @@ const PAGE_SIZE = 30;
  * categories dropdown (`?category=<id>`) and by search (`?search=<term>`),
  * paginated 30 per page (`?page=<n>`). Title/count follow the prototype.
  *
- * Quantity / weight selection stays local (no cart in this phase).
+ * The card steppers add to the real server cart (keyed by the customer's token
+ * or a remembered guest phone), so quantities and chosen pack weights are the
+ * server's truth.
  */
 @Component({
   selector: 'mp-catalog-page',
-  imports: [ProductGrid],
+  imports: [ProductGrid, GuestPhonePrompt],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,12 +41,16 @@ export class CatalogPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cart = inject(CartService);
+  private readonly auth = inject(AuthService);
+  protected readonly addToCart = inject(AddToCartService);
 
   protected readonly products = signal<readonly ProductDto[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly quantities = signal<Record<number, number>>({});
-  protected readonly selectedWeights = signal<Record<number, number | null>>({});
+  /** Server-truth cart quantities and chosen pack weights, per product. */
+  protected readonly quantities = this.cart.quantitiesByProduct;
+  protected readonly selectedWeights = this.cart.displayWeights;
 
   protected readonly page = signal(1);
   protected readonly totalPages = signal(1);
@@ -75,14 +94,33 @@ export class CatalogPage {
       this.page.set(Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1);
       this.load();
     });
+
+    if (this.auth.role() === 'Customer' || this.cart.guestPhone() !== null) {
+      this.cart
+        .load()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ error: () => undefined });
+    }
   }
 
   protected onQuantity(change: ProductQuantityChange): void {
-    this.quantities.update((map) => ({ ...map, [change.productId]: change.quantity }));
+    this.addToCart.setQuantity(change.productId, change.quantity, this.weightFor(change.productId));
   }
 
   protected onWeight(change: ProductWeightChange): void {
-    this.selectedWeights.update((map) => ({ ...map, [change.productId]: change.weightKg }));
+    this.addToCart.chooseWeight(change.productId, change.weightKg);
+  }
+
+  /** The pack weight for a weighed product's add, or `null` for a fixed one. */
+  private weightFor(productId: number): number | null {
+    const product = this.findProduct(productId);
+    return product?.pricingType === PricingType.Weighed
+      ? this.cart.displayWeights()[productId] ?? null
+      : null;
+  }
+
+  private findProduct(productId: number): ProductDto | undefined {
+    return this.products().find((item) => item.id === productId);
   }
 
   protected openProduct(product: ProductDto): void {

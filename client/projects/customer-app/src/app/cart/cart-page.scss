@@ -1,0 +1,32 @@
+// Cart page scoped tweaks. The heavy lifting (rows, totals, fields, buttons,
+// the sticky CTA) lives in the shared `_order.scss`; only the few cart-only
+// adjustments belong here.
+
+.guest-gate {
+  max-inline-size: 460px;
+
+  .btn {
+    inline-size: 100%;
+    margin-top: 14px;
+  }
+}
+
+.totals .trow.grand .est {
+  margin-inline-start: 4px;
+}
+
+.clear-row {
+  margin-top: 6px;
+  text-align: center;
+
+  .linkbtn {
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &[disabled] {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+}

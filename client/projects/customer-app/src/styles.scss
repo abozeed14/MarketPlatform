@@ -3,3 +3,6 @@
 @use 'market-theme';
 // Browse-screen classes shared by the customer browse pages (prototype parity).
 @use 'browse';
+// Ordering-screen classes shared by the cart, checkout, tracking and account
+// screens (prototype parity).
+@use 'order';

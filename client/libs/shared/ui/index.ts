@@ -10,3 +10,4 @@ export { ProductRail } from './product-rail/product-rail';
 export { CategoriesDropdown } from './categories-dropdown/categories-dropdown';
 export { HeroCarousel, type HeroSlide } from './hero-carousel/hero-carousel';
 export { CartBar } from './cart-bar/cart-bar';
+export { GuestPhonePrompt } from './guest-phone-prompt/guest-phone-prompt';
