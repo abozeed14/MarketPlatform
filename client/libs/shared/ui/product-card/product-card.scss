@@ -79,11 +79,6 @@
   cursor: pointer;
 }
 
-.pmeta {
-  color: var(--ink2);
-  font-size: 12px;
-}
-
 .prow-price {
   display: flex;
   align-items: baseline;
@@ -133,42 +128,36 @@
   flex: none;
 }
 
+/*
+ * Weight presets: compact chips carrying the weight only — the price for the
+ * selected weight is shown once in `.prow-price`. Two columns keep four presets
+ * inside two short rows so the card (and its footer button) stays on screen.
+ */
 .packs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
   margin-top: 7px;
 }
 
 .pack {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 5px 9px;
-  min-block-size: 40px;
+  padding: 4px 4px;
+  min-block-size: 28px;
   border: 1.5px solid var(--line);
-  border-radius: 10px 10px 10px 3px;
+  border-radius: 9px 9px 9px 3px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
   cursor: pointer;
-}
-
-.pack small {
-  color: var(--ink2);
-  font-size: 10.5px;
-  font-weight: 600;
 }
 
 .pack.on {
   border-color: var(--inkblock);
   background: var(--inkblock);
   color: var(--bg);
-}
-
-.pack.on small {
-  color: #e6cdb2;
 }
 
 .pfoot {
@@ -179,13 +168,6 @@
   padding-top: 8px;
 }
 
-.hint {
-  margin: 0;
-  color: var(--ink2);
-  font-size: 11px;
-  font-weight: 600;
-}
-
 /* Rail variant — narrower cards, square image, tighter type. */
 :host(.size-rail) .pimg {
   aspect-ratio: 1 / 1;
@@ -193,10 +175,6 @@
 
 :host(.size-rail) .pname {
   font-size: 13.5px;
-}
-
-:host(.size-rail) .pmeta {
-  font-size: 11px;
 }
 
 :host(.size-rail) .pprice {

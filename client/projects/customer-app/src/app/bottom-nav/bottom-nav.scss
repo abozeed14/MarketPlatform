@@ -1,5 +1,5 @@
 // Bottom navigation — reproduces the prototype `.bottomnav` (fixed bar, active
-// tab marked with a terracotta top rule, live cart badge).
+// tab marked by a brand-coloured icon, live cart badge).
 :host {
   display: block;
 }
@@ -36,9 +36,14 @@
   text-decoration: none;
 }
 
+/* Active tab: the icon itself turns brand-coloured and heavier — no border,
+   no top rule, no outline box. Inactive tabs stay muted. */
 .bottomnav-in a.on {
   color: var(--brand-d);
-  box-shadow: inset 0 3px 0 var(--brand);
+}
+
+.bottomnav-in a.on svg {
+  stroke-width: 2.6;
 }
 
 .bottomnav-in svg {

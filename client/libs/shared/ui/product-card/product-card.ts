@@ -65,14 +65,37 @@ export class ProductCard {
       : formatEgp(product.pricePerUnit);
   });
 
-  protected readonly canAdjust = computed(() => !this.isWeighed() || this.selectedWeightKg() !== null);
+  /**
+   * The weight a weighed product is bought at right now. The parent's choice
+   * wins; otherwise 1 kg (when the API offers it) so the card is usable — and
+   * addable in a single tap — the moment it renders.
+   */
+  protected readonly effectiveWeightKg = computed<number | null>(() => {
+    const chosen = this.selectedWeightKg();
+    if (chosen !== null) {
+      return chosen;
+    }
+    const weights = this.activeWeights();
+    if (!weights.length) {
+      return null;
+    }
+    return (weights.find((option) => option.weightKg === 1) ?? weights[0]).weightKg;
+  });
+
+  /** The API estimate for the selected weight, shown once next to the price. */
+  protected readonly estimatedText = computed(() => {
+    const weight = this.effectiveWeightKg();
+    if (weight === null) {
+      return '';
+    }
+    const option = this.activeWeights().find((candidate) => candidate.weightKg === weight);
+    return option ? formatEgp(option.estimatedPrice) : '';
+  });
+
+  protected readonly canAdjust = computed(() => !this.isWeighed() || this.effectiveWeightKg() !== null);
 
   protected weightLabel(weightKg: number): string {
     return formatPackLabel(weightKg);
-  }
-
-  protected estimatedPrice(option: ProductWeightOptionDto): string {
-    return formatEgp(option.estimatedPrice);
   }
 
   protected selectWeight(weightKg: number, event: Event): void {
@@ -81,6 +104,12 @@ export class ProductCard {
   }
 
   protected emitQuantity(value: number): void {
+    // A weighed product is addable straight away: publish the preset weight so
+    // the parent attaches the same weight it shows as selected.
+    const weight = this.effectiveWeightKg();
+    if (this.isWeighed() && weight !== null && this.selectedWeightKg() === null) {
+      this.weightChange.emit(weight);
+    }
     this.quantityChange.emit(value);
   }
 

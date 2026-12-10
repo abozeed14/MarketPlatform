@@ -20,15 +20,18 @@
 
   <div class="pbody">
     <button type="button" class="pname" (click)="onOpen()">{{ product().nameAr }}</button>
-    <span class="pmeta">{{ product().unit }}</span>
 
     <div class="prow-price">
       <span class="pprice">{{ priceText() }}</span>
       @if (hasOffer()) {
         <span class="pprice-old">{{ originalPriceText() }}</span>
       }
-      @if (isWeighed()) {
-        <span class="estchip">سعر تقديري</span>
+      @if (isWeighed() && estimatedText()) {
+        <span
+          class="estchip"
+          title="سعر تقديري — النهائي عند التغليف"
+          [attr.aria-label]="'سعر تقديري — النهائي عند التغليف: ' + estimatedText()"
+        >≈ {{ estimatedText() }}</span>
       }
     </div>
 
@@ -48,22 +51,16 @@
           <button
             type="button"
             class="pack"
-            [class.on]="option.weightKg === selectedWeightKg()"
-            [attr.aria-pressed]="option.weightKg === selectedWeightKg()"
+            [class.on]="option.weightKg === effectiveWeightKg()"
+            [attr.aria-pressed]="option.weightKg === effectiveWeightKg()"
             (click)="selectWeight(option.weightKg, $event)"
-          >
-            <span>{{ weightLabel(option.weightKg) }}</span>
-            <small>{{ estimatedPrice(option) }}</small>
-          </button>
+          >{{ weightLabel(option.weightKg) }}</button>
         }
       </div>
     }
   </div>
 
   <div class="pfoot">
-    @if (isWeighed() && !canAdjust()) {
-      <p class="hint">اختر الوزن الأول</p>
-    }
     <mp-quantity-stepper
       variant="dark"
       [quantity]="quantity()"

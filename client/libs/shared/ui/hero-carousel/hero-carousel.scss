@@ -61,6 +61,9 @@
 
 .hero-txt h2 {
   margin: 0 0 8px;
+  /* Set explicitly: the global heading rule paints `--ink` (dark brown), which
+     is unreadable on the dark hero image. */
+  color: #fff;
   font-family: var(--font-heading);
   font-size: clamp(26px, 5.2vw, 40px);
   font-weight: 700;
