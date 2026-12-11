@@ -1,9 +1,32 @@
 // MarketPlatform — shared base styles (both apps).
 @use 'tokens';
 
+/*
+ * Border-box everywhere: the prototype's paddings and borders are meant to sit
+ * inside the declared size. Without this rule the app shell (`width: 100%`
+ * plus 28px of padding) is wider than the viewport — the white strip and the
+ * horizontal page scroll on mobile — and every padded card grows past the slot
+ * it was given.
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body {
   height: 100%;
+}
+
+/*
+ * Safety net only: nothing may create a sideways page scroll. This is not the
+ * fix for an over-wide element — a stray one is corrected at its source.
+ * `clip` (not `hidden`) keeps the document out of the sticky header's way.
+ */
+html,
+body {
+  overflow-x: clip;
 }
 
 body {
@@ -28,6 +51,17 @@ h6 {
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+/*
+ * Pointer and touch users must not get a focus ring painted on whatever they
+ * just tapped — on the bottom navigation it read as a broken red rectangle.
+ * Only keyboard focus matches `:focus-visible`, which keeps the ring above.
+ */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+[tabindex]:focus:not(:focus-visible) {
+  outline: none;
 }
 
 // Respect users who ask for less motion.

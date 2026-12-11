@@ -19,14 +19,30 @@
   font-weight: 700;
 }
 
+/*
+ * The arrows take part in the layout and sit beside the rail, never on top of a
+ * card. `order` keeps "previous" at the inline-start and "next" at the
+ * inline-end while the scroll container stays in the middle.
+ */
 .hwrap {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
+/*
+ * Horizontal scroller only. Without an explicit `overflow-y` the axis computes
+ * to `auto`, which quietly turned the rail into a vertical scroller that
+ * clipped the card bottoms and trapped the wheel once the pointer was over it.
+ */
 .hrail {
+  order: 2;
+  flex: 1;
+  min-inline-size: 0;
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   padding-bottom: 8px;
   scrollbar-width: none;
@@ -45,9 +61,8 @@
 }
 
 .harrow {
-  position: absolute;
-  top: 38%;
-  z-index: 5;
+  order: 3;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -69,11 +84,7 @@
 }
 
 .harrow.prev {
-  inset-inline-start: 2px;
-}
-
-.harrow.next {
-  inset-inline-end: 2px;
+  order: 1;
 }
 
 /* The default chevron points right; the "next" arrow points the other way. */
@@ -88,9 +99,8 @@
 }
 
 /*
- * On phones and tablets the rail is swiped, and a floating arrow would sit on
- * top of the first / last card. The arrows are therefore only offered from the
- * desktop breakpoint up, where the narrower cards leave room beside them.
+ * On phones the rail is swiped and there is no room beside the cards for an
+ * arrow, so the arrows are only offered from the tablet width up.
  */
 @media (max-width: 999px) {
   .harrow {
@@ -117,13 +127,5 @@
   .harrow svg {
     inline-size: 20px;
     block-size: 20px;
-  }
-
-  .harrow.prev {
-    inset-inline-start: -6px;
-  }
-
-  .harrow.next {
-    inset-inline-end: -6px;
   }
 }

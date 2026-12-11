@@ -1,14 +1,20 @@
 // Customer header — reproduces the prototype `.topbar` (gradient tint at the
 // very top fading into the white page, categories in one dropdown button,
 // search as an icon, cart on the far end, slim sticky form on scroll).
+/*
+ * Sticky belongs on the host, not on `.topbar`: a sticky element can only
+ * travel inside its parent's box, and `.topbar` is the host's only child, so
+ * sticking it there left it no room and the bar scrolled away. The host is
+ * tall because it is the first flex item of the page shell.
+ */
 :host {
   display: block;
-}
-
-.topbar {
   position: sticky;
   inset-block-start: 0;
   z-index: 40;
+}
+
+.topbar {
   border-block-start: 4px solid var(--inkblock);
   border-block-end: 1.5px solid #e7e7e7;
   background: linear-gradient(180deg, #fdeed3 0, #fdf6ea 55%, var(--bg) 100%);
@@ -18,6 +24,8 @@
   max-inline-size: 1120px;
   margin: 0 auto;
   padding: 10px 14px;
+  /* The slim form changes the padding; glide instead of jumping. */
+  transition: padding 200ms ease;
 }
 
 .top-row {
@@ -36,6 +44,8 @@
   line-height: 1.1;
   white-space: nowrap;
   text-decoration: none;
+  /* The slim form shrinks the name; glide instead of jumping. */
+  transition: font-size 200ms ease;
 }
 
 .catdd-slot {
@@ -58,6 +68,7 @@
   background: #fff;
   color: var(--ink);
   cursor: pointer;
+  transition: inline-size 200ms ease, block-size 200ms ease;
 }
 
 .iconbtn svg {
@@ -84,6 +95,7 @@
   background: var(--brand);
   color: var(--on-brand);
   cursor: pointer;
+  transition: inline-size 200ms ease, block-size 200ms ease;
 }
 
 .cartbtn svg {
