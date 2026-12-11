@@ -20,14 +20,13 @@
 }
 
 /*
- * The arrows take part in the layout and sit beside the rail, never on top of a
- * card. `order` keeps "previous" at the inline-start and "next" at the
- * inline-end while the scroll container stays in the middle.
+ * The arrows live in a gutter that the rail reserves on both sides, so they can
+ * never sit on top of a card. The gutter belongs to this shared component and
+ * is therefore reserved in *every* rail — a rail that happens to have no
+ * overflow keeps exactly the same card width as one that does.
  */
 .hwrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  position: relative;
 }
 
 /*
@@ -36,9 +35,6 @@
  * clipped the card bottoms and trapped the wheel once the pointer was over it.
  */
 .hrail {
-  order: 2;
-  flex: 1;
-  min-inline-size: 0;
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -61,8 +57,10 @@
 }
 
 .harrow {
-  order: 3;
-  flex: none;
+  position: absolute;
+  /* Centred on the image band at the top of the card. */
+  inset-block-start: 96px;
+  transform: translateY(-50%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -84,7 +82,11 @@
 }
 
 .harrow.prev {
-  order: 1;
+  inset-inline-start: 0;
+}
+
+.harrow.next {
+  inset-inline-end: 0;
 }
 
 /* The default chevron points right; the "next" arrow points the other way. */
@@ -109,6 +111,11 @@
 }
 
 @media (min-width: 1000px) {
+  /* Gutter reserved for the arrows, identical in every rail. */
+  .hwrap {
+    padding-inline: 46px;
+  }
+
   .hrail {
     gap: 10px;
   }

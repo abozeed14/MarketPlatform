@@ -36,9 +36,12 @@
   text-decoration: none;
 }
 
-/* Active tab: the icon itself turns brand-coloured and heavier — no border,
-   no top rule, no outline box. Inactive tabs stay muted. */
+/* Active tab, as in the prototype: a brand rule inset along the top edge plus a
+   heavier brand-coloured icon. The "broken red rectangle" the reviewer saw was
+   not this rule — it was the global `:focus-visible` outline being painted on a
+   tapped link, which `_base.scss` now suppresses for pointer/touch input. */
 .bottomnav-in a.on {
+  box-shadow: inset 0 3px 0 var(--brand);
   color: var(--brand-d);
 }
 
