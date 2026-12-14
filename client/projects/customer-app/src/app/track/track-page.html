@@ -1,0 +1,103 @@
+<div class="page-head">
+  <h1>تتبع الطلب</h1>
+  <p>لحماية بياناتك، لازم تدخّل رقم الطلب ورقم التليفون مع بعض — واحد لوحده مش كفاية.</p>
+  <span class="eta-chip">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" />
+    </svg>
+    التوصيل <b>٣٠–٤٥ دقيقة</b>
+  </span>
+</div>
+
+<div class="panel">
+  <form class="track-form" (submit)="onSubmit($event)" novalidate>
+    <div class="field">
+      <label for="tOrd">رقم الطلب</label>
+      <input
+        id="tOrd"
+        type="text"
+        placeholder="MP-2026-000123"
+        dir="ltr"
+        autocomplete="off"
+        [value]="orderInput()"
+        (input)="onOrderInput($event)"
+      />
+    </div>
+    <div class="field">
+      <label for="tPhone">رقم التليفون اللي طلبت بيه</label>
+      <input
+        id="tPhone"
+        type="tel"
+        inputmode="numeric"
+        autocomplete="tel"
+        placeholder="01xxxxxxxxx"
+        dir="ltr"
+        [value]="phoneInput()"
+        (input)="onPhoneInput($event)"
+      />
+    </div>
+
+    @if (errorText()) {
+      <p class="err" role="alert">{{ errorText() }}</p>
+    }
+
+    <button type="submit" class="btn btn-green" [disabled]="busy()">شوف حالة الطلب</button>
+  </form>
+</div>
+
+@if (loading()) {
+  <p class="state">بندوّر على طلبك…</p>
+} @else if (order()) {
+  <div class="panel result">
+    <h3>طلب <span dir="ltr">{{ orderNumber() }}</span></h3>
+    <div class="hist-items">{{ itemsSummary() }}</div>
+    @if (deliveryLine()) {
+      <div class="hist-items delivery-line">التوصيل إلى: {{ deliveryLine() }}</div>
+    }
+
+    <div class="trow">
+      <span>الإجمالي (كاش عند الاستلام)</span>
+      <b>
+        {{ totalText() }}
+        @if (isEstimate()) {
+          <span class="est">تقديري</span>
+        }
+      </b>
+    </div>
+
+    <div class="tl">
+      @for (entry of timeline(); track entry.step.status) {
+        <div class="tl-step" [class]="entry.cls">
+          <div class="tl-dot">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </div>
+          <div>
+            <b>{{ entry.step.title }}</b>
+            <span>{{ entry.step.detail }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (confirmText()) {
+      <div class="confirm">{{ confirmText() }}</div>
+    }
+
+    @if (canCancel()) {
+      <button type="button" class="btn btn-offer" [disabled]="busy()" (click)="onCancel()">
+        إلغاء الطلب
+      </button>
+    }
+  </div>
+}

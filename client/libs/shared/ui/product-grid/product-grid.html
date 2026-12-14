@@ -1,0 +1,14 @@
+<div class="pgrid">
+  @for (product of products(); track product.id) {
+    <mp-product-card
+      size="grid"
+      [product]="product"
+      [quantity]="quantities()[product.id] ?? 0"
+      [selectedWeightKg]="selectedWeights()[product.id] ?? null"
+      [deliveryLabel]="deliveryLabel()"
+      (quantityChange)="emitQuantity(product.id, $event)"
+      (weightChange)="emitWeight(product.id, $event)"
+      (open)="open.emit($event)"
+    />
+  }
+</div>

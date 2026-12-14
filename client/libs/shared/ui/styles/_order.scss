@@ -1,0 +1,613 @@
+// Shared ordering-screen classes reproduced from the approved prototype
+// (cart invoice rows, totals, form fields, delivery segments, slot picker,
+// panels, the sticky CTA, the success screen, the tracking timeline and the
+// order-history list). Loaded once by the customer app's global stylesheet so
+// the ordering pages stay markup-only. Presentational only — every colour
+// comes from the shared tokens.
+//
+// The prototype carried a global `button { … }` reset; this file keeps that
+// reset scoped to the ordering controls instead of stylising every button in
+// the app.
+
+// --- cart rows ------------------------------------------------------------
+
+.crow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface);
+}
+
+.crow-img {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 74px;
+  block-size: 74px;
+  overflow: hidden;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--surface2);
+  color: var(--ink2);
+}
+
+.crow-img img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.crow-info {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.crow-name {
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+.crow-meta {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.crow-meta .est {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.crow-meta .old {
+  text-decoration: line-through;
+}
+
+.crow .stepper-slot {
+  display: block;
+  max-inline-size: 176px;
+  margin-top: 6px;
+}
+
+.crow-line-total {
+  font-weight: 700;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+// --- totals ---------------------------------------------------------------
+
+.totals {
+  margin-top: 14px;
+  padding: 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 20px 20px 20px 5px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.trow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 15.5px;
+}
+
+.trow.grand {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--line);
+  font-family: var(--font-heading);
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.trow .free {
+  color: var(--brand-d);
+  font-weight: 700;
+}
+
+.trow .est {
+  color: var(--amber);
+  font-size: 12px;
+}
+
+// --- forms ----------------------------------------------------------------
+
+.field {
+  margin-top: 16px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea {
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px 12px 12px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field textarea {
+  min-block-size: 74px;
+  resize: vertical;
+}
+
+.field .hint {
+  margin-top: 4px;
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+
+.field input[readonly] {
+  background: var(--surface2);
+  color: var(--ink2);
+}
+
+// --- delivery-type segment / slots ---------------------------------------
+
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.seg button {
+  min-block-size: 64px;
+  padding: 13px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.seg button.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.seg b {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.seg span {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.slot {
+  min-block-size: 50px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px 12px 12px 3px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.slot.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.slot.full {
+  opacity: 0.45;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+// --- payment notice / panels ---------------------------------------------
+
+.paybox {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--brand);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--brand-soft);
+}
+
+.paybox svg {
+  flex: none;
+}
+
+.paybox b {
+  font-size: 16px;
+}
+
+.paybox span {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.panel {
+  margin-top: 14px;
+  padding: 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 20px 20px 20px 5px;
+  background: var(--surface);
+}
+
+.panel h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+// --- buttons / sticky CTA -------------------------------------------------
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 52px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 14px 14px 14px 4px;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-green {
+  inline-size: 100%;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.btn-green:hover {
+  background: var(--brand-d);
+}
+
+.btn-ghost {
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.btn-offer {
+  background: var(--offer);
+  color: #fff;
+}
+
+.btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sticky-cta {
+  position: sticky;
+  inset-block-end: 76px;
+  z-index: 20;
+  margin-top: 16px;
+}
+
+.sticky-cta .btn {
+  min-block-size: 58px;
+  font-size: 17.5px;
+  box-shadow: var(--shadow);
+}
+
+.eta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--inkblock);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.eta-chip svg {
+  flex: none;
+  color: #f2a65a;
+}
+
+.eta-chip b {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: #f2a65a;
+}
+
+// --- success --------------------------------------------------------------
+
+.success {
+  padding: 34px 10px;
+  text-align: center;
+}
+
+.success .tick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 84px;
+  block-size: 84px;
+  margin: 0 auto 14px;
+  border-radius: 26px 26px 26px 6px;
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.success h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+.success .ordno {
+  display: inline-block;
+  margin: 10px 0;
+  padding: 6px 20px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--inkblock);
+  color: #f2a65a;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.success .phone {
+  display: block;
+  font-weight: 700;
+}
+
+.success p {
+  max-inline-size: 440px;
+  margin: 6px auto;
+  color: var(--ink2);
+}
+
+.success-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.success-actions .btn {
+  inline-size: auto;
+  padding-inline: 28px;
+}
+
+// --- tracking timeline ---------------------------------------------------
+
+.tl {
+  margin-top: 16px;
+}
+
+.tl-step {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding-bottom: 26px;
+}
+
+.tl-step::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 16px;
+  inset-block: 38px 4px;
+  inline-size: 2px;
+  background-image: linear-gradient(var(--line) 55%, transparent 45%);
+  background-size: 2px 12px;
+  background-repeat: repeat-y;
+}
+
+.tl-step:last-child::before {
+  display: none;
+}
+
+.tl-dot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 34px;
+  block-size: 34px;
+  z-index: 1;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: transparent;
+}
+
+.tl-step.done .tl-dot {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.tl-step.now .tl-dot {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.tl-step b {
+  display: block;
+  font-size: 16px;
+}
+
+.tl-step span {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.tl-step.dim {
+  opacity: 0.5;
+}
+
+// --- order history -------------------------------------------------------
+
+.hist {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px 18px 18px 4px;
+  background: var(--surface);
+}
+
+.hist-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hist-top b {
+  font-family: var(--font-heading);
+  font-size: 17px;
+}
+
+.status {
+  padding: 3px 12px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.st-pend {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.st-prog {
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.st-done {
+  background: var(--surface2);
+  color: var(--ink2);
+}
+
+.st-canc {
+  background: var(--offer-soft);
+  color: var(--offer-d);
+}
+
+.hist-items {
+  margin-top: 6px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.hist-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.hist-foot .tot {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.hist-free {
+  color: var(--brand-d);
+  font-size: 12px;
+}
+
+// --- small screens -------------------------------------------------------
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 14px;
+  }
+
+  .totals {
+    padding: 14px;
+  }
+
+  .crow-img {
+    inline-size: 62px;
+    block-size: 62px;
+  }
+
+  .crow-line-total {
+    font-size: 15.5px;
+  }
+
+  .trow.grand {
+    font-size: 20px;
+  }
+
+  .eta-chip {
+    margin-top: 8px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+  }
+
+  .sticky-cta {
+    inset-block-end: 70px;
+  }
+
+  .btn {
+    font-size: 15px;
+  }
+
+  .success {
+    padding: 24px 4px;
+  }
+
+  .success h1 {
+    font-size: 21px;
+    line-height: 1.35;
+  }
+
+  .success .ordno {
+    font-size: 18px;
+  }
+
+  .hist {
+    padding: 13px 14px;
+  }
+}

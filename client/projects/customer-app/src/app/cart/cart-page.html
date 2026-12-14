@@ -1,0 +1,135 @@
+<div class="page-head">
+  <h1>سلة المشتريات</h1>
+  <p>راجع طلبك وعدّل الكميات — وبعدها خطوة واحدة للتأكيد.</p>
+</div>
+
+@if (needsGuestPhone()) {
+  <div class="panel guest-gate">
+    <h3>عشان نعرض سلتك</h3>
+    <p>السلة بتتخزن على رقم تليفونك. اكتبه مرة واحدة وهنرجعلك نفس السلة في أي وقت.</p>
+    <form (submit)="onPhoneSubmit($event)" novalidate>
+      <div class="field">
+        <label for="guestPhone">رقم التليفون *</label>
+        <input
+          id="guestPhone"
+          type="tel"
+          inputmode="numeric"
+          autocomplete="tel"
+          placeholder="01xxxxxxxxx"
+          dir="ltr"
+          [value]="phoneInput()"
+          (input)="onPhoneInput($event)"
+        />
+        <div class="hint">١١ رقم بيبدأ بـ 01 — زي 01001234567.</div>
+      </div>
+      @if (phoneError()) {
+        <p class="err" role="alert">{{ phoneError() }}</p>
+      }
+      <button type="submit" class="btn btn-green">اعرض السلة</button>
+    </form>
+  </div>
+} @else {
+  @if (errorText()) {
+    <p class="err" role="alert">{{ errorText() }}</p>
+  }
+
+  @if (loading() && isEmpty()) {
+    <p class="state">بنحمّل السلة…</p>
+  } @else if (isEmpty()) {
+    <div class="empty">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="21" r="1.4" />
+        <circle cx="19" cy="21" r="1.4" />
+        <path d="M2.5 3h2l2.6 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21.5 7H6" />
+      </svg>
+      <div class="big">السلة فاضية</div>
+      <p>لسه ما ضفتش حاجة. ابدأ من العروض أو من منتجاتك المعتادة.</p>
+      <a class="btn btn-green" routerLink="/">ابدأ التسوق</a>
+    </div>
+  } @else {
+    @for (item of cart().items; track item.id) {
+      <div class="crow">
+        <div class="crow-img" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16l-1.4 12a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8L4 7z" />
+            <path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7" />
+          </svg>
+        </div>
+        <div class="crow-info">
+          <span class="crow-name">{{ item.productName }}</span>
+          <span class="crow-meta">
+            @if (isWeighed(item)) {
+              {{ weightLabel(item) }} <span class="est">تقديري</span>
+            } @else {
+              {{ unitPriceText(item) }}
+            }
+          </span>
+          <span class="stepper-slot">
+            <mp-quantity-stepper
+              [quantity]="quantities()[item.id]"
+              [label]="item.productName"
+              [disabled]="busyItemId() === item.id"
+              (quantityChange)="onQuantityChange(item, $event)"
+            />
+          </span>
+        </div>
+        <span class="crow-line-total">{{ lineTotalText(item) }}</span>
+      </div>
+    }
+
+    <div class="panel">
+      <h3>منطقة التوصيل</h3>
+      <div class="field">
+        <label for="zone">المنطقة *</label>
+        <select id="zone" (change)="onZoneChange($event)">
+          <option value="">— اختر المنطقة —</option>
+          @for (zone of zones(); track zone.id) {
+            <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
+          }
+        </select>
+        <div class="hint">رسوم التوصيل بتتحدد حسب منطقتك.</div>
+      </div>
+    </div>
+
+    <div class="totals">
+      <div class="trow">
+        <span>المجموع الفرعي</span>
+        <span>{{ subtotalText() }}</span>
+      </div>
+      <div class="trow">
+        <span>التوصيل</span>
+        @if (selectedZone()) {
+          <span>{{ deliveryFeeText() }}</span>
+        } @else {
+          <span>بيتحدد حسب المنطقة</span>
+        }
+      </div>
+      @if (selectedZone()) {
+        <div class="trow grand">
+          <span>الإجمالي</span>
+          <span>
+            {{ totalText() }}
+            @if (hasWeighedItems()) {
+              <span class="est">تقديري</span>
+            }
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (hasWeighedItems() && estimateNotice()) {
+      <div class="note-line">
+        <b>فيه منتجات موزونة:</b> {{ estimateNotice() }}
+      </div>
+    }
+
+    <div class="sticky-cta">
+      <a class="btn btn-green" routerLink="/checkout">كمّل لإتمام الطلب</a>
+    </div>
+    <div class="clear-row">
+      <button type="button" class="linkbtn" [disabled]="clearDisabled()" (click)="clearCart()">
+        إفراغ السلة
+      </button>
+    </div>
+  }
+}

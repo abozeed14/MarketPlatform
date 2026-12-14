@@ -1,0 +1,39 @@
+@if (collapsed()) {
+  <button
+    type="button"
+    class="add"
+    [disabled]="disabled()"
+    [attr.aria-label]="label() + ' — إضافة'"
+    (click)="addFirst()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+    </svg>
+  </button>
+} @else {
+  <div class="stepper" role="group" [attr.aria-label]="label()">
+    <button
+      type="button"
+      class="step"
+      [disabled]="disabled()"
+      [attr.aria-label]="label() + ' — إنقاص'"
+      (click)="decrement()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+      </svg>
+    </button>
+    <span class="qty" [class]="popClass()" aria-live="polite">{{ quantity() }}</span>
+    <button
+      type="button"
+      class="step"
+      [disabled]="disabled()"
+      [attr.aria-label]="label() + ' — زيادة'"
+      (click)="increment()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+}

@@ -1,0 +1,172 @@
+:host {
+  display: block;
+  --addw: 44px;
+}
+
+/* Collapsed: only the square `+` control occupies space. */
+:host(.is-collapsed) {
+  inline-size: var(--addw);
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--addw);
+  block-size: var(--addw);
+  min-block-size: var(--addw);
+  padding: 0;
+  border: 0;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--inkblock);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 9px rgba(43, 26, 16, 0.2);
+  animation: addIn 0.28s cubic-bezier(0.25, 0.9, 0.3, 1.12);
+}
+
+.add:active {
+  transform: scale(0.94);
+}
+
+.add svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  inline-size: 100%;
+  padding: 3px;
+  border-radius: 10px 10px 10px 3px;
+  animation: stepperGrow 0.32s cubic-bezier(0.25, 0.9, 0.3, 1.12);
+}
+
+:host(.variant-dark) .stepper {
+  background: var(--inkblock);
+}
+
+:host(.variant-light) .stepper {
+  background: var(--brand-soft);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 38px;
+  block-size: 38px;
+  min-block-size: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px 9px 9px 3px;
+  background: transparent;
+  cursor: pointer;
+}
+
+:host(.variant-light) .step {
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.step svg {
+  inline-size: 19px;
+  block-size: 19px;
+}
+
+:host(.variant-dark) .step {
+  color: #fff;
+}
+
+:host(.variant-light) .step {
+  color: var(--brand-d);
+}
+
+.step:active {
+  transform: scale(0.94);
+}
+
+.qty {
+  min-inline-size: 28px;
+  text-align: center;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 17px;
+}
+
+:host(.variant-dark) .qty {
+  color: #fff;
+  font-size: 16px;
+}
+
+.qty.qty-pop-up-a,
+.qty.qty-pop-up-b {
+  animation: qtyUp 0.22s ease-out;
+}
+
+.qty.qty-pop-down-a,
+.qty.qty-pop-down-b {
+  animation: qtyDown 0.22s ease-out;
+}
+
+.add:disabled,
+.step:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@keyframes addIn {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes stepperGrow {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes qtyUp {
+  0% {
+    transform: translateY(7px) scale(0.72);
+    opacity: 0.15;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes qtyDown {
+  0% {
+    transform: translateY(-7px) scale(0.72);
+    opacity: 0.15;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add,
+  .stepper,
+  .qty {
+    animation: none;
+  }
+}

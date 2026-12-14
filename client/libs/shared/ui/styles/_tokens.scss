@@ -1,0 +1,38 @@
+// MarketPlatform — approved-prototype design tokens (shared by both apps).
+// These are the visual values from marketplatform-customer-ui.html, exposed as
+// CSS custom properties so presentational components stay style-only.
+:root {
+  color-scheme: light;
+
+  // Surfaces and text
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #33241a;
+  --ink2: #7d6650;
+  --line: #e2d0b2;
+  --card-line: #e0e0e0;
+  --surface2: #f6ecdb;
+
+  // Brand (terracotta) — no green, no blue anywhere in the palette
+  --brand: #bc4519;
+  --brand-d: #9c3712;
+  --brand-soft: #fbe7d7;
+  --on-brand: #fff7ec;
+  --inkblock: #2b1a10;
+
+  // Accents (kept warm: deep red-brown + amber) — no green, no blue
+  --offer: #93202b;
+  --offer-d: #7c1a24;
+  --offer-soft: #f9e4dc;
+  --amber: #a86a08;
+  --amber-soft: #f7ead0;
+
+  // Elevation + radii (from the approved prototype)
+  --shadow: 0 14px 34px rgba(43, 26, 16, 0.22);
+  --r-lg: 22px;
+  --r-md: 14px;
+
+  // Type families (Readex Pro for headings/prices, IBM Plex Sans Arabic for body)
+  --font-heading: 'Readex Pro', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans Arabic', 'Readex Pro', system-ui, sans-serif;
+}

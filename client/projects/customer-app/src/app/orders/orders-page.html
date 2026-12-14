@@ -1,0 +1,80 @@
+<div class="page-head">
+  <h1>طلباتي</h1>
+  <p>كل طلباتك اللي اتعملت بحسابك — تقدر تتابع أي طلب منهم.</p>
+  <span class="eta-chip">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" />
+    </svg>
+    تتبّع الطلب <b>في أي وقت</b>
+  </span>
+</div>
+
+@if (loading()) {
+  <p class="state">بنحمّل طلباتك…</p>
+} @else if (errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+} @else if (items().length) {
+  @for (order of items(); track order.orderNumber) {
+    <div class="hist">
+      <div class="hist-top">
+        <b>طلب <span dir="ltr">{{ order.orderNumber }}</span></b>
+        <span class="status" [class]="statusClass[order.status]">{{ statusLabel[order.status] }}</span>
+      </div>
+
+      <div class="hist-items">
+        {{ formatDateTime(order.createdAt) }}
+        @if (order.scheduledFor) {
+          · موعد التوصيل المحجوز {{ formatDateTime(order.scheduledFor) }}
+        }
+      </div>
+
+      <div class="hist-foot">
+        <span class="tot">{{ formatEgp(order.total) }}</span>
+        <a
+          class="linkbtn"
+          [routerLink]="['/track']"
+          [queryParams]="{ order: order.orderNumber, phone: order.customerPhone }"
+          >تتبع</a
+        >
+      </div>
+    </div>
+  }
+
+  @if (totalPages() > 1) {
+    <div class="pager">
+      <button type="button" class="btn btn-ghost" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
+        السابق
+      </button>
+      <span class="pager-info">صفحة {{ formatAmount(page()) }} من {{ formatAmount(totalPages()) }}</span>
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="page() >= totalPages()"
+        (click)="goToPage(page() + 1)"
+      >
+        التالي
+      </button>
+    </div>
+  }
+} @else {
+  <div class="empty">
+    <svg
+      width="46"
+      height="46"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 2h9l4 4v16H6z" />
+      <path d="M14 2v5h5" />
+      <path d="M9 12h7M9 16h7" />
+    </svg>
+    <div class="big">لسه مفيش طلبات</div>
+    <p>لما تعمل طلبك الأول، هتلاقيه هنا وتقدر تتابعه في أي وقت.</p>
+    <a class="btn btn-green" routerLink="/">ابدأ التسوق</a>
+  </div>
+}

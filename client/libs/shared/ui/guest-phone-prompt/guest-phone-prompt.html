@@ -1,0 +1,29 @@
+@if (open()) {
+  <div class="backdrop" (click)="onDismiss()"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="رقم التليفون">
+    <h3>عشان نضيف للسلة</h3>
+    <p>السلة بتتخزن على رقم تليفونك. اكتبه مرة واحدة وهنفتكرك بعد كده.</p>
+    <form (submit)="onSubmit($event)" novalidate>
+      <div class="field">
+        <label for="promptPhone">رقم التليفون *</label>
+        <input
+          id="promptPhone"
+          type="tel"
+          inputmode="numeric"
+          autocomplete="tel"
+          placeholder="01xxxxxxxxx"
+          dir="ltr"
+          (input)="onInput($event)"
+        />
+        <div class="hint">١١ رقم بيبدأ بـ 01 — زي 01001234567.</div>
+      </div>
+      @if (error()) {
+        <p class="err" role="alert">{{ error() }}</p>
+      }
+      <div class="actions">
+        <button type="submit" class="btn green">تأكيد</button>
+        <button type="button" class="btn ghost" (click)="onDismiss()">إلغاء</button>
+      </div>
+    </form>
+  </div>
+}

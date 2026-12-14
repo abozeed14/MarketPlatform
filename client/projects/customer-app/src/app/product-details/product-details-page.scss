@@ -1,0 +1,102 @@
+// Product details screen. The detail frame (.pdetail*) and state classes come
+// from the shared browse styles; the price row, pack picker and quantity row
+// are specific to this screen.
+.pdetail-img {
+  display: block;
+}
+
+.pdetail-img .pimg-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 260px;
+  color: var(--ink2);
+}
+
+.pdetail-img .pimg-empty svg {
+  inline-size: 64px;
+  block-size: 64px;
+}
+
+.prow-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pprice {
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.estchip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px 6px 6px 2px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.pdesc {
+  margin: 10px 0 0;
+  color: var(--ink2);
+  line-height: 1.7;
+}
+
+.field {
+  margin-top: 16px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.packs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pack {
+  min-block-size: 46px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px 12px 12px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pack.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.qrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.qlabel {
+  font-weight: 700;
+}
+
+.qstep {
+  flex: 0 1 220px;
+  min-inline-size: 170px;
+}

@@ -1,0 +1,34 @@
+// Login page scoped tweaks. The form primitives (panel, field, buttons, the
+// error line) come from the shared ordering stylesheet; only login-only
+// adjustments live here.
+
+:host {
+  display: block;
+}
+
+.login-form {
+  // The first field sits flush with the panel edge, as in the prototype.
+  .field:first-child {
+    margin-top: 2px;
+  }
+
+  // Both values are LTR (a phone/username and a password) and read right-aligned.
+  .field input {
+    text-align: end;
+  }
+
+  .btn {
+    margin-top: 14px;
+  }
+}
+
+.guest-hint {
+  margin: 16px 0 0;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.guest-hint .linkbtn {
+  display: block;
+  padding-inline: 0;
+}

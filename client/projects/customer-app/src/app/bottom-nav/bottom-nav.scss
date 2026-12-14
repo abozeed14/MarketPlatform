@@ -1,0 +1,86 @@
+// Bottom navigation — reproduces the prototype `.bottomnav` (fixed bar, live
+// cart badge) with a modern active state: a soft brand pill behind the active
+// tab's icon + label. The browser's default tap highlight (the pale blue block
+// the reviewer saw) is killed globally in `_base.scss`.
+:host {
+  display: block;
+}
+
+.bottomnav {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: 46;
+  display: flex;
+  justify-content: center;
+  border-block-start: 1.5px solid var(--line);
+  background: var(--surface);
+}
+
+.bottomnav-in {
+  display: flex;
+  inline-size: 100%;
+  max-inline-size: 600px;
+}
+
+.bottomnav-in a {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The pill lives inside this box, so the bar height stays fixed. */
+  min-block-size: 62px;
+  padding: 4px 4px;
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/*
+ * One clear indicator: a rounded brand-soft pill behind the icon + label, in
+ * the deep brand tone, fading in as tabs change. The old thin top rule is gone.
+ */
+.nav-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 10px;
+  border-radius: 16px;
+  background-color: transparent;
+  white-space: nowrap;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.bottomnav-in a.on .nav-pill {
+  background-color: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.bottomnav-in a.on svg {
+  stroke-width: 2.6;
+}
+
+.bottomnav-in svg {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.navbadge {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: calc(50% + 2px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--offer);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+}

@@ -1,0 +1,61 @@
+// MarketPlatform — Angular Material warm theme.
+// White page/cards, terracotta primary (#bc4519), dark-brown text (#33241a).
+// RTL is handled by `dir="rtl"` on the document root; Material uses logical
+// properties, so no separate RTL theme is required.
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+// Prototype brand terracotta placed at Material tonal slot 40 (light primary).
+$terracotta-tones: (
+  0: #000000,
+  10: #3d0c00,
+  20: #631600,
+  25: #761d00,
+  30: #8b2403,
+  35: #a02e0c,
+  40: #bc4519,
+  50: #dc5c31,
+  60: #fb7a4f,
+  70: #ffb597,
+  80: #ffdbc9,
+  90: #fbe7d7,
+  95: #fdf1e9,
+  98: #fff8f4,
+  99: #fff7ec,
+  100: #ffffff,
+);
+
+// Keep Material's warm orange secondary/neutral/neutral-variant ramps
+// (brown-neutral, no green/blue) and only override the primary tones.
+$warm-primary-palette: map.merge(mat.$orange-palette, $terracotta-tones);
+
+html {
+  height: 100%;
+
+  @include mat.theme(
+    (
+      color: (
+        theme-type: light,
+        primary: $warm-primary-palette,
+        tertiary: $warm-primary-palette,
+      ),
+      typography: (
+        plain-family: (
+          'IBM Plex Sans Arabic',
+          system-ui,
+          sans-serif,
+        ),
+        brand-family: (
+          'Readex Pro',
+          'IBM Plex Sans Arabic',
+          system-ui,
+          sans-serif,
+        ),
+        bold-weight: 700,
+        medium-weight: 600,
+        regular-weight: 400,
+      ),
+      density: 0,
+    )
+  );
+}

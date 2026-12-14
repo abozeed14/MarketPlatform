@@ -1,0 +1,11 @@
+<div class="app-shell">
+  <mp-customer-header
+    [selectedCategoryId]="selectedCategoryId()"
+    (categorySelected)="onCategorySelected($event)"
+    (searchSubmitted)="onSearch($event)"
+  />
+  <main class="app-main">
+    <router-outlet />
+  </main>
+  <mp-bottom-nav />
+</div>

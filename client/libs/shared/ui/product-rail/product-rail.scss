@@ -1,0 +1,138 @@
+:host {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.rail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 20px 0 10px;
+}
+
+.rail-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/*
+ * The arrows live in a gutter that the rail reserves on both sides, so they can
+ * never sit on top of a card. The gutter belongs to this shared component and
+ * is therefore reserved in *every* rail — a rail that happens to have no
+ * overflow keeps exactly the same card width as one that does.
+ */
+.hwrap {
+  position: relative;
+}
+
+/*
+ * Horizontal scroller only. Without an explicit `overflow-y` the axis computes
+ * to `auto`, which quietly turned the rail into a vertical scroller that
+ * clipped the card bottoms and trapped the wheel once the pointer was over it.
+ */
+.hrail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.hrail::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-item {
+  /* Three cards visible on mobile. */
+  flex: 0 0 31.5%;
+  scroll-snap-align: start;
+  min-inline-size: 0;
+}
+
+.harrow {
+  position: absolute;
+  /* Centred on the image band at the top of the card. */
+  inset-block-start: 96px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 34px;
+  block-size: 34px;
+  min-block-size: 34px;
+  padding: 0;
+  border: 1.5px solid #cfcfcf;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(43, 26, 16, 0.22);
+}
+
+.harrow svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+.harrow.prev {
+  inset-inline-start: 0;
+}
+
+.harrow.next {
+  inset-inline-end: 0;
+}
+
+/* The default chevron points right; the "next" arrow points the other way. */
+.harrow.next svg {
+  transform: scaleX(-1);
+}
+
+.harrow.off {
+  opacity: 0.3;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/*
+ * On phones the rail is swiped and there is no room beside the cards for an
+ * arrow, so the arrows are only offered from the tablet width up.
+ */
+@media (max-width: 999px) {
+  .harrow {
+    display: none;
+  }
+}
+
+@media (min-width: 1000px) {
+  /* Gutter reserved for the arrows, identical in every rail. */
+  .hwrap {
+    padding-inline: 46px;
+  }
+
+  .hrail {
+    gap: 10px;
+  }
+
+  .rail-item {
+    /* Five cards visible on desktop. */
+    flex-basis: 19%;
+  }
+
+  .harrow {
+    inline-size: 40px;
+    block-size: 40px;
+    min-block-size: 40px;
+  }
+
+  .harrow svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+}

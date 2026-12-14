@@ -1,0 +1,23 @@
+// Customer app shell. The header owns its own top-bar styling; the shell only
+// frames the routed screen inside the shared content width (the prototype's
+// `.wrap`).
+.app-shell {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  /* Extra bottom padding clears the fixed bottom navigation bar. */
+  padding: 0 14px 96px;
+}
+
+@media (max-width: 640px) {
+  .app-main {
+    padding: 0 10px 90px;
+  }
+}

@@ -1,0 +1,286 @@
+// Customer header — reproduces the prototype `.topbar` (warm tint at the very
+// top fading into the white page, categories in one dropdown button, search as
+// an icon, cart on the far end) with a slim sticky form on scroll.
+//
+// The two forms used to share one DOM tree whose flex layout changed at the
+// scroll threshold (`flex-wrap: wrap → nowrap`, `.catdd-slot` going from a
+// full-width second row to an inline item). None of that is animatable, so the
+// bar snapped in one frame, the page jumped, mid-scroll headings collided with
+// the bar and "كل الأصناف" got squeezed into an ellipsis. Now each form is laid
+// out once, they overlap in a single grid cell and cross-fade; the only other
+// thing that moves is the header height, animated by collapsing the full form
+// to `block-size: 0` (an `auto` ⇄ `0` keyword transition).
+:host {
+  display: block;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+}
+
+.topbar {
+  border-block-start: 4px solid var(--inkblock);
+  border-block-end: 1.5px solid #e7e7e7;
+  /*
+   * Fully opaque at every scroll position: the tint is painted over a solid
+   * colour, and the gradient stops are all opaque, so scrolled content can
+   * never show through the bar or collide with its edge.
+   */
+  background-color: #fdf6ea;
+  background-image: linear-gradient(180deg, #fdeed3 0, #fdf6ea 55%, var(--bg) 100%);
+}
+
+/*
+ * Both forms sit in the same grid cell, on top of each other, so the row height
+ * is always the taller of the two. Only the full form changes height: collapsing
+ * it to `block-size: 0` moves the header between its two heights in one smooth
+ * transition (`interpolate-size` makes the `auto` ⇄ `0` keyword pair animatable)
+ * without ever rewriting a flex layout, so the page below glides instead of
+ * snapping.
+ */
+.topbar-in {
+  display: grid;
+  grid-template-rows: auto;
+  interpolate-size: allow-keywords;
+  max-inline-size: 1120px;
+  margin: 0 auto;
+  padding-inline: 14px;
+}
+
+.hdr-layer {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+
+/*
+ * The full form collapses to zero height when the bar slims, which moves the
+ * header between its two heights in one smooth transition (`interpolate-size`
+ * makes the `auto` ⇄ `0` keyword pair animatable). It is only clipped while it
+ * animates, so none of its content can spill over the page underneath; once the
+ * bar has settled it stops clipping so the categories menu can still escape.
+ */
+.hdr-full {
+  block-size: auto;
+  overflow: visible;
+  transition: block-size 220ms ease-in-out;
+}
+
+.topbar.anim .hdr-full {
+  overflow: hidden;
+}
+
+.topbar.slim .hdr-full {
+  block-size: 0;
+}
+
+.hdr-in {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.hdr-full .hdr-in {
+  padding-block: 10px;
+}
+
+.topbar.slim .hdr-full .hdr-in {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.hdr-slim .hdr-in {
+  padding-block: 6px;
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.topbar.slim .hdr-slim .hdr-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- full form ---------- */
+.top-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hdr-slim .slim-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo {
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.hdr-full .logo {
+  order: 0;
+  font-size: 32px;
+}
+
+.hdr-full .catdd-slot {
+  order: 2;
+  min-inline-size: 0;
+  margin-inline-start: auto;
+}
+
+/* The slim row must never squeeze the categories button — the logo makes room
+   instead (see the mobile block below). */
+.hdr-slim .catdd-slot {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.iconbtn {
+  order: 3;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1.5px solid var(--card-line);
+  border-radius: 12px 12px 12px 3px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.iconbtn svg {
+  inline-size: 21px;
+  block-size: 21px;
+}
+
+.iconbtn.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.cartbtn {
+  order: 4;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--brand);
+  color: var(--on-brand);
+  cursor: pointer;
+}
+
+.cartbtn svg {
+  inline-size: 21px;
+  block-size: 21px;
+}
+
+.hdr-slim .logo {
+  flex: none;
+  font-size: 21px;
+}
+
+.hdr-slim .cartbtn {
+  inline-size: 40px;
+  block-size: 40px;
+}
+
+.searchrow {
+  display: none;
+  margin-block-start: 10px;
+}
+
+.searchrow.open {
+  display: block;
+}
+
+.searchbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 50px;
+  padding: 0 14px;
+  border: 1.5px solid var(--card-line);
+  border-radius: 14px 14px 14px 4px;
+  background: #fff;
+}
+
+.searchbox svg {
+  flex: none;
+  color: var(--brand-d);
+}
+
+.searchbox input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+/* mobile: full form row 1 = logo + search + cart, row 2 = the full-width
+   dropdown; the slim form is a single row. */
+@media (max-width: 640px) {
+  .topbar-in {
+    padding-inline: 10px;
+  }
+
+  .hdr-full .hdr-in {
+    padding-block: 8px;
+  }
+
+  .hdr-full .logo {
+    font-size: 23px;
+  }
+
+  .iconbtn {
+    order: 1;
+    margin-inline-start: auto;
+  }
+
+  .cartbtn {
+    order: 2;
+  }
+
+  .hdr-full .catdd-slot {
+    order: 3;
+    flex: 1 1 100%;
+    margin: 2px 0 0;
+  }
+
+  .searchrow {
+    margin-block-start: 8px;
+  }
+
+  .searchbox {
+    min-block-size: 48px;
+    padding: 0 12px;
+  }
+
+  .hdr-slim .hdr-in {
+    padding-block: 5px;
+  }
+
+  .hdr-slim .logo {
+    font-size: 18px;
+  }
+}
+
+/* Very small phones: give the store name up first so "كل الأصناف" keeps its
+   full label inside the slim row. */
+@media (max-width: 360px) {
+  .hdr-slim .logo {
+    font-size: 16px;
+  }
+}

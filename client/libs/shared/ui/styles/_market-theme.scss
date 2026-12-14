@@ -1,0 +1,8 @@
+// MarketPlatform — shared style bundle for both apps.
+// Usage from an app's global stylesheet:
+//   @use 'market-theme';
+// The `libs/shared/ui/styles` folder is on the Sass load path
+// (angular.json -> stylePreprocessorOptions.includePaths).
+@forward 'tokens';
+@forward 'theme';
+@forward 'base';

@@ -1,0 +1,77 @@
+<div class="catdd-wrap" (keydown.escape)="close()">
+  <button
+    type="button"
+    class="catdd-btn"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="menuId"
+    aria-haspopup="true"
+    (click)="toggle()"
+  >
+    <span class="catdd-ic" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false">
+        <path
+          d="M4 6h16M4 12h16M4 18h10"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </span>
+    <span class="catdd-label">{{ buttonLabel() }}</span>
+    <svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </button>
+
+  @if (open()) {
+    <div class="catdd-menu" [id]="menuId" role="menu">
+      <button
+        type="button"
+        class="catdd-item"
+        role="menuitemradio"
+        [class.on]="selectedId() === null"
+        [attr.aria-checked]="selectedId() === null"
+        (click)="choose(null)"
+      >
+        <span class="cic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z" fill="none" stroke="currentColor" stroke-width="1.7" />
+          </svg>
+        </span>
+        <span>{{ allLabel() }}</span>
+        <svg class="tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M5 13l4 4 10-10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      @for (category of categories(); track category.id) {
+        <button
+          type="button"
+          class="catdd-item"
+          role="menuitemradio"
+          [class.on]="selectedId() === category.id"
+          [attr.aria-checked]="selectedId() === category.id"
+          (click)="choose(category)"
+        >
+          <span class="cic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path
+                d="M20.6 13.4 12 22l-1.4-1.4 8.6-8.6a2 2 0 0 1 2.8 0 2 2 0 0 1 0 2.8ZM3 7l1.5 1.5M7 3l1.5 1.5M4.6 12.4 12 5l3.5 3.5L8.1 16H4.6v-3.6Z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+          <span>{{ category.nameAr }}</span>
+          <svg class="tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M5 13l4 4 10-10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      }
+    </div>
+  }
+</div>
