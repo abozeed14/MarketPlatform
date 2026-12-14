@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ماركت الاقصي">
+  <path d="M17 20h30l2.6 36a4 4 0 0 1-4 4.4H18.4a4 4 0 0 1-4-4.4L17 20z" fill="#2b1a10"/>
+  <path d="M24 20v-3a8 8 0 0 1 16 0v3" fill="none" stroke="#2b1a10" stroke-width="4" stroke-linecap="round"/>
+  <path d="M32 27c1.4 4.4 7 5.8 9.2 10 1.6 3.2 2 5.8 2 7.6H20.8c0-1.8.4-4.4 2-7.6 2.2-4.2 7.8-5.6 9.2-10z" fill="#c2410c"/>
+  <rect x="18" y="46.5" width="28" height="3.6" rx="1.8" fill="#f2a65a"/>
+</svg>
