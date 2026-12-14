@@ -1,0 +1,77 @@
+// Categories page — a responsive grid of category cards. Two per row on
+// phones, more as the viewport grows. The image fills a square tile; when the
+// API has no `imageUrl` the tile stays a clean solid block with a quiet icon.
+.catgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.catcard {
+  display: block;
+  padding: 0;
+  border: 1.5px solid var(--card-line);
+  border-radius: 18px 18px 18px 5px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.catcard:active {
+  transform: scale(0.985);
+}
+
+.catimg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--surface2);
+  overflow: hidden;
+}
+
+.catimg img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.catph {
+  color: var(--ink2);
+  opacity: 0.75;
+}
+
+.catname {
+  display: block;
+  padding: 10px 12px 2px;
+  font-family: var(--font-heading);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.catcount {
+  display: block;
+  padding: 0 12px 12px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (min-width: 720px) {
+  .catgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .catgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

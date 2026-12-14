@@ -1,0 +1,36 @@
+<div class="page-head">
+  <h1>الأقسام</h1>
+  <p>اختار قسم وشوف كل اللي فيه.</p>
+</div>
+
+@if (loading()) {
+  <p class="state">بنحمّل الأقسام…</p>
+} @else if (error()) {
+  <p class="err" role="alert">{{ error() }}</p>
+} @else if (categories().length === 0) {
+  <div class="empty">
+    <div class="big">مفيش أقسام متاحة دلوقتي</div>
+    <p>جرّب تحدّث الصفحة بعد شويّة.</p>
+  </div>
+} @else {
+  <div class="catgrid">
+    @for (category of categories(); track category.id) {
+      <button
+        type="button"
+        class="catcard"
+        [attr.aria-label]="category.nameAr + ' — ' + countLabel(category.productCount)"
+        (click)="openCategory(category.id)"
+      >
+        <span class="catimg">
+          @if (category.imageUrl) {
+            <img [src]="category.imageUrl" [alt]="category.nameAr" loading="lazy" />
+          } @else {
+            <lucide-icon class="catph" name="store" [size]="34" [strokeWidth]="1.6" />
+          }
+        </span>
+        <span class="catname">{{ category.nameAr }}</span>
+        <span class="catcount">{{ countLabel(category.productCount) }}</span>
+      </button>
+    }
+  </div>
+}

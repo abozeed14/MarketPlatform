@@ -42,6 +42,10 @@ export interface CategoryDto {
   parentId: number | null;
   sortOrder: number;
   isActive: boolean;
+  /** Optional category tile image (absolute http/https URL), or `null`. */
+  imageUrl: string | null;
+  /** Number of **active** products in this category (0 when none). */
+  productCount: number;
 }
 
 export interface CategoryQuery extends PagedQuery {
@@ -64,6 +68,8 @@ export interface CreateCategoryRequest {
   nameEn?: string | null;
   parentId?: number | null;
   sortOrder: number;
+  /** Optional category tile image (absolute http/https URL). */
+  imageUrl?: string | null;
 }
 
 export interface CreateProductRequest {
