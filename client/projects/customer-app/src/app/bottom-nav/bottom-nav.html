@@ -30,5 +30,16 @@
         طلباتي
       </span>
     </a>
+
+    <!--
+      حسابي: guest → /login, signed in → /account. Active on both routes (and
+      their children); handled explicitly because the link target is dynamic.
+    -->
+    <a [routerLink]="accountRoute()" [class.on]="accountActive()">
+      <span class="nav-pill">
+        <lucide-icon name="circle-user-round" [size]="24" [strokeWidth]="2" />
+        حسابي
+      </span>
+    </a>
   </div>
 </nav>
