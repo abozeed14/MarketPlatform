@@ -176,6 +176,7 @@ public sealed partial class OrderingService
                 item.Id,
                 item.ProductId,
                 product.NameAr,
+                product.ImageUrl,
                 product.PricingType,
                 product.PricePerUnit,
                 item.Qty,

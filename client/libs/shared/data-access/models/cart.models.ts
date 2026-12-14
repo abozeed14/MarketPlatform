@@ -4,6 +4,8 @@ export interface CartItemDto {
   id: number;
   productId: number;
   productName: string;
+  /** The product's current image, or `null` when it has none. */
+  productImageUrl: string | null;
   pricingType: PricingType;
   pricePerUnit: number;
   quantity: number;

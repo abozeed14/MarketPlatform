@@ -284,6 +284,12 @@
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+  /*
+   * Anchor-buttons (`<a class="btn">`) must not inherit the browser's default
+   * link underline — it struck through the label text. All `.btn` elements are
+   * buttons here, so no underline at rest anywhere in the app.
+   */
+  text-decoration: none;
 }
 
 .btn:active {

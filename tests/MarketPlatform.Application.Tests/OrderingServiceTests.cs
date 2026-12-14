@@ -32,6 +32,38 @@ public sealed class OrderingServiceTests
     }
 
     [Fact]
+    public async Task CartItemsCarryTheProductImageUrlOrNull()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var productWithImage = new Product
+        {
+            NameAr = "منتج بصورة",
+            CategoryId = 1,
+            PricingType = PricingType.Fixed,
+            Unit = "Piece",
+            PricePerUnit = 30m,
+            IsActive = true,
+            IsAvailable = true,
+            ImageUrl = "https://images.example.com/plantain.jpg"
+        };
+        database.Products.Add(productWithImage);
+        await database.SaveChangesAsync();
+
+        var service = CreateService(database);
+        const string phone = "+201012345678";
+        await service.AddCartItemAsync(null, phone, new CartItemRequest(productWithImage.Id, 1));
+        var cart = await service.AddCartItemAsync(null, phone, new CartItemRequest(data.Product.Id, 1));
+
+        Assert.True(cart.IsSuccess, cart.ErrorMessage);
+        var items = cart.Value!.Items;
+        Assert.Equal(
+            "https://images.example.com/plantain.jpg",
+            Assert.Single(items, item => item.ProductId == productWithImage.Id).ProductImageUrl);
+        Assert.Null(Assert.Single(items, item => item.ProductId == data.Product.Id).ProductImageUrl);
+    }
+
+    [Fact]
     public async Task CreateOrderEnqueuesExactlyOnePendingSnapshotNotification()
     {
         await using var database = CreateDatabase();

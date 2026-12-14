@@ -117,7 +117,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 10px 12px 12px;
+  padding: 10px 12px 8px;
 }
 
 .catname {
@@ -134,18 +134,21 @@
 }
 
 /*
- * Explicit affordance — full card width and flush with the bottom, so a whole
- * row's buttons line up. The card's `overflow: hidden` clips its bottom corners
- * to the card radius. Same destination as the card; not a heavy solid block.
+ * The shop action is a proper button inset from the card edges on all sides,
+ * not a full-bleed footer strip. `margin-block-start: auto` pins it to the
+ * bottom so a whole row's buttons line up on equal-height cards. Brand-soft on
+ * brand-dark keeps it a clear secondary affordance without overpowering the
+ * card; the radius matches the app's button radius.
  */
 .catshop {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: 0;
+  margin: 12px;
   margin-block-start: auto;
-  padding: 11px 12px;
+  padding: 10px 12px;
+  border-radius: 14px 14px 14px 4px;
   background: var(--brand-soft);
   color: var(--brand-d);
   font-size: 13.5px;

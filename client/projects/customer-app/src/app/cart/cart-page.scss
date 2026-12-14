@@ -23,6 +23,14 @@
     background: none;
     border: 0;
     cursor: pointer;
+    /* Quiet text button: no underline at rest, underline only on hover. */
+    text-decoration: none;
+    color: var(--brand-d);
+
+    &:hover,
+    &:active {
+      text-decoration: underline;
+    }
 
     &[disabled] {
       opacity: 0.45;

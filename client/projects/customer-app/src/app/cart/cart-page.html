@@ -46,7 +46,11 @@
     @for (item of cart().items; track item.id) {
       <div class="crow">
         <div class="crow-img" aria-hidden="true">
-          <lucide-icon name="shopping-bag" [size]="26" [strokeWidth]="1.6" />
+          @if (item.productImageUrl) {
+            <img [src]="item.productImageUrl" alt="" loading="lazy" />
+          } @else {
+            <lucide-icon name="shopping-bag" [size]="26" [strokeWidth]="1.6" />
+          }
         </div>
         <div class="crow-info">
           <span class="crow-name">{{ item.productName }}</span>
