@@ -1,12 +1,15 @@
-// Customer header — reproduces the prototype `.topbar` (gradient tint at the
-// very top fading into the white page, categories in one dropdown button,
-// search as an icon, cart on the far end, slim sticky form on scroll).
-/*
- * Sticky belongs on the host, not on `.topbar`: a sticky element can only
- * travel inside its parent's box, and `.topbar` is the host's only child, so
- * sticking it there left it no room and the bar scrolled away. The host is
- * tall because it is the first flex item of the page shell.
- */
+// Customer header — reproduces the prototype `.topbar` (warm tint at the very
+// top fading into the white page, categories in one dropdown button, search as
+// an icon, cart on the far end) with a slim sticky form on scroll.
+//
+// The two forms used to share one DOM tree whose flex layout changed at the
+// scroll threshold (`flex-wrap: wrap → nowrap`, `.catdd-slot` going from a
+// full-width second row to an inline item). None of that is animatable, so the
+// bar snapped in one frame, the page jumped, mid-scroll headings collided with
+// the bar and "كل الأصناف" got squeezed into an ellipsis. Now each form is laid
+// out once, they overlap in a single grid cell and cross-fade; the only other
+// thing that moves is the header height, animated by collapsing the full form
+// to `block-size: 0` (an `auto` ⇄ `0` keyword transition).
 :host {
   display: block;
   position: sticky;
@@ -17,17 +20,83 @@
 .topbar {
   border-block-start: 4px solid var(--inkblock);
   border-block-end: 1.5px solid #e7e7e7;
-  background: linear-gradient(180deg, #fdeed3 0, #fdf6ea 55%, var(--bg) 100%);
+  /*
+   * Fully opaque at every scroll position: the tint is painted over a solid
+   * colour, and the gradient stops are all opaque, so scrolled content can
+   * never show through the bar or collide with its edge.
+   */
+  background-color: #fdf6ea;
+  background-image: linear-gradient(180deg, #fdeed3 0, #fdf6ea 55%, var(--bg) 100%);
 }
 
+/*
+ * Both forms sit in the same grid cell, on top of each other, so the row height
+ * is always the taller of the two. Only the full form changes height: collapsing
+ * it to `block-size: 0` moves the header between its two heights in one smooth
+ * transition (`interpolate-size` makes the `auto` ⇄ `0` keyword pair animatable)
+ * without ever rewriting a flex layout, so the page below glides instead of
+ * snapping.
+ */
 .topbar-in {
+  display: grid;
+  grid-template-rows: auto;
+  interpolate-size: allow-keywords;
   max-inline-size: 1120px;
   margin: 0 auto;
-  padding: 10px 14px;
-  /* The slim form changes the padding; glide instead of jumping. */
-  transition: padding 200ms ease;
+  padding-inline: 14px;
 }
 
+.hdr-layer {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+
+/*
+ * The full form collapses to zero height when the bar slims, which moves the
+ * header between its two heights in one smooth transition (`interpolate-size`
+ * makes the `auto` ⇄ `0` keyword pair animatable). It is only clipped while it
+ * animates, so none of its content can spill over the page underneath; once the
+ * bar has settled it stops clipping so the categories menu can still escape.
+ */
+.hdr-full {
+  block-size: auto;
+  overflow: visible;
+  transition: block-size 220ms ease-in-out;
+}
+
+.topbar.anim .hdr-full {
+  overflow: hidden;
+}
+
+.topbar.slim .hdr-full {
+  block-size: 0;
+}
+
+.hdr-in {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.hdr-full .hdr-in {
+  padding-block: 10px;
+}
+
+.topbar.slim .hdr-full .hdr-in {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.hdr-slim .hdr-in {
+  padding-block: 6px;
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.topbar.slim .hdr-slim .hdr-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- full form ---------- */
 .top-row {
   display: flex;
   align-items: center;
@@ -35,22 +104,36 @@
   gap: 8px;
 }
 
+.hdr-slim .slim-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .logo {
-  order: 0;
   color: var(--ink);
   font-family: var(--font-heading);
-  font-size: 32px;
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
   text-decoration: none;
-  /* The slim form shrinks the name; glide instead of jumping. */
-  transition: font-size 200ms ease;
 }
 
-.catdd-slot {
+.hdr-full .logo {
+  order: 0;
+  font-size: 32px;
+}
+
+.hdr-full .catdd-slot {
   order: 2;
   min-inline-size: 0;
+  margin-inline-start: auto;
+}
+
+/* The slim row must never squeeze the categories button — the logo makes room
+   instead (see the mobile block below). */
+.hdr-slim .catdd-slot {
+  flex: 0 0 auto;
   margin-inline-start: auto;
 }
 
@@ -68,7 +151,6 @@
   background: #fff;
   color: var(--ink);
   cursor: pointer;
-  transition: inline-size 200ms ease, block-size 200ms ease;
 }
 
 .iconbtn svg {
@@ -95,12 +177,21 @@
   background: var(--brand);
   color: var(--on-brand);
   cursor: pointer;
-  transition: inline-size 200ms ease, block-size 200ms ease;
 }
 
 .cartbtn svg {
   inline-size: 21px;
   block-size: 21px;
+}
+
+.hdr-slim .logo {
+  flex: none;
+  font-size: 21px;
+}
+
+.hdr-slim .cartbtn {
+  inline-size: 40px;
+  block-size: 40px;
 }
 
 .searchrow {
@@ -138,40 +229,18 @@
   font: inherit;
 }
 
-/* slim sticky form: one compact row (name + dropdown + search + cart) */
-.topbar.slim .topbar-in {
-  padding-block: 6px;
-}
-
-.topbar.slim .top-row {
-  flex-wrap: nowrap;
-}
-
-.topbar.slim .logo {
-  font-size: 21px;
-}
-
-.topbar.slim .searchrow {
-  display: none;
-}
-
-.topbar.slim .searchrow.open {
-  display: block;
-}
-
-.topbar.slim .iconbtn,
-.topbar.slim .cartbtn {
-  inline-size: 40px;
-  block-size: 40px;
-}
-
-/* mobile: row 1 = logo + search + cart, row 2 = the full-width dropdown */
+/* mobile: full form row 1 = logo + search + cart, row 2 = the full-width
+   dropdown; the slim form is a single row. */
 @media (max-width: 640px) {
   .topbar-in {
-    padding: 8px 10px;
+    padding-inline: 10px;
   }
 
-  .logo {
+  .hdr-full .hdr-in {
+    padding-block: 8px;
+  }
+
+  .hdr-full .logo {
     font-size: 23px;
   }
 
@@ -184,7 +253,7 @@
     order: 2;
   }
 
-  .catdd-slot {
+  .hdr-full .catdd-slot {
     order: 3;
     flex: 1 1 100%;
     margin: 2px 0 0;
@@ -199,16 +268,19 @@
     padding: 0 12px;
   }
 
-  .topbar.slim .topbar-in {
-    padding: 5px 10px;
+  .hdr-slim .hdr-in {
+    padding-block: 5px;
   }
 
-  .topbar.slim .catdd-slot {
-    flex: 1 1 auto;
-    margin: 0;
-  }
-
-  .topbar.slim .logo {
+  .hdr-slim .logo {
     font-size: 18px;
+  }
+}
+
+/* Very small phones: give the store name up first so "كل الأصناف" keeps its
+   full label inside the slim row. */
+@media (max-width: 360px) {
+  .hdr-slim .logo {
+    font-size: 16px;
   }
 }

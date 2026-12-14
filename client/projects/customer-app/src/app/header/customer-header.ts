@@ -16,6 +16,9 @@ import { CategoriesDropdown } from '@shared/ui';
 /** Scroll offset (px) after which the sticky bar switches to its slim form. */
 const SLIM_AFTER_PX = 72;
 
+/** How long the header takes to settle between its two heights (see the SCSS). */
+const SLIM_ANIM_MS = 260;
+
 /**
  * Customer app header: store name, categories dropdown (one button), a search
  * icon that reveals the search field, and the cart button, with the slim
@@ -45,8 +48,22 @@ export class CustomerHeader {
   protected readonly slim = signal(false);
   protected readonly searchOpen = signal(false);
 
+  /**
+   * True only while the header is moving between its two heights. The closing
+   * form is clipped during that window so none of its content can spill over
+   * the page underneath; once the bar has settled the clip is dropped again so
+   * the categories menu can escape the header.
+   */
+  protected readonly animating = signal(false);
+  private animTimer?: ReturnType<typeof setTimeout>;
+
   private readonly onScroll = (): void => {
-    this.slim.set(window.scrollY > SLIM_AFTER_PX);
+    const next = window.scrollY > SLIM_AFTER_PX;
+    if (next === this.slim()) return;
+    this.slim.set(next);
+    this.animating.set(true);
+    clearTimeout(this.animTimer);
+    this.animTimer = setTimeout(() => this.animating.set(false), SLIM_ANIM_MS);
   };
 
   constructor() {
@@ -61,7 +78,10 @@ export class CustomerHeader {
       window.addEventListener('scroll', this.onScroll, { passive: true });
       this.onScroll();
     });
-    this.destroyRef.onDestroy(() => window.removeEventListener('scroll', this.onScroll));
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('scroll', this.onScroll);
+      clearTimeout(this.animTimer);
+    });
   }
 
   protected toggleSearch(): void {

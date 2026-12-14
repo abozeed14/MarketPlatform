@@ -1,52 +1,98 @@
-<header class="topbar" [class.slim]="slim()">
+<header class="topbar" [class.slim]="slim()" [class.anim]="animating()">
   <div class="topbar-in">
-    <div class="top-row">
-      <a class="logo" routerLink="/">ماركت الاقصي</a>
+    <!--
+      Two header forms, each laid out exactly once. Scrolling only cross-fades
+      them and changes the header height (see customer-header.scss) — the flex
+      layout is never rewritten mid-scroll, so the page below glides instead of
+      snapping and headings can no longer collide with the bar.
+    -->
 
-      <button
-        type="button"
-        class="iconbtn"
-        [class.on]="searchOpen()"
-        [attr.aria-expanded]="searchOpen()"
-        aria-label="بحث في المنتجات"
-        (click)="toggleSearch()"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.8-3.8" />
-        </svg>
-      </button>
+    <!--
+      Full form: store name + search icon + cart, then the categories bar as a
+      second row. Kept first in the DOM so the slim form paints on top when the
+      two cross-fade.
+    -->
+    <div class="hdr-layer hdr-full" [attr.inert]="slim() ? '' : null">
+      <div class="hdr-in">
+        <div class="top-row">
+          <a class="logo" routerLink="/">ماركت الاقصي</a>
 
-      <a class="cartbtn" routerLink="/cart" aria-label="سلة المشتريات">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="9" cy="21" r="1.4" />
-          <circle cx="19" cy="21" r="1.4" />
-          <path d="M2.5 3h2l2.6 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21.5 7H6" />
-        </svg>
-      </a>
+          <button
+            type="button"
+            class="iconbtn"
+            [class.on]="searchOpen()"
+            [attr.aria-expanded]="searchOpen()"
+            aria-label="بحث في المنتجات"
+            (click)="toggleSearch()"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.8-3.8" />
+            </svg>
+          </button>
 
-      <div class="catdd-slot">
-        <mp-categories-dropdown
-          [categories]="categories()"
-          [compact]="slim()"
-          [selectedId]="selectedCategoryId()"
-          (selected)="categorySelected.emit($event)"
-        />
+          <a class="cartbtn" routerLink="/cart" aria-label="سلة المشتريات">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="21" r="1.4" />
+              <circle cx="19" cy="21" r="1.4" />
+              <path d="M2.5 3h2l2.6 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21.5 7H6" />
+            </svg>
+          </a>
+
+          <div class="catdd-slot">
+            <mp-categories-dropdown
+              [categories]="categories()"
+              [selectedId]="selectedCategoryId()"
+              (selected)="categorySelected.emit($event)"
+            />
+          </div>
+        </div>
+
+        <div class="searchrow" [class.open]="searchOpen()">
+          <form class="searchbox" (submit)="onSearchSubmit($event)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.8-3.8" />
+            </svg>
+            <input
+              type="search"
+              placeholder="دوّر بسرعة: طماطم، عيش، جبنة، زيت…"
+              aria-label="بحث في المنتجات"
+            />
+          </form>
+        </div>
       </div>
     </div>
 
-    <div class="searchrow" [class.open]="searchOpen()">
-      <form class="searchbox" (submit)="onSearchSubmit($event)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.8-3.8" />
-        </svg>
-        <input
-          type="search"
-          placeholder="دوّر بسرعة: طماطم، عيش، جبنة، زيت…"
-          aria-label="بحث في المنتجات"
-        />
-      </form>
+    <!--
+      Slim form: a single compact row (store name + categories + cart). The
+      search icon is intentionally dropped here — there is no room for it at
+      phone widths without squeezing "كل الأصناف"; search stays reachable in the
+      full header at the top of the page.
+    -->
+    <div class="hdr-layer hdr-slim" [attr.inert]="slim() ? null : ''">
+      <div class="hdr-in">
+        <div class="slim-row">
+          <a class="logo" routerLink="/">ماركت الاقصي</a>
+
+          <div class="catdd-slot">
+            <mp-categories-dropdown
+              [categories]="categories()"
+              [compact]="true"
+              [selectedId]="selectedCategoryId()"
+              (selected)="categorySelected.emit($event)"
+            />
+          </div>
+
+          <a class="cartbtn" routerLink="/cart" aria-label="سلة المشتريات">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="21" r="1.4" />
+              <circle cx="19" cy="21" r="1.4" />
+              <path d="M2.5 3h2l2.6 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21.5 7H6" />
+            </svg>
+          </a>
+        </div>
+      </div>
     </div>
   </div>
 </header>

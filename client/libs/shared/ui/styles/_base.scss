@@ -14,6 +14,17 @@
   box-sizing: border-box;
 }
 
+/*
+ * No default tap highlight anywhere. The browser's pale blue rectangle that was
+ * painted over a tapped control (most visible on the bottom navigation) is not
+ * part of the design and clashed with the terracotta/brown palette — it read as
+ * a default browser artifact, not an active state. Active states are drawn
+ * explicitly instead.
+ */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
 html,
 body {
   height: 100%;

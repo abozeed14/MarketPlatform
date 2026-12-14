@@ -1,5 +1,7 @@
-// Bottom navigation — reproduces the prototype `.bottomnav` (fixed bar, active
-// tab marked by a brand-coloured icon, live cart badge).
+// Bottom navigation — reproduces the prototype `.bottomnav` (fixed bar, live
+// cart badge) with a modern active state: a soft brand pill behind the active
+// tab's icon + label. The browser's default tap highlight (the pale blue block
+// the reviewer saw) is killed globally in `_base.scss`.
 :host {
   display: block;
 }
@@ -25,23 +27,35 @@
   position: relative;
   flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 1px;
+  justify-content: center;
+  /* The pill lives inside this box, so the bar height stays fixed. */
   min-block-size: 62px;
-  padding: 8px 2px 10px;
+  padding: 4px 4px;
   color: var(--ink2);
   font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
 }
 
-/* Active tab, as in the prototype: a brand rule inset along the top edge plus a
-   heavier brand-coloured icon. The "broken red rectangle" the reviewer saw was
-   not this rule — it was the global `:focus-visible` outline being painted on a
-   tapped link, which `_base.scss` now suppresses for pointer/touch input. */
-.bottomnav-in a.on {
-  box-shadow: inset 0 3px 0 var(--brand);
+/*
+ * One clear indicator: a rounded brand-soft pill behind the icon + label, in
+ * the deep brand tone, fading in as tabs change. The old thin top rule is gone.
+ */
+.nav-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 10px;
+  border-radius: 16px;
+  background-color: transparent;
+  white-space: nowrap;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.bottomnav-in a.on .nav-pill {
+  background-color: var(--brand-soft);
   color: var(--brand-d);
 }
 
