@@ -62,12 +62,17 @@ export class HomePage {
 
   private readonly productsSection = viewChild<ElementRef<HTMLElement>>('productsSection');
 
-  /** Marketing copy from the approved prototype (not product data). */
+  /**
+   * Marketing copy from the approved prototype (not product data). Each slide
+   * carries a real photo (market aisles / categories only — no product
+   * close-ups) that the carousel paints behind the text.
+   */
   protected readonly slides: readonly HeroSlide[] = [
     {
       id: 'variety',
       title: 'كل اللي بيتك محتاجه، في مكان واحد',
       text: 'تشكيلة واسعة من كل الأقسام — اختار براحتك واطلب في دقايق.',
+      imageUrl: 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1200&q=80',
       features: ['توصيل سريع ٣٠–٤٥ دقيقة', 'توصيل مجاني فوق ٥٠٠ ج.م', 'كاش عند الاستلام'],
       ctaLabel: 'ابدأ الطلب دلوقتي',
       ariaLabel: 'الشريحة الأولى: تنوع المنتجات',
@@ -76,6 +81,8 @@ export class HomePage {
       id: 'scheduled',
       title: 'توصيل ٢٤ ساعة… على المعاد اللي تختاره',
       text: 'بنغطي كل مناطق التوصيل: فوري يوصل في ٣٠–٤٥ دقيقة، أو أوردر مجدول في فترة ساعتين من ١٢ لـ ٨ — في الوقت اللي يناسبك بالظبط.',
+      imageUrl:
+        'https://images.pexels.com/photos/7363190/pexels-photo-7363190.jpeg?auto=compress&cs=tinysrgb&w=1200',
       ctaLabel: 'ابدأ الطلب دلوقتي',
       ariaLabel: 'الشريحة الثانية: سرعة التوصيل والطلب المجدول',
     },
@@ -83,8 +90,25 @@ export class HomePage {
       id: 'weekly',
       title: 'طلباتك الأسبوعية؟ خلّصها بضغطة',
       text: 'أعد طلب المنتجات اللي بتجيبها كل أسبوع في ثواني، ووفّر وقتك وفلوسك مع عروض وخصومات جديدة كل أسبوع.',
+      imageUrl: 'https://images.unsplash.com/photo-1534723452862-4c874018d66d?w=1200&q=80',
       ctaLabel: 'ابدأ الطلب دلوقتي',
       ariaLabel: 'الشريحة الثالثة: إعادة الطلب والعروض الأسبوعية',
+    },
+    {
+      id: 'bakery',
+      title: 'مخبوزات طازجة كل صباح',
+      text: 'عيش ومخبوزات طازجة توصلك مع طلبك، وكاش عند الاستلام.',
+      imageUrl: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=1200&q=80',
+      ctaLabel: 'ابدأ الطلب دلوقتي',
+      ariaLabel: 'الشريحة الرابعة: المخبوزات الطازجة',
+    },
+    {
+      id: 'dairy',
+      title: 'ألبان وأجبان لبيتك كل صباح',
+      text: 'لبن وجبن ومنتجات ألبان طازجة من قسم الألبان والأجبان.',
+      imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=1200&q=80',
+      ctaLabel: 'ابدأ الطلب دلوقتي',
+      ariaLabel: 'الشريحة الخامسة: الألبان والأجبان',
     },
   ];
 

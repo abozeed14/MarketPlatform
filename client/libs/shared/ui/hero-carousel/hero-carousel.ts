@@ -43,11 +43,12 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * Hero carousel — up to three slides, ~4.5s auto-advance, dots, touch/swipe and
+ * Hero carousel — the parent's slides, ~4.5s auto-advance, dots, touch/swipe and
  * keyboard navigation. Purely presentational: slide content comes from inputs,
- * and it emits the chosen slide's call-to-action. Auto-advance pauses while the
- * user interacts (and for good after the last interaction) and is disabled when
- * the user prefers reduced motion.
+ * and it emits the chosen slide's call-to-action. Auto-advance holds still while
+ * the user hovers or focuses the carousel, while the tab is hidden, and for a
+ * quiet period after any interaction; it is disabled entirely when the user
+ * prefers reduced motion.
  */
 @Component({
   selector: 'mp-hero-carousel',
@@ -56,6 +57,10 @@ function prefersReducedMotion(): boolean {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown)': 'onKeydown($event)',
+    '(pointerenter)': 'onPointerEnter($event)',
+    '(pointerleave)': 'onPointerLeave($event)',
+    '(focusin)': 'onFocusIn()',
+    '(focusout)': 'onFocusOut()',
   },
 })
 export class HeroCarousel {
@@ -75,8 +80,27 @@ export class HeroCarousel {
   private pointerStartX: number | null = null;
   private reduced = prefersReducedMotion();
 
+  /** Reasons auto-advance is currently held; each is toggled by an interaction. */
+  private hoverPaused = false;
+  private focusPaused = false;
+  private pageHidden = false;
+
+  private readonly onVisibilityChange = (): void => {
+    this.pageHidden =
+      typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    this.syncAuto();
+  };
+
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.stopTimers());
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => this.stopTimers());
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisibilityChange);
+      destroyRef.onDestroy(() =>
+        document.removeEventListener('visibilitychange', this.onVisibilityChange),
+      );
+    }
 
     // Keep the active index valid if the parent swaps in a shorter list.
     effect(() => {
@@ -87,7 +111,7 @@ export class HeroCarousel {
       }
     });
 
-    afterNextRender(() => this.startAuto());
+    afterNextRender(() => this.syncAuto());
   }
 
   protected go(target: number): void {
@@ -131,6 +155,30 @@ export class HeroCarousel {
     this.pauseAuto();
   }
 
+  /** Holds the carousel while a mouse hovers it (touch "hover" is ignored). */
+  protected onPointerEnter(event: PointerEvent): void {
+    if (event.pointerType !== 'mouse') return;
+    this.hoverPaused = true;
+    this.syncAuto();
+  }
+
+  protected onPointerLeave(event: PointerEvent): void {
+    if (event.pointerType !== 'mouse') return;
+    this.hoverPaused = false;
+    this.syncAuto();
+  }
+
+  /** Holds the carousel while any of its controls (or itself) has focus. */
+  protected onFocusIn(): void {
+    this.focusPaused = true;
+    this.syncAuto();
+  }
+
+  protected onFocusOut(): void {
+    this.focusPaused = false;
+    this.syncAuto();
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
     if (!this.count()) return;
     const rtl = this.rtl();
@@ -163,15 +211,29 @@ export class HeroCarousel {
   }
 
   private startAuto(): void {
-    if (this.reduced || this.count() < 2) return;
+    if (this.reduced || this.count() < 2 || this.timer) return;
     this.timer = setInterval(() => this.go(this.index() + 1), this.intervalMs());
   }
 
+  /** Holds auto-advance, then lets it try to resume after a quiet period. */
   private pauseAuto(): void {
     if (this.reduced) return;
     this.clearTimer();
     this.clearResumeTimer();
-    this.resumeTimer = setTimeout(() => this.startAuto(), AUTO_RESUME_MS);
+    this.resumeTimer = setTimeout(() => {
+      this.resumeTimer = null;
+      this.syncAuto();
+    }, AUTO_RESUME_MS);
+  }
+
+  /** Runs auto-advance only when nothing (hover/focus/hidden tab) holds it. */
+  private syncAuto(): void {
+    if (this.reduced || this.count() < 2) return;
+    if (this.hoverPaused || this.focusPaused || this.pageHidden) {
+      this.clearTimer();
+      return;
+    }
+    this.startAuto();
   }
 
   private stopTimers(): void {

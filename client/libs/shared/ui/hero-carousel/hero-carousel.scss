@@ -37,13 +37,23 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+  /* Keep the subject centred when the fixed-height hero crops the photo. */
+  object-position: center;
 }
 
 .hero-slide::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(26, 14, 6, 0.55);
+  /* Scrim behind the text: the white headline, cream subtitle and badges must
+     stay readable over the brightest photos (market aisle / milk), so it is a
+     gradient that is deepest at the top (badges) and bottom (CTA + dots). */
+  background: linear-gradient(
+    180deg,
+    rgba(26, 14, 6, 0.62) 0%,
+    rgba(26, 14, 6, 0.7) 48%,
+    rgba(26, 14, 6, 0.9) 100%
+  );
 }
 
 .hero-txt {

@@ -19,7 +19,14 @@
         [attr.inert]="i === index() ? null : ''"
       >
         @if (slide.imageUrl) {
-          <img class="hero-bg" [src]="slide.imageUrl" alt="" />
+          <img
+            class="hero-bg"
+            [src]="slide.imageUrl"
+            alt=""
+            [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+            [attr.fetchpriority]="i === 0 ? 'high' : 'auto'"
+            decoding="async"
+          />
         }
         <div class="hero-txt">
           @if (slide.features?.length) {
