@@ -32,7 +32,9 @@
   --r-lg: 22px;
   --r-md: 14px;
 
-  // Type families (Readex Pro for headings/prices, IBM Plex Sans Arabic for body)
-  --font-heading: 'Readex Pro', 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  --font-body: 'IBM Plex Sans Arabic', 'Readex Pro', system-ui, sans-serif;
+  // Type families: Cairo for headings and body — self-hosted via
+  // @fontsource/cairo (400/600/700/800), bundled by the app build so the PWA
+  // never depends on a runtime Google Fonts request.
+  --font-heading: 'Cairo', system-ui, sans-serif;
+  --font-body: 'Cairo', system-ui, sans-serif;
 }
