@@ -6,6 +6,13 @@
   display: block;
 }
 
+/* An order card is one link: tapping anywhere opens that order's tracking. */
+a.hist {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
 .pager {
   display: flex;
   align-items: center;

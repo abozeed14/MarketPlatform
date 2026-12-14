@@ -4,10 +4,12 @@ import {
   DestroyRef,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { Check, LucideAngularModule, Zap } from 'lucide-angular';
 import {
   ApiError,
   OrderDto,
@@ -16,6 +18,7 @@ import {
   apiErrorDetail,
   toUserMessage,
 } from '@shared/data-access';
+import { provideIcons } from '@shared/ui';
 import {
   OrderStatusStep,
   formatAmount,
@@ -41,11 +44,19 @@ interface TimelineEntry {
  */
 @Component({
   selector: 'mp-track-page',
+  imports: [LucideAngularModule],
+  providers: [provideIcons({ Zap, Check })],
   templateUrl: './track-page.html',
   styleUrl: './track-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TrackPage {
+  /**
+   * When embedded (inside "طلباتي") the page suppresses its own title block —
+   * the host page supplies the heading — and renders just the form + result.
+   */
+  readonly embedded = input(false);
+
   private readonly orders = inject(OrdersService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);

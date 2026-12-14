@@ -1,13 +1,13 @@
-<div class="page-head">
-  <h1>تتبع الطلب</h1>
-  <p>لحماية بياناتك، لازم تدخّل رقم الطلب ورقم التليفون مع بعض — واحد لوحده مش كفاية.</p>
-  <span class="eta-chip">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" />
-    </svg>
-    التوصيل <b>٣٠–٤٥ دقيقة</b>
-  </span>
-</div>
+@if (!embedded()) {
+  <div class="page-head">
+    <h1>تتبع الطلب</h1>
+    <p>لحماية بياناتك، لازم تدخّل رقم الطلب ورقم التليفون مع بعض — واحد لوحده مش كفاية.</p>
+    <span class="eta-chip">
+      <lucide-icon name="zap" [size]="15" [strokeWidth]="2.4" />
+      التوصيل <b>٣٠–٤٥ دقيقة</b>
+    </span>
+  </div>
+}
 
 <div class="panel">
   <form class="track-form" (submit)="onSubmit($event)" novalidate>
@@ -69,18 +69,7 @@
       @for (entry of timeline(); track entry.step.status) {
         <div class="tl-step" [class]="entry.cls">
           <div class="tl-dot">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <lucide-icon name="check" [size]="16" [strokeWidth]="3" />
           </div>
           <div>
             <b>{{ entry.step.title }}</b>
