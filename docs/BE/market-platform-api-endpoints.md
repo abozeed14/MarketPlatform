@@ -60,10 +60,16 @@ the token, never from a query parameter.
 
 ## Categories
 
+`CategoryDto` now also returns `imageUrl: string?` (optional, absolute http/https
+URL when set) and `productCount: int` (the number of **active** products in the
+category, `0` when there are none; computed in the query, no N+1).
+
 ### PUT `/api/v1/catalog/categories/{id:int}`
 
-Requires `Admin` or `Staff`. Updates category names only:
-`{ nameAr, nameEn }`. `nameAr` is required. Missing categories return
+Requires `Admin` or `Staff`. Updates category names and the optional image:
+`{ nameAr, nameEn, imageUrl }`. `nameAr` is required. `imageUrl` is optional —
+send `null`/omit to clear it; when provided it must be an absolute http/https
+URL, otherwise `400 VALIDATION_ERROR`. Missing categories return
 `404 NOT_FOUND`.
 
 ### PATCH `/api/v1/catalog/categories/{id:int}/active`

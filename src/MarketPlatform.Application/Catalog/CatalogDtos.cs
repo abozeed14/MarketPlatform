@@ -12,9 +12,11 @@ public record CategoryDto(
     int Id,
     string NameAr,
     string? NameEn,
+    string? ImageUrl,
     int? ParentId,
     int SortOrder,
-    bool IsActive);
+    bool IsActive,
+    int ProductCount);
 
 public record ProductWeightOptionDto(
     decimal WeightKg,
@@ -42,6 +44,7 @@ public record ProductDto(
 public record CreateCategoryRequest(
     string NameAr,
     string? NameEn,
+    string? ImageUrl,
     int? ParentId,
     int SortOrder);
 
@@ -71,7 +74,8 @@ public record SetWeightOptionsRequest(IReadOnlyList<decimal> WeightKgOptions);
 
 public record UpdateCategoryRequest(
     string NameAr,
-    string? NameEn);
+    string? NameEn,
+    string? ImageUrl);
 
 public record SetCategoryActiveRequest(bool IsActive);
 

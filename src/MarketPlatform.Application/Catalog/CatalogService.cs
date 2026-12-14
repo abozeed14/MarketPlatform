@@ -27,7 +27,9 @@ public class CatalogService : ICatalogService
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.NameAr)
             .Select(c => new CategoryDto(
-                c.Id, c.NameAr, c.NameEn, c.ParentId, c.SortOrder, c.IsActive))
+                c.Id, c.NameAr, c.NameEn, c.ImageUrl, c.ParentId, c.SortOrder, c.IsActive,
+                // Active products only — counted in the query (no N+1).
+                _db.Products.Count(p => p.CategoryId == c.Id && p.IsActive)))
             .Skip(GetOffset(pagination))
             .Take(pagination.PageSize)
             .ToListAsync(cancellationToken);
@@ -47,6 +49,10 @@ public class CatalogService : ICatalogService
         if (string.IsNullOrWhiteSpace(request.NameAr))
             return ValidationFailure<CategoryDto>("Category name (Arabic) is required.");
 
+        var imageError = ValidateImageUrl(request.ImageUrl);
+        if (imageError is not null)
+            return ValidationFailure<CategoryDto>(imageError);
+
         if (request.ParentId is not null &&
             !await _db.Categories.AnyAsync(c => c.Id == request.ParentId, cancellationToken))
             return Result<CategoryDto>.Failure(
@@ -56,6 +62,7 @@ public class CatalogService : ICatalogService
         {
             NameAr = request.NameAr.Trim(),
             NameEn = string.IsNullOrWhiteSpace(request.NameEn) ? null : request.NameEn.Trim(),
+            ImageUrl = NormalizeImageUrl(request.ImageUrl),
             ParentId = request.ParentId,
             SortOrder = request.SortOrder,
             IsActive = true
@@ -64,9 +71,8 @@ public class CatalogService : ICatalogService
         _db.Categories.Add(category);
         await _db.SaveChangesAsync(cancellationToken);
 
-        return Result<CategoryDto>.Success(new CategoryDto(
-            category.Id, category.NameAr, category.NameEn,
-            category.ParentId, category.SortOrder, category.IsActive));
+        var created = await FindCategoryDtoAsync(category.Id, cancellationToken);
+        return Result<CategoryDto>.Success(created!);
     }
 
     public async Task<Result<CategoryDto>> UpdateCategoryAsync(
@@ -74,6 +80,10 @@ public class CatalogService : ICatalogService
     {
         if (string.IsNullOrWhiteSpace(request.NameAr))
             return ValidationFailure<CategoryDto>("Category name (Arabic) is required.");
+
+        var imageError = ValidateImageUrl(request.ImageUrl);
+        if (imageError is not null)
+            return ValidationFailure<CategoryDto>(imageError);
 
         var category = await _db.Categories.FirstOrDefaultAsync(
             item => item.Id == id, cancellationToken);
@@ -84,8 +94,11 @@ public class CatalogService : ICatalogService
         category.NameEn = string.IsNullOrWhiteSpace(request.NameEn)
             ? null
             : request.NameEn.Trim();
+        category.ImageUrl = NormalizeImageUrl(request.ImageUrl);
         await _db.SaveChangesAsync(cancellationToken);
-        return Result<CategoryDto>.Success(ToDto(category));
+
+        var updated = await FindCategoryDtoAsync(category.Id, cancellationToken);
+        return Result<CategoryDto>.Success(updated!);
     }
 
     public async Task<Result<CategoryDto>> SetCategoryActiveAsync(
@@ -98,7 +111,9 @@ public class CatalogService : ICatalogService
 
         category.IsActive = isActive;
         await _db.SaveChangesAsync(cancellationToken);
-        return Result<CategoryDto>.Success(ToDto(category));
+
+        var updated = await FindCategoryDtoAsync(category.Id, cancellationToken);
+        return Result<CategoryDto>.Success(updated!);
     }
 
     public async Task<Result<PagedResult<ProductDto>>> ListProductsAsync(
@@ -441,9 +456,29 @@ public class CatalogService : ICatalogService
             ? p.PricePerUnit * weightKg
             : p.PricePerUnit;
 
-    private static CategoryDto ToDto(Category category) =>
-        new(category.Id, category.NameAr, category.NameEn,
-            category.ParentId, category.SortOrder, category.IsActive);
+    private async Task<CategoryDto?> FindCategoryDtoAsync(
+        int id, CancellationToken cancellationToken) =>
+        await _db.Categories
+            .Where(c => c.Id == id)
+            .Select(c => new CategoryDto(
+                c.Id, c.NameAr, c.NameEn, c.ImageUrl, c.ParentId, c.SortOrder, c.IsActive,
+                _db.Products.Count(p => p.CategoryId == c.Id && p.IsActive)))
+            .FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>Optional image URL — when provided it must be an absolute http/https URL.</summary>
+    private static string? ValidateImageUrl(string? imageUrl)
+    {
+        var normalized = NormalizeImageUrl(imageUrl);
+        if (normalized is null)
+            return null;
+        if (!Uri.TryCreate(normalized, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            return "Image URL must be an absolute http or https URL.";
+        return null;
+    }
+
+    private static string? NormalizeImageUrl(string? imageUrl) =>
+        string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
 
     private static Result<T> NotFound<T>() =>
         Result<T>.Failure("NOT_FOUND", "العنصر غير موجود", ["NOT_FOUND"]);

@@ -178,20 +178,20 @@ Lists the caller's own order history (newest first, same ordering as the admin l
 `PricingType` enum: `Fixed`, `Weighed`. **Preset weighed packs only:** 0.25 / 0.5 / 1 / 2 kg.
 `ProductDto { Id: int, CategoryId: int, CategoryNameAr: string, NameAr: string, NameEn: string?, Description: string?, ImageUrl: string?, PricingType: PricingType, Unit: string, PricePerUnit: decimal, IsActive: bool, IsAvailable: bool, IsFeatured: bool, DiscountPercent: decimal?, DiscountedPrice: decimal?, WeightOptions: ProductWeightOptionDto[] }`, where `ProductWeightOptionDto = { WeightKg: decimal, IsActive: bool, EstimatedPrice: decimal }` (`EstimatedPrice = PricePerUnit × WeightKg`, computed server-side; final price is fixed at packing on actual weight). Only active weight options are returned, ordered by weight ascending. **Prices are calculated in the backend only — the frontend must never compute prices itself.**
 `IsFeatured` / `DiscountPercent` / `DiscountedPrice` were added by PR #5. `DiscountedPrice` is the server-computed discounted **per-unit** price — `round(PricePerUnit × (100 − DiscountPercent) / 100, 2, AwayFromZero)` — and is `null` when the product has no discount. The customer app must display `DiscountedPrice` as returned and never recompute it. Note (observed in code): `WeightOptions[].EstimatedPrice` is still built from the **undiscounted** `PricePerUnit`, so a weighed product's pack estimate is not discounted — this is the server's behaviour, not a client-side defect to fix.
-`CategoryDto { Id: int, NameAr: string, NameEn: string?, ParentId: int?, SortOrder: int, IsActive: bool }`.
+`CategoryDto { Id: int, NameAr: string, NameEn: string?, ImageUrl: string?, ParentId: int?, SortOrder: int, IsActive: bool, ProductCount: int }`. `ImageUrl` is optional (nullable) and, when present, is an absolute http/https URL. `ProductCount` is the number of **active** products in the category (`Product.IsActive`), computed in the query — it is `0` for a category with no active products and is unaffected by product availability. `ProductCount`/`ImageUrl` were added by the categories-page work (PR: `feature/categories-and-ui`).
 Note: the controller's doc comment says admin endpoints are "admin-only … until JWT auth lands", but the code **does** carry `[Authorize(Roles = "Admin,Staff")]` on all write endpoints. GET endpoints have no `[Authorize]` — fully public. Catalog has **no FluentValidation validators** (`CatalogValidators.cs` does not exist); all Catalog validation is inline in `CatalogService`.
 
 ### 2.1 GET `/api/v1/catalog/categories` — Public
 Lists categories, ordered by `SortOrder` then `NameAr`.
 - **Query:** `page` (default 1), `pageSize` (default 30, max 100), `includeInactive: bool` (default `false` — when false, only `IsActive` categories are returned).
-- **Response:** **200**, paged `CategoryDto`, `Message: "تم جلب التصنيفات بنجاح"`.
+- **Response:** **200**, paged `CategoryDto` (`ImageUrl` + `ProductCount` now included), `Message: "تم جلب التصنيفات بنجاح"`.
 - **Errors:** none defined in code.
 
 ### 2.2 POST `/api/v1/catalog/categories` — `[Authorize(Roles = "Admin,Staff")]`
 Creates a category. New categories are always created `IsActive = true`.
-- **Request body — `CreateCategoryRequest`:** `NameAr: string` (required, non-empty — checked in service); `NameEn: string?` (optional; blank becomes `null`); `ParentId: int?` (optional; if given, the parent category must exist); `SortOrder: int`.
-- **Response:** **201**, `Data = CategoryDto`, `Message: "تم إنشاء التصنيف بنجاح"`.
-- **Errors:** 400 `VALIDATION_ERROR` ("Category name (Arabic) is required."); 404 `NOT_FOUND` ("التصنيف الأب غير موجود" — parent id does not exist).
+- **Request body — `CreateCategoryRequest`:** `NameAr: string` (required, non-empty — checked in service); `NameEn: string?` (optional; blank becomes `null`); `ImageUrl: string?` (optional; when provided it must be an absolute http/https URL, otherwise 400 `VALIDATION_ERROR`); `ParentId: int?` (optional; if given, the parent category must exist); `SortOrder: int`.
+- **Response:** **201**, `Data = CategoryDto` (`ImageUrl` + `ProductCount` included), `Message: "تم إنشاء التصنيف بنجاح"`.
+- **Errors:** 400 `VALIDATION_ERROR` ("Category name (Arabic) is required." / "Image URL must be an absolute http or https URL."); 404 `NOT_FOUND` ("التصنيف الأب غير موجود" — parent id does not exist).
 
 ### 2.3 GET `/api/v1/catalog/products` — Public
 Lists products, ordered by category `SortOrder` then product `NameAr`.
@@ -261,11 +261,11 @@ Featured list for the customer app's **Featured** rail — admin-chosen products
 - **Frontend note:** display the server-computed `DiscountedPrice` from each item **exactly as returned** — never compute the discount client-side. Because `ProductDto` is shared, every other list (§2.3, §2.9, §2.10) also returns `DiscountPercent`/`DiscountedPrice` for discounted products, so a single card component can render the offer price everywhere.
 
 ### 2.12 PUT `/api/v1/catalog/categories/{id:int}` — `[Authorize(Roles = "Admin,Staff")]`
-Updates a category's names. Path `id: int`. (Categories can only be renamed — no parent/sort change here.)
-- **Request body — `UpdateCategoryRequest`:** `NameAr: string`, `NameEn: string?` (blank is stored as `null`).
-- **Response:** **200**, `Data = CategoryDto`, `Message: "تم تحديث التصنيف بنجاح"`.
-- **Errors:** 400 `VALIDATION_ERROR` ("Category name (Arabic) is required."); 404 `NOT_FOUND` ("التصنيف غير موجود").
-- **Frontend note:** closes the old A1.7 gap (category rename).
+Updates a category's names and (optional) image. Path `id: int`. (Categories can only be renamed / re-imaged — no parent/sort change here.)
+- **Request body — `UpdateCategoryRequest`:** `NameAr: string`, `NameEn: string?` (blank is stored as `null`), `ImageUrl: string?` (optional; send `null`/omit to clear; when provided it must be an absolute http/https URL).
+- **Response:** **200**, `Data = CategoryDto` (`ImageUrl` + `ProductCount` included), `Message: "تم تحديث التصنيف بنجاح"`.
+- **Errors:** 400 `VALIDATION_ERROR` ("Category name (Arabic) is required." / "Image URL must be an absolute http or https URL."); 404 `NOT_FOUND` ("التصنيف غير موجود").
+- **Frontend note:** closes the old A1.7 gap (category rename) and lets the admin app set / clear the category image.
 
 ### 2.13 PATCH `/api/v1/catalog/categories/{id:int}/active` — `[Authorize(Roles = "Admin,Staff")]`
 Activates/deactivates a category. Path `id: int`.
