@@ -1,7 +1,5 @@
 <a class="backbtn" routerLink="/products">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m9 6 6 6-6 6" />
-  </svg>
+  <lucide-icon name="chevron-right" [size]="18" [strokeWidth]="2.4" />
   رجوع للمنتجات
 </a>
 
@@ -25,16 +23,7 @@
       <img [src]="item.imageUrl" [alt]="item.nameAr" />
     } @else {
       <span class="pimg-empty" aria-hidden="true">
-        <svg viewBox="0 0 24 24" focusable="false">
-          <path
-            d="M4 8h16l-1.4 11.2A2 2 0 0 1 16.6 21H7.4a2 2 0 0 1-2-1.8L4 8Zm4 0a4 4 0 0 1 8 0"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
+        <lucide-icon name="shopping-bag" [size]="46" [strokeWidth]="1.7" />
       </span>
     }
   </div>

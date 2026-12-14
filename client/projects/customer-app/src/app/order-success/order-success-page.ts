@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Check, LucideAngularModule } from 'lucide-angular';
+import { provideIcons } from '@shared/ui';
 
 /**
  * Order success (`/checkout/success`).
@@ -10,7 +12,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
  */
 @Component({
   selector: 'mp-order-success-page',
-  imports: [RouterLink],
+  imports: [RouterLink, LucideAngularModule],
+  providers: [provideIcons({ Check })],
   templateUrl: './order-success-page.html',
   styleUrl: './order-success-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

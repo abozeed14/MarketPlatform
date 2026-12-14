@@ -14,15 +14,17 @@ import {
   ProductGrid,
   ProductQuantityChange,
   ProductWeightChange,
+  provideIcons,
 } from '@shared/ui';
 import { formatAmount } from '@shared/utils';
+import { LucideAngularModule, Search } from 'lucide-angular';
 import { AddToCartService } from '../cart/add-to-cart.service';
 
 const PAGE_SIZE = 30;
 
 /**
- * Catalog (`/products`) — the browsable list, filtered by the header's
- * categories dropdown (`?category=<id>`) and by search (`?search=<term>`),
+ * Catalog (`/products`) — the browsable list, filtered by category
+ * (`?category=<id>`, from the categories page) and by search (`?search=<term>`),
  * paginated 30 per page (`?page=<n>`). Title/count follow the prototype.
  *
  * The card steppers add to the real server cart (keyed by the customer's token
@@ -31,7 +33,8 @@ const PAGE_SIZE = 30;
  */
 @Component({
   selector: 'mp-catalog-page',
-  imports: [ProductGrid, GuestPhonePrompt],
+  imports: [ProductGrid, GuestPhonePrompt, LucideAngularModule],
+  providers: [provideIcons({ Search })],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

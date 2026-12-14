@@ -23,7 +23,9 @@ import {
   toApiError,
   toUserMessage,
 } from '@shared/data-access';
+import { provideIcons } from '@shared/ui';
 import { formatEgp, formatTime, isEgyptianMobile } from '@shared/utils';
+import { CreditCard, LucideAngularModule, ShoppingCart, Zap } from 'lucide-angular';
 
 type AddressMode = 'saved' | 'new';
 type DeliveryDay = 'today' | 'tomorrow';
@@ -42,7 +44,8 @@ type DeliveryDay = 'today' | 'tomorrow';
  */
 @Component({
   selector: 'mp-checkout-page',
-  imports: [RouterLink],
+  imports: [RouterLink, LucideAngularModule],
+  providers: [provideIcons({ CreditCard, ShoppingCart, Zap })],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

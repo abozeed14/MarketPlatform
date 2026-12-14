@@ -10,8 +10,9 @@ import {
   ProductDto,
   ProductWeightOptionDto,
 } from '@shared/data-access';
-import { GuestPhonePrompt, QuantityStepper } from '@shared/ui';
+import { GuestPhonePrompt, QuantityStepper, provideIcons } from '@shared/ui';
 import { formatEgp, formatPackLabel, formatPricePerUnit } from '@shared/utils';
+import { ChevronRight, LucideAngularModule, ShoppingBag } from 'lucide-angular';
 import { AddToCartService } from '../cart/add-to-cart.service';
 
 /**
@@ -24,7 +25,8 @@ import { AddToCartService } from '../cart/add-to-cart.service';
  */
 @Component({
   selector: 'mp-product-details-page',
-  imports: [RouterLink, QuantityStepper, GuestPhonePrompt],
+  imports: [RouterLink, QuantityStepper, GuestPhonePrompt, LucideAngularModule],
+  providers: [provideIcons({ ChevronRight, ShoppingBag })],
   templateUrl: './product-details-page.html',
   styleUrl: './product-details-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
