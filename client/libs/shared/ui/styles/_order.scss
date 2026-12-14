@@ -240,7 +240,8 @@
   background: var(--brand-soft);
 }
 
-.paybox svg {
+.paybox svg,
+.paybox lucide-icon {
   flex: none;
 }
 
@@ -342,7 +343,8 @@
   font-weight: 600;
 }
 
-.eta-chip svg {
+.eta-chip svg,
+.eta-chip lucide-icon {
   flex: none;
   color: #f2a65a;
 }

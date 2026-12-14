@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { LucideAngularModule, Minus, Plus } from 'lucide-angular';
+import { provideIcons } from '../lucide-icons';
 
 export type StepperVariant = 'light' | 'dark';
 
@@ -11,6 +13,8 @@ export type StepperVariant = 'light' | 'dark';
  */
 @Component({
   selector: 'mp-quantity-stepper',
+  imports: [LucideAngularModule],
+  providers: [provideIcons({ Minus, Plus })],
   templateUrl: './quantity-stepper.html',
   styleUrl: './quantity-stepper.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

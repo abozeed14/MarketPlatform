@@ -4,16 +4,7 @@
       <img [src]="product().imageUrl" [alt]="product().nameAr" loading="lazy" />
     } @else {
       <span class="pimg-empty" aria-hidden="true">
-        <svg viewBox="0 0 24 24" focusable="false">
-          <path
-            d="M4 8h16l-1.4 11.2A2 2 0 0 1 16.6 21H7.4a2 2 0 0 1-2-1.8L4 8Zm4 0a4 4 0 0 1 8 0"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
+        <lucide-icon name="shopping-bag" [size]="46" [strokeWidth]="1.7" />
       </span>
     }
   </button>
@@ -37,10 +28,7 @@
 
     @if (deliveryLabel()) {
       <span class="pdtime">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7" />
-          <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-        </svg>
+        <lucide-icon name="clock" [size]="13" [strokeWidth]="1.7" />
         {{ deliveryLabel() }}
       </span>
     }

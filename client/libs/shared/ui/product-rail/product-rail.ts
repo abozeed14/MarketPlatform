@@ -12,8 +12,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { LucideAngularModule, ChevronRight } from 'lucide-angular';
 import { ProductDto } from '@shared/data-access';
 import { ProductCard } from '../product-card/product-card';
+import { provideIcons } from '../lucide-icons';
 
 /**
  * Horizontal product rail with scroll snap and previous/next arrows.
@@ -26,7 +28,8 @@ import { ProductCard } from '../product-card/product-card';
   selector: 'mp-product-rail',
   templateUrl: './product-rail.html',
   styleUrl: './product-rail.scss',
-  imports: [ProductCard],
+  imports: [ProductCard, LucideAngularModule],
+  providers: [provideIcons({ ChevronRight })],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductRail {

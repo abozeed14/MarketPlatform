@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { LucideAngularModule, Clock, ShoppingBag } from 'lucide-angular';
 import { PricingType, ProductDto, ProductWeightOptionDto } from '@shared/data-access';
 import { formatEgp, formatPackLabel, formatPricePerUnit } from '@shared/utils';
 import { QuantityStepper } from '../quantity-stepper/quantity-stepper';
+import { provideIcons } from '../lucide-icons';
 
 export type ProductCardSize = 'grid' | 'rail';
 
@@ -20,7 +22,8 @@ export type ProductCardSize = 'grid' | 'rail';
   selector: 'mp-product-card',
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
-  imports: [QuantityStepper],
+  imports: [QuantityStepper, LucideAngularModule],
+  providers: [provideIcons({ Clock, ShoppingBag })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.size-rail]': "size() === 'rail'",
