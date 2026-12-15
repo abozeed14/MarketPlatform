@@ -10,7 +10,13 @@ import {
   ProductDto,
   ProductWeightOptionDto,
 } from '@shared/data-access';
-import { GuestPhonePrompt, QuantityStepper, provideIcons } from '@shared/ui';
+import {
+  CustomAmountSheet,
+  CustomAmountSelection,
+  GuestPhonePrompt,
+  QuantityStepper,
+  provideIcons,
+} from '@shared/ui';
 import { formatEgp, formatPackLabel, formatPricePerUnit } from '@shared/utils';
 import { ChevronRight, LucideAngularModule, ShoppingBag } from 'lucide-angular';
 import { AddToCartService } from '../cart/add-to-cart.service';
@@ -25,7 +31,13 @@ import { AddToCartService } from '../cart/add-to-cart.service';
  */
 @Component({
   selector: 'mp-product-details-page',
-  imports: [RouterLink, QuantityStepper, GuestPhonePrompt, LucideAngularModule],
+  imports: [
+    RouterLink,
+    QuantityStepper,
+    CustomAmountSheet,
+    GuestPhonePrompt,
+    LucideAngularModule,
+  ],
   providers: [provideIcons({ ChevronRight, ShoppingBag })],
   templateUrl: './product-details-page.html',
   styleUrl: './product-details-page.scss',
@@ -63,10 +75,14 @@ export class ProductDetailsPage {
   protected readonly priceText = computed(() => {
     const product = this.product();
     if (!product) return '';
+    const value = product.discountedPrice ?? product.pricePerUnit;
     return product.pricingType === PricingType.Weighed
-      ? formatPricePerUnit(product.pricePerUnit, product.unit)
-      : formatEgp(product.pricePerUnit);
+      ? formatPricePerUnit(value, product.unit)
+      : formatEgp(value);
   });
+
+  /** Whether the custom-amount control is open for this product. */
+  protected readonly customAmountOpen = signal(false);
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -106,6 +122,21 @@ export class ProductDetailsPage {
     const product = this.product();
     if (!product) return;
     this.addToCart.setQuantity(product.id, quantity, this.isWeighed() ? this.selectedWeight() : null);
+  }
+
+  /** Opens the custom-amount control for this weighed product. */
+  protected openCustomAmount(): void {
+    this.customAmountOpen.set(true);
+  }
+
+  protected closeCustomAmount(): void {
+    this.customAmountOpen.set(false);
+  }
+
+  /** Adds the chosen weight as its own cart line, then closes the control. */
+  protected onCustomAdded(selection: CustomAmountSelection): void {
+    this.addToCart.addWeighedLine(selection.productId, selection.weightKg);
+    this.customAmountOpen.set(false);
   }
 
   private load(id: number): void {

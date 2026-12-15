@@ -45,28 +45,30 @@
 
     @if (isWeighed()) {
       <div class="note-line">
-        <b>خد بالك:</b> المنتجات الموزونة بتتباع بعبوات جاهزة بس (ربع / نص / ١ / ٢ كيلو) وسعرها
-        <b>تقديري</b>. السعر النهائي بيتثبت على الوزن الفعلي وقت التغليف، وبيظهر في الفاتورة قبل ما تدفع.
+        <b>خد بالك:</b> المنتجات الموزونة بتتباع بعبوات جاهزة (ربع / نص / ١ / ٢ كيلو) أو بمبلغ معين
+        بالجنيه. السعر <b>تقديري</b>، والنهائي بيتثبت على الوزن الفعلي وقت التغليف، وبيظهر في الفاتورة
+        قبل ما تدفع.
       </div>
 
-      @if (activeWeights().length) {
-        <div class="field">
-          <label>اختار العبوة</label>
-          <div class="packs" role="group" aria-label="اختار العبوة">
-            @for (option of activeWeights(); track option.weightKg) {
-              <button
-                type="button"
-                class="pack"
-                [class.on]="option.weightKg === selectedWeight()"
-                [attr.aria-pressed]="option.weightKg === selectedWeight()"
-                (click)="selectWeight(option.weightKg)"
-              >
-                {{ weightLabel(option.weightKg) }} · {{ estimatedPrice(option) }}
-              </button>
-            }
-          </div>
+      <div class="field">
+        <label>اختار العبوة</label>
+        <div class="packs" role="group" aria-label="اختار العبوة">
+          @for (option of activeWeights(); track option.weightKg) {
+            <button
+              type="button"
+              class="pack"
+              [class.on]="option.weightKg === selectedWeight()"
+              [attr.aria-pressed]="option.weightKg === selectedWeight()"
+              (click)="selectWeight(option.weightKg)"
+            >
+              {{ weightLabel(option.weightKg) }} · {{ estimatedPrice(option) }}
+            </button>
+          }
+          <button type="button" class="pack pack-custom" (click)="openCustomAmount()">
+            بمبلغ معين
+          </button>
         </div>
-      }
+      </div>
     }
 
     @if (item.isAvailable) {
@@ -87,3 +89,9 @@
     }
   </div>
 }
+
+<mp-custom-amount-sheet
+  [product]="customAmountOpen() ? product() : null"
+  (closed)="closeCustomAmount()"
+  (added)="onCustomAdded($event)"
+/>

@@ -7,6 +7,8 @@ interface PendingAdd {
   readonly productId: number;
   readonly quantity: number;
   readonly weightKg: number | null;
+  /** `set` replaces the product's line; `add` appends/merges an exact weight. */
+  readonly mode: 'set' | 'add';
 }
 
 /**
@@ -31,11 +33,25 @@ export class AddToCartService {
   /** Sets the desired quantity for one product (0 or less removes its line). */
   setQuantity(productId: number, quantity: number, weightKg: number | null): void {
     if (!this.hasIdentity()) {
-      this.pending = { productId, quantity, weightKg };
+      this.pending = { productId, quantity, weightKg, mode: 'set' };
       this.phoneRequested.set(true);
       return;
     }
     this.run(() => this.cart.setProductQuantity(productId, quantity, weightKg));
+  }
+
+  /**
+   * Adds a weighed amount (a preset or a custom weight) as its own line.
+   * Re-adding the exact same weight increments its quantity (the cart's merge
+   * rule); a different weight stays a separate line.
+   */
+  addWeighedLine(productId: number, weightKg: number): void {
+    if (!this.hasIdentity()) {
+      this.pending = { productId, quantity: 1, weightKg, mode: 'add' };
+      this.phoneRequested.set(true);
+      return;
+    }
+    this.run(() => this.cart.addWeighedLine(productId, weightKg));
   }
 
   /** Remembers a pack choice and, when a line already exists, re-points it. */
@@ -51,7 +67,11 @@ export class AddToCartService {
     this.phoneRequested.set(false);
     const pending = this.pending;
     this.pending = null;
-    if (pending) this.setQuantity(pending.productId, pending.quantity, pending.weightKg);
+    if (pending?.mode === 'add' && pending.weightKg !== null) {
+      this.addWeighedLine(pending.productId, pending.weightKg);
+    } else if (pending) {
+      this.setQuantity(pending.productId, pending.quantity, pending.weightKg);
+    }
     return true;
   }
 

@@ -204,6 +204,33 @@ export class CartService {
     this.draftWeights.update((map) => ({ ...map, [productId]: weightKg }));
   }
 
+  /**
+   * Adds a weighed line at an exact weight — what the custom-amount control
+   * needs. `POST /cart/items` appends a line and never merges (endpoint
+   * reference §3.2), so a line already holding that exact weight has its
+   * quantity incremented instead; any other weight becomes its own line (a
+   * preset and a custom amount for the same product stay independent).
+   */
+  addWeighedLine(productId: number, weightKg: number, quantity = 1): Observable<CartDto> {
+    const line =
+      this.cartState().items.find(
+        (item) =>
+          item.productId === productId &&
+          item.weightKg !== null &&
+          Math.abs(item.weightKg - weightKg) < 0.0001,
+      ) ?? null;
+
+    if (line) {
+      // The note is echoed: omitting it would clear it server-side.
+      return this.updateItem(line.id, {
+        quantity: line.quantity + quantity,
+        weightKg: line.weightKg,
+        itemNote: line.itemNote,
+      });
+    }
+    return this.addItem({ productId, quantity, weightKg });
+  }
+
   private track(request: Observable<CartDto>): Observable<CartDto> {
     this.loadingState.set(true);
     this.errorState.set(null);

@@ -33,6 +33,12 @@ export interface ProductDto {
    */
   discountedPrice: number | null;
   weightOptions: ProductWeightOptionDto[];
+  /**
+   * Custom-amount bounds for a weighed product, in kg (`null` = server default
+   * of 0.1 / 10 kg). A custom amount must convert to a weight in this range.
+   */
+  minWeightKg: number | null;
+  maxWeightKg: number | null;
 }
 
 export interface CategoryDto {
@@ -94,6 +100,9 @@ export interface UpdateProductRequest {
   unit: string;
   pricePerUnit: number;
   isActive: boolean;
+  /** Custom-amount bounds for a weighed product, in kg (`null` = server default). */
+  minWeightKg?: number | null;
+  maxWeightKg?: number | null;
 }
 
 export interface SetAvailabilityRequest {

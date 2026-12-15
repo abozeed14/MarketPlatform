@@ -84,6 +84,13 @@
   color: var(--brand-d);
 }
 
+.pack-custom {
+  border-style: dashed;
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
 .qrow {
   display: flex;
   align-items: center;

@@ -1,0 +1,91 @@
+@if (product(); as item) {
+  <div class="backdrop" (click)="onDismiss()"></div>
+  <div
+    class="sheet"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'مبلغ معين — ' + item.nameAr"
+  >
+    <div class="sheet-head">
+      <div class="thumb" aria-hidden="true">
+        @if (item.imageUrl) {
+          <img [src]="item.imageUrl" alt="" />
+        } @else {
+          <lucide-icon name="shopping-bag" [size]="22" [strokeWidth]="1.7" />
+        }
+      </div>
+      <div class="head-info">
+        <h3>{{ item.nameAr }}</h3>
+        <span class="perkg">{{ perKgText() }}</span>
+      </div>
+      <button type="button" class="close" aria-label="إغلاق" (click)="onDismiss()">
+        <lucide-icon name="x" [size]="18" [strokeWidth]="2.2" />
+      </button>
+    </div>
+
+    @if (activeWeights().length) {
+      <div class="field">
+        <label>عبوة جاهزة</label>
+        <div class="packs" role="group" aria-label="عبوة جاهزة">
+          @for (option of activeWeights(); track option.weightKg) {
+            <button
+              type="button"
+              class="pack"
+              [class.on]="option.weightKg === presetWeightKg()"
+              [attr.aria-pressed]="option.weightKg === presetWeightKg()"
+              (click)="selectPreset(option.weightKg)"
+            >{{ weightLabel(option.weightKg) }} · {{ estimatedPriceText(option) }}</button>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="field">
+      <label for="customAmount">أو اكتب مبلغ بالجنيه</label>
+      <div class="amount-row">
+        <input
+          id="customAmount"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          dir="ltr"
+          placeholder="50"
+          [value]="amountText()"
+          (input)="onAmountInput($event)"
+        />
+        <span class="amount-unit">ج.م</span>
+      </div>
+      <div class="quick" role="group" aria-label="مبالغ سريعة">
+        @for (quick of quickAmounts; track quick) {
+          <button type="button" class="quickchip" (click)="applyQuick(quick)">
+            {{ quickLabel(quick) }} ج.م
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (previewWeightText() || previewTotalText()) {
+      <p class="preview">
+        @if (previewWeightText()) {
+          <span class="preview-weight">{{ previewWeightText() }}</span>
+        }
+        @if (previewTotalText()) {
+          <span class="preview-total">الإجمالي التقريبي ≈ {{ previewTotalText() }}</span>
+        }
+      </p>
+    }
+
+    @if (amountError()) {
+      <p class="err" role="alert">{{ amountError() }}</p>
+    }
+
+    <p class="hint">الوزن تقريبي، والسعر النهائي بيتثبت على الوزن الفعلي وقت التغليف.</p>
+
+    <div class="actions">
+      <button type="button" class="btn green" [disabled]="!canSubmit()" (click)="onAdd()">
+        أضف للسلة
+      </button>
+      <button type="button" class="btn ghost" (click)="onDismiss()">إلغاء</button>
+    </div>
+  </div>
+}

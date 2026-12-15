@@ -12,7 +12,7 @@ import {
   toUserMessage,
 } from '@shared/data-access';
 import { QuantityStepper, provideIcons } from '@shared/ui';
-import { formatEgp, formatPackLabel, isEgyptianMobile } from '@shared/utils';
+import { formatEgp, formatWeighedLineLabel, isEgyptianMobile } from '@shared/utils';
 import { LucideAngularModule, ShoppingBag, ShoppingCart } from 'lucide-angular';
 
 /**
@@ -99,7 +99,7 @@ export class CartPage {
   }
 
   protected weightLabel(item: CartItemDto): string {
-    return item.weightKg !== null ? formatPackLabel(item.weightKg) : '';
+    return item.weightKg !== null ? formatWeighedLineLabel(item.weightKg) : '';
   }
 
   protected isWeighed(item: CartItemDto): boolean {
