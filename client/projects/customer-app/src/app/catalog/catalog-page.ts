@@ -2,20 +2,13 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@shared/auth';
+import { ApiError, CatalogService, CartService, ProductDto } from '@shared/data-access';
 import {
-  ApiError,
-  CatalogService,
-  CartService,
-  PricingType,
-  ProductDto,
-} from '@shared/data-access';
-import {
-  CustomAmountSheet,
-  CustomAmountSelection,
   GuestPhonePrompt,
   ProductGrid,
+  ProductLineSnapshot,
+  ProductPickChange,
   ProductQuantityChange,
-  ProductWeightChange,
   provideIcons,
 } from '@shared/ui';
 import { formatAmount } from '@shared/utils';
@@ -35,7 +28,7 @@ const PAGE_SIZE = 30;
  */
 @Component({
   selector: 'mp-catalog-page',
-  imports: [ProductGrid, CustomAmountSheet, GuestPhonePrompt, LucideAngularModule],
+  imports: [ProductGrid, GuestPhonePrompt, LucideAngularModule],
   providers: [provideIcons({ Search })],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
@@ -53,9 +46,16 @@ export class CatalogPage {
   protected readonly products = signal<readonly ProductDto[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** Server-truth cart quantities and chosen pack weights, per product. */
-  protected readonly quantities = this.cart.quantitiesByProduct;
-  protected readonly selectedWeights = this.cart.displayWeights;
+  /** The shopper's remembered weight/price choice per card. */
+  protected readonly picks = this.addToCart.picks;
+  /** The cart's lines per product — drives each card's stepper quantity. */
+  protected readonly lines = computed<Record<number, readonly ProductLineSnapshot[]>>(() => {
+    const map: Record<number, ProductLineSnapshot[]> = {};
+    for (const item of this.cart.cart().items) {
+      (map[item.productId] ??= []).push({ weightKg: item.weightKg, quantity: item.quantity });
+    }
+    return map;
+  });
 
   protected readonly page = signal(1);
   protected readonly totalPages = signal(1);
@@ -64,9 +64,6 @@ export class CatalogPage {
   private readonly search = signal('');
 
   protected readonly categories = this.catalog.categories;
-
-  /** The product whose custom-amount control is open, or `null` when closed. */
-  protected readonly customAmountProduct = signal<ProductDto | null>(null);
 
   protected readonly title = computed(() => {
     const search = this.search();
@@ -111,39 +108,22 @@ export class CatalogPage {
     }
   }
 
+  /**
+   * The card's stepper acts on the weight it carries: a fixed product changes
+   * its single line, while a weighed one changes the line holding that exact
+   * weight (a preset and a custom amount stay independent lines).
+   */
   protected onQuantity(change: ProductQuantityChange): void {
-    this.addToCart.setQuantity(change.productId, change.quantity, this.weightFor(change.productId));
+    if (change.weightKg === null) {
+      this.addToCart.setQuantity(change.productId, change.quantity, null);
+      return;
+    }
+    this.addToCart.setWeighedQuantity(change.productId, change.weightKg, change.quantity);
   }
 
-  protected onWeight(change: ProductWeightChange): void {
-    this.addToCart.chooseWeight(change.productId, change.weightKg);
-  }
-
-  /** Opens the custom-amount control for a weighed card. */
-  protected onCustomAmount(product: ProductDto): void {
-    this.customAmountProduct.set(product);
-  }
-
-  protected closeCustomAmount(): void {
-    this.customAmountProduct.set(null);
-  }
-
-  /** Adds the weight chosen in the control as its own cart line and closes it. */
-  protected onCustomAdded(selection: CustomAmountSelection): void {
-    this.addToCart.addWeighedLine(selection.productId, selection.weightKg);
-    this.customAmountProduct.set(null);
-  }
-
-  /** The pack weight for a weighed product's add, or `null` for a fixed one. */
-  private weightFor(productId: number): number | null {
-    const product = this.findProduct(productId);
-    return product?.pricingType === PricingType.Weighed
-      ? this.cart.displayWeights()[productId] ?? null
-      : null;
-  }
-
-  private findProduct(productId: number): ProductDto | undefined {
-    return this.products().find((item) => item.id === productId);
+  /** Remembers a card's weight/price choice so it survives navigating away. */
+  protected onPickChange(change: ProductPickChange): void {
+    this.addToCart.setPick(change.productId, change.pick);
   }
 
   protected openProduct(product: ProductDto): void {

@@ -2,39 +2,34 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '@shared/auth';
+import { ApiError, CatalogService, CartService, PricingType, ProductDto } from '@shared/data-access';
 import {
-  ApiError,
-  CatalogService,
-  CartService,
-  PricingType,
-  ProductDto,
-  ProductWeightOptionDto,
-} from '@shared/data-access';
-import {
-  CustomAmountSheet,
-  CustomAmountSelection,
   GuestPhonePrompt,
   QuantityStepper,
+  WeightPricePick,
+  WeightPricePicker,
+  defaultPick,
+  pickWeightKg,
   provideIcons,
 } from '@shared/ui';
-import { formatEgp, formatPackLabel, formatPricePerUnit } from '@shared/utils';
+import { formatEgp, formatPricePerUnit } from '@shared/utils';
 import { ChevronRight, LucideAngularModule, ShoppingBag } from 'lucide-angular';
 import { AddToCartService } from '../cart/add-to-cart.service';
 
 /**
- * Product details (`/product/:id`) — full product info plus the weighed
- * weight-pack picker and the same stepper behaviour as the cards. Adding runs
- * against the real server cart (keyed by the customer's token or a remembered
- * guest phone), so the quantity comes from the cart; the chosen pack is kept
- * locally until an add. The price shown for weighed products is always the
- * API's estimate, clearly labelled.
+ * Product details (`/product/:id`) — full product info plus the same weight/
+ * price control as the cards, in its larger presentation, and the same stepper
+ * behaviour. Adding runs against the real server cart (keyed by the customer's
+ * token or a remembered guest phone), so the quantity comes from the cart; the
+ * chosen weight or amount is remembered by `AddToCartService`. The price shown
+ * for weighed products is the API's, clearly labelled as an estimate.
  */
 @Component({
   selector: 'mp-product-details-page',
   imports: [
     RouterLink,
     QuantityStepper,
-    CustomAmountSheet,
+    WeightPricePicker,
     GuestPhonePrompt,
     LucideAngularModule,
   ],
@@ -54,22 +49,41 @@ export class ProductDetailsPage {
   protected readonly product = signal<ProductDto | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** The cart's quantity for this product — the stepper's server truth. */
-  protected readonly quantity = computed(
-    () => this.cart.quantitiesByProduct()[this.product()?.id ?? 0] ?? 0,
-  );
-  protected readonly selectedWeight = signal<number | null>(null);
 
   protected readonly isWeighed = computed(
     () => this.product()?.pricingType === PricingType.Weighed,
   );
 
-  protected readonly activeWeights = computed<ProductWeightOptionDto[]>(() =>
-    (this.product()?.weightOptions ?? []).filter((option) => option.isActive),
-  );
+  /** The persisted choice for this product, or null before the shopper touched it. */
+  protected readonly pick = computed<WeightPricePick | null>(() => {
+    const product = this.product();
+    return product ? this.addToCart.pickFor(product.id) ?? null : null;
+  });
+
+  /** The weight the current choice resolves to (a preset pack or a custom amount). */
+  protected readonly selectedWeightKg = computed<number | null>(() => {
+    const product = this.product();
+    if (!product) return null;
+    return pickWeightKg(product, this.pick() ?? defaultPick(product));
+  });
+
+  /** The cart's quantity for the line matching the current choice. */
+  protected readonly quantity = computed(() => {
+    const product = this.product();
+    if (!product) return 0;
+    const lines = this.cart.cart().items.filter((item) => item.productId === product.id);
+    if (product.pricingType !== PricingType.Weighed) {
+      return lines.reduce((total, item) => total + item.quantity, 0);
+    }
+    const weight = this.selectedWeightKg();
+    if (weight === null) return 0;
+    return lines
+      .filter((item) => item.weightKg !== null && Math.abs(item.weightKg - weight) < 0.0001)
+      .reduce((total, item) => total + item.quantity, 0);
+  });
 
   protected readonly canAdjust = computed(
-    () => !this.isWeighed() || this.selectedWeight() !== null,
+    () => !this.isWeighed() || this.selectedWeightKg() !== null,
   );
 
   protected readonly priceText = computed(() => {
@@ -80,9 +94,6 @@ export class ProductDetailsPage {
       ? formatPricePerUnit(value, product.unit)
       : formatEgp(value);
   });
-
-  /** Whether the custom-amount control is open for this product. */
-  protected readonly customAmountOpen = signal(false);
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -104,46 +115,28 @@ export class ProductDetailsPage {
     }
   }
 
-  protected weightLabel(weightKg: number): string {
-    return formatPackLabel(weightKg);
-  }
-
-  protected estimatedPrice(option: ProductWeightOptionDto): string {
-    return formatEgp(option.estimatedPrice);
-  }
-
-  protected selectWeight(weightKg: number): void {
-    this.selectedWeight.set(weightKg);
+  /** Remembers the weight/price choice; the picker itself is the display. */
+  protected onPickChange(pick: WeightPricePick): void {
     const product = this.product();
-    if (product) this.addToCart.chooseWeight(product.id, weightKg);
+    if (product) this.addToCart.setPick(product.id, pick);
   }
 
   protected onQuantity(quantity: number): void {
     const product = this.product();
     if (!product) return;
-    this.addToCart.setQuantity(product.id, quantity, this.isWeighed() ? this.selectedWeight() : null);
-  }
-
-  /** Opens the custom-amount control for this weighed product. */
-  protected openCustomAmount(): void {
-    this.customAmountOpen.set(true);
-  }
-
-  protected closeCustomAmount(): void {
-    this.customAmountOpen.set(false);
-  }
-
-  /** Adds the chosen weight as its own cart line, then closes the control. */
-  protected onCustomAdded(selection: CustomAmountSelection): void {
-    this.addToCart.addWeighedLine(selection.productId, selection.weightKg);
-    this.customAmountOpen.set(false);
+    if (this.isWeighed()) {
+      const weight = this.selectedWeightKg();
+      if (weight === null) return;
+      this.addToCart.setWeighedQuantity(product.id, weight, quantity);
+      return;
+    }
+    this.addToCart.setQuantity(product.id, quantity, null);
   }
 
   private load(id: number): void {
     this.loading.set(true);
     this.error.set(null);
     this.product.set(null);
-    this.selectedWeight.set(null);
 
     this.catalog
       .getProduct(id)
@@ -151,11 +144,6 @@ export class ProductDetailsPage {
       .subscribe({
         next: (product) => {
           this.product.set(product);
-          const options = (product?.weightOptions ?? []).filter((option) => option.isActive);
-          if (product?.pricingType === PricingType.Weighed && options.length) {
-            const fromCart = this.cart.displayWeights()[product.id];
-            this.selectedWeight.set(fromCart ?? options[0].weightKg);
-          }
           this.loading.set(false);
         },
         error: (error: ApiError) => {

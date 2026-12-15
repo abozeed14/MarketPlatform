@@ -51,29 +51,18 @@
       </div>
 
       <div class="field">
-        <label>اختار العبوة</label>
-        <div class="packs" role="group" aria-label="اختار العبوة">
-          @for (option of activeWeights(); track option.weightKg) {
-            <button
-              type="button"
-              class="pack"
-              [class.on]="option.weightKg === selectedWeight()"
-              [attr.aria-pressed]="option.weightKg === selectedWeight()"
-              (click)="selectWeight(option.weightKg)"
-            >
-              {{ weightLabel(option.weightKg) }} · {{ estimatedPrice(option) }}
-            </button>
-          }
-          <button type="button" class="pack pack-custom" (click)="openCustomAmount()">
-            بمبلغ معين
-          </button>
-        </div>
+        <mp-weight-price-picker
+          size="detail"
+          [product]="item"
+          [pick]="pick()"
+          (pickChange)="onPickChange($event)"
+        />
       </div>
     }
 
     @if (item.isAvailable) {
       <div class="qrow">
-        <span class="qlabel">الكمية@if (selectedWeight(); as weight) { · {{ weightLabel(weight) }} }</span>
+        <span class="qlabel">الكمية</span>
         <div class="qstep">
           <mp-quantity-stepper
             variant="dark"
@@ -89,9 +78,3 @@
     }
   </div>
 }
-
-<mp-custom-amount-sheet
-  [product]="customAmountOpen() ? product() : null"
-  (closed)="closeCustomAmount()"
-  (added)="onCustomAdded($event)"
-/>

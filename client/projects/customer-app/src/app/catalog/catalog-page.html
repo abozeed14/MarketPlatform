@@ -29,12 +29,11 @@
 } @else {
   <mp-product-grid
     [products]="products()"
-    [quantities]="quantities()"
-    [selectedWeights]="selectedWeights()"
+    [lines]="lines()"
+    [picks]="picks()"
     (quantityChange)="onQuantity($event)"
-    (weightChange)="onWeight($event)"
+    (pickChange)="onPickChange($event)"
     (open)="openProduct($event)"
-    (customAmount)="onCustomAmount($event)"
   />
 
   @if (totalPages() > 1) {
@@ -50,8 +49,3 @@
   }
 }
 
-<mp-custom-amount-sheet
-  [product]="customAmountProduct()"
-  (closed)="closeCustomAmount()"
-  (added)="onCustomAdded($event)"
-/>
