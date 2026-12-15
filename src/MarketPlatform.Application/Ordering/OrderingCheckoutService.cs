@@ -81,7 +81,7 @@ public sealed partial class OrderingService
         {
             if (!products.TryGetValue(item.ProductId, out var product) ||
                 !product.IsActive || !product.IsAvailable ||
-                !IsValidOrderWeight(product, item.WeightKg))
+                !IsValidRequestedWeight(product, item.WeightKg))
                 return ProductUnavailable<OrderDto>();
         }
 
@@ -99,7 +99,7 @@ public sealed partial class OrderingService
             {
                 ProductId = product.Id,
                 ProductNameSnapshot = product.NameAr,
-                UnitPriceSnapshot = product.PricePerUnit,
+                UnitPriceSnapshot = EffectiveUnitPrice(product),
                 Qty = item.Quantity,
                 RequestedWeightKg = item.WeightKg,
                 EstimatedPrice = estimate,
@@ -383,14 +383,6 @@ public sealed partial class OrderingService
 
         _db.DeliverySlotInstances.Attach(slot);
         return (slot, null);
-    }
-
-    private static bool IsValidOrderWeight(Product product, decimal? weightKg)
-    {
-        if (product.PricingType == PricingType.Fixed)
-            return !weightKg.HasValue;
-        return weightKg.HasValue &&
-            product.WeightOptions.Any(option => option.IsActive && option.WeightKg == weightKg.Value);
     }
 
 }

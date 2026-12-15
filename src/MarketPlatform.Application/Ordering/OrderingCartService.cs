@@ -41,7 +41,7 @@ public sealed partial class OrderingService
         if (!product.IsActive || !product.IsAvailable)
             return ProductUnavailable<CartDto>();
 
-        var priceFailure = ValidateRequestedPrice(product, request.WeightKg, weightedFailure: false);
+        var priceFailure = ValidateRequestedPrice(product, request.WeightKg);
         if (priceFailure is not null)
             return priceFailure;
 
@@ -84,7 +84,7 @@ public sealed partial class OrderingService
             return ProductUnavailable<CartDto>();
 
         var weight = request.WeightKg ?? item.RequestedWeightKg;
-        var priceFailure = ValidateRequestedPrice(product, weight, weightedFailure: false);
+        var priceFailure = ValidateRequestedPrice(product, weight);
         if (priceFailure is not null)
             return priceFailure;
 
@@ -178,7 +178,7 @@ public sealed partial class OrderingService
                 product.NameAr,
                 product.ImageUrl,
                 product.PricingType,
-                product.PricePerUnit,
+                EffectiveUnitPrice(product),
                 item.Qty,
                 item.RequestedWeightKg,
                 item.ItemNote,
@@ -194,22 +194,16 @@ public sealed partial class OrderingService
                 : null);
     }
 
-    private static Result<CartDto>? ValidateRequestedPrice(
-        Product product,
-        decimal? weightKg,
-        bool weightedFailure)
+    private static Result<CartDto>? ValidateRequestedPrice(Product product, decimal? weightKg)
     {
         if (product.PricingType == PricingType.Fixed)
             return weightKg.HasValue
                 ? ValidationFailure<CartDto>("لا يمكن تحديد وزن لمنتج بسعر ثابت")
                 : null;
 
-        if (!weightKg.HasValue ||
-            !product.WeightOptions.Any(option => option.IsActive && option.WeightKg == weightKg.Value))
-            return weightedFailure
-                ? ProductUnavailable<CartDto>()
-                : ValidationFailure<CartDto>("اختر وزناً متاحاً من الأوزان المحددة للمنتج");
-        return null;
+        return IsValidRequestedWeight(product, weightKg)
+            ? null
+            : ValidationFailure<CartDto>(WeightOutOfRangeMessage(product));
     }
 
     private static decimal CalculateEstimatedLine(Product product, int quantity, decimal? weightKg)
@@ -217,6 +211,6 @@ public sealed partial class OrderingService
         var unitCount = product.PricingType == PricingType.Weighed
             ? weightKg!.Value
             : 1m;
-        return Money(product.PricePerUnit * unitCount * quantity);
+        return Money(EffectiveUnitPrice(product) * unitCount * quantity);
     }
 }

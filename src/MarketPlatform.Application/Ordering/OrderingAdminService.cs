@@ -207,14 +207,13 @@ public sealed partial class OrderingService
 
             var wasWeighed = item.RequestedWeightKg.HasValue;
             if ((replacement.PricingType == PricingType.Weighed) != wasWeighed ||
-                wasWeighed && !replacement.WeightOptions.Any(option =>
-                    option.IsActive && option.WeightKg == item.RequestedWeightKg))
+                !IsValidRequestedWeight(replacement, item.RequestedWeightKg))
                 return ValidationFailure<OrderDto>("المنتج البديل لا يطابق طريقة تسعير المنتج الأصلي");
 
             var oldValue = $"{item.ProductId}; {item.ProductNameSnapshot}; {item.EstimatedPrice}";
             item.ProductId = replacement.Id;
             item.ProductNameSnapshot = replacement.NameAr;
-            item.UnitPriceSnapshot = replacement.PricePerUnit;
+            item.UnitPriceSnapshot = EffectiveUnitPrice(replacement);
             item.EstimatedPrice = EstimateSnapshotPrice(item);
             item.FinalPrice = item.EstimatedPrice;
             item.IsSubstituted = true;
