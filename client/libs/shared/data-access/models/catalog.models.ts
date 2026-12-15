@@ -105,10 +105,33 @@ export interface UpdateProductRequest {
   maxWeightKg?: number | null;
 }
 
+/** §2.12 — renames / re-images a category (no parent or sort change). */
+export interface UpdateCategoryRequest {
+  nameAr: string;
+  nameEn?: string | null;
+  /** Absolute http/https URL, or `null`/omitted to clear the image. */
+  imageUrl?: string | null;
+}
+
 export interface SetAvailabilityRequest {
   isAvailable: boolean;
 }
 
 export interface SetWeightOptionsRequest {
   weightKgOptions: number[];
+}
+
+/** §2.13 — must always be sent explicitly (never omitted). */
+export interface SetCategoryActiveRequest {
+  isActive: boolean;
+}
+
+/** §2.14 — the admin-chosen featured flag. */
+export interface SetFeaturedRequest {
+  isFeatured: boolean;
+}
+
+/** §2.15 — the offer percentage; `null` clears the offer. */
+export interface SetOfferRequest {
+  discountPercent: number | null;
 }

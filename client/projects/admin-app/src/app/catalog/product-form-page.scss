@@ -1,0 +1,108 @@
+// Product create/edit screen. Shared vocabulary (.page-head, .state, .err,
+// .field, .hint, .seg, .btn*, .admin-card, .switch*, .toast, .img-preview) lives
+// in the global stylesheets; this file only holds the few blocks unique to it.
+:host {
+  display: block;
+}
+
+.back-row {
+  margin-top: 14px;
+}
+
+.back-row .btn {
+  gap: 8px;
+}
+
+// --- card headings (the shared .admin-card only sizes the box) ------------
+.admin-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.card-sub {
+  margin: 0 0 14px;
+  color: var(--ink2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+// --- read-only field value (category / pricing type when editing) ---------
+.read-only {
+  margin: 0;
+  min-block-size: 52px;
+  padding: 14px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px 12px 12px 3px;
+  background: var(--surface2);
+  color: var(--ink2);
+  font-weight: 700;
+}
+
+// --- hints that carry an icon --------------------------------------------
+.field .hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.field .hint lucide-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+// --- weight packs ---------------------------------------------------------
+.packs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.pack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pack .switch {
+  inline-size: 100%;
+  justify-content: space-between;
+}
+
+.pack-price {
+  padding-inline-start: 4px;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pack-price.muted {
+  color: var(--ink2);
+  font-family: inherit;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+// --- form actions --------------------------------------------------------
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.form-actions .btn {
+  inline-size: auto;
+  min-inline-size: 150px;
+}
+
+@media (max-width: 640px) {
+  .form-actions .btn {
+    flex: 1;
+    min-inline-size: 120px;
+  }
+}

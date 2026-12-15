@@ -1,0 +1,417 @@
+<div class="page-head">
+  <h1>{{ isNew() ? 'منتج جديد' : 'تعديل المنتج' }}</h1>
+  <p>
+    @if (isNew()) {
+      املأ البيانات الأساسية واحفظ. بعد الحفظ هتنقل لصفحة التعديل عشان تظبط الأوزان
+      والتمييز والعرض.
+    } @else {
+      عدّل بيانات المنتج واحفظ، والتغيير بيظهر في تطبيق العملاء فورًا. التوفر
+      والتمييز والعرض لكل واحدة زرار لوحدها.
+    }
+  </p>
+</div>
+
+<div class="back-row">
+  <a class="btn btn-ghost sm" routerLink="/catalog/products">
+    <lucide-icon name="arrow-right" [size]="16" aria-hidden="true" />
+    رجوع للمنتجات
+  </a>
+</div>
+
+@if (toast(); as t) {
+  <div class="toast" [class.ok]="t.kind === 'ok'" [class.bad]="t.kind === 'err'" role="status">
+    <lucide-icon
+      [name]="t.kind === 'ok' ? 'circle-check' : 'triangle-alert'"
+      [size]="18"
+      aria-hidden="true"
+    />
+    <span>{{ t.text }}</span>
+    <button type="button" class="toast-x" aria-label="إغلاق التنبيه" (click)="dismissToast()">
+      <lucide-icon name="x" [size]="16" aria-hidden="true" />
+    </button>
+  </div>
+}
+
+@if (!isNew() && loading()) {
+  <p class="state">بنحمّل بيانات المنتج…</p>
+} @else if (!isNew() && errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+  <button type="button" class="btn btn-ghost retry" (click)="retry()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    حاول تاني
+  </button>
+} @else {
+  <!-- main form: create (§2.5) / edit (§2.6) -->
+  <form class="admin-card" (submit)="submit($event)" novalidate>
+    <h2>{{ isNew() ? 'البيانات الأساسية' : 'بيانات المنتج' }}</h2>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="pNameAr">الاسم بالعربي</label>
+        <input
+          id="pNameAr"
+          type="text"
+          dir="auto"
+          autocomplete="off"
+          [value]="nameAr()"
+          (input)="onNameArInput($event)"
+          placeholder="مثال: طماطم بلدي"
+        />
+      </div>
+
+      <div class="field">
+        <label for="pNameEn">الاسم بالإنجليزي (اختياري)</label>
+        <input
+          id="pNameEn"
+          type="text"
+          dir="ltr"
+          autocomplete="off"
+          [value]="nameEn()"
+          (input)="onNameEnInput($event)"
+          placeholder="Tomatoes"
+        />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="pDesc">الوصف (اختياري)</label>
+      <textarea
+        id="pDesc"
+        rows="3"
+        dir="auto"
+        [value]="description()"
+        (input)="onDescriptionInput($event)"
+        placeholder="سطر أو سطرين عن المنتج للعميل."
+      ></textarea>
+    </div>
+
+    <div class="field">
+      <label for="pImage">رابط الصورة (اختياري)</label>
+      <input
+        id="pImage"
+        type="url"
+        dir="ltr"
+        autocomplete="off"
+        [value]="imageUrl()"
+        (input)="onImageUrlInput($event)"
+        placeholder="https://example.com/product.jpg"
+      />
+      @if (imageUrl().trim() && !isValidImage(imageUrl())) {
+        <p class="hint bad">الرابط لازم يكون رابط كامل يبدأ بـ http أو https.</p>
+      } @else if (!imageUrl().trim()) {
+        <p class="hint">سيبه فاضي لو مفيش صورة للمنتج.</p>
+      }
+    </div>
+
+    <div class="img-preview">
+      @if (isValidImage(imageUrl())) {
+        <img [src]="imageUrl()" alt="معاينة صورة المنتج" />
+      } @else {
+        <span class="ph">
+          <lucide-icon name="image-plus" [size]="20" aria-hidden="true" />
+          معاينة الصورة هتظهر هنا
+        </span>
+      }
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="pCategory">القسم</label>
+        @if (isNew()) {
+          <select id="pCategory" class="filter-select" (change)="onCategoryChange($event)">
+            <option value="" [selected]="categoryId() === null">اختر قسم…</option>
+            @for (category of categories(); track category.id) {
+              <option [value]="category.id" [selected]="categoryId() === category.id">
+                {{ category.nameAr }}
+              </option>
+            }
+          </select>
+          <p class="hint">الأقسام الموقوفة مش بتظهر هنا.</p>
+        } @else {
+          <p class="read-only">{{ categoryName() }}</p>
+          <p class="hint">القسم مش بيتغيّر من هنا.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label>طريقة البيع</label>
+        @if (isNew()) {
+          <div class="seg" role="group" aria-label="طريقة البيع">
+            <button
+              type="button"
+              [class.on]="pricingType() === PricingType.Fixed"
+              (click)="setPricingType(PricingType.Fixed)"
+            >
+              <b>بالقطعة</b>
+            </button>
+            <button
+              type="button"
+              [class.on]="pricingType() === PricingType.Weighed"
+              (click)="setPricingType(PricingType.Weighed)"
+            >
+              <b>بالوزن</b>
+            </button>
+          </div>
+          <p class="hint">طريقة البيع مش بتتغيّر بعد الإنشاء.</p>
+        } @else {
+          <p class="read-only">{{ pricingTypeLabel[product()!.pricingType] }}</p>
+          <p class="hint">طريقة البيع مش بتتغيّر بعد الإنشاء.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="pUnit">وحدة البيع</label>
+        <input
+          id="pUnit"
+          type="text"
+          dir="ltr"
+          autocomplete="off"
+          [value]="unit()"
+          (input)="onUnitInput($event)"
+          placeholder="Kg"
+        />
+        <p class="hint">المتوقع: {{ commonUnits.join(' / ') }}</p>
+      </div>
+
+      <div class="field">
+        <label for="pPrice">السعر للوحدة (ج.م)</label>
+        <input
+          id="pPrice"
+          type="number"
+          min="0"
+          step="0.01"
+          dir="ltr"
+          inputmode="decimal"
+          [value]="pricePerUnit()"
+          (input)="onPriceInput($event)"
+          placeholder="25"
+        />
+        <p class="hint">لازم يكون رقم أكبر من صفر.</p>
+      </div>
+    </div>
+
+    @if (isWeighed()) {
+      <div class="field">
+        <label>البيع بالوزن</label>
+        @if (isNew()) {
+          <p class="hint">
+            الوزن المخصص بيتراوح افتراضيًا من {{ formatAmount(defaultMin) }} لـ
+            {{ formatAmount(defaultMax) }} كجم، وتقدر تظبطه بعد ما تحفظ المنتج.
+          </p>
+        } @else {
+          <div class="form-grid">
+            <div class="field">
+              <label for="pMin">أقل وزن مخصص (كجم)</label>
+              <input
+                id="pMin"
+                type="number"
+                min="0"
+                step="0.01"
+                dir="ltr"
+                inputmode="decimal"
+                [value]="minWeightKg()"
+                (input)="onMinWeightInput($event)"
+                [placeholder]="formatAmount(defaultMin)"
+              />
+            </div>
+            <div class="field">
+              <label for="pMax">أكبر وزن مخصص (كجم)</label>
+              <input
+                id="pMax"
+                type="number"
+                min="0"
+                step="0.01"
+                dir="ltr"
+                inputmode="decimal"
+                [value]="maxWeightKg()"
+                (input)="onMaxWeightInput($event)"
+                [placeholder]="formatAmount(defaultMax)"
+              />
+            </div>
+          </div>
+          <p class="hint">
+            سيبه فاضي لاستخدام القيم الافتراضية ({{ formatAmount(defaultMin) }} –
+            {{ formatAmount(defaultMax) }} كجم). لازم أقل وزن ≤ أكبر وزن، والاتنين أكبر من صفر.
+          </p>
+        }
+      </div>
+    }
+
+    @if (!isNew()) {
+      <div class="field">
+        <label>حالة المنتج</label>
+        <button
+          type="button"
+          class="switch"
+          role="switch"
+          [class.on]="isActive()"
+          [attr.aria-checked]="isActive()"
+          (click)="toggleActive()"
+        >
+          <lucide-icon name="power" [size]="18" aria-hidden="true" />
+          <span class="switch-label">
+            {{ isActive() ? 'المنتج نشط' : 'المنتج موقوف — مش هيظهر في تطبيق العملاء' }}
+          </span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+      </div>
+    } @else {
+      <p class="hint">
+        <lucide-icon name="info" [size]="16" aria-hidden="true" />
+        المنتج الجديد بيتعمل نشط ومتاح للعملاء فورًا.
+      </p>
+    }
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-green" [disabled]="saving()">
+        <lucide-icon name="save" [size]="18" aria-hidden="true" />
+        {{ saving() ? 'بنحفظ…' : isNew() ? 'إنشاء المنتج' : 'حفظ التعديل' }}
+      </button>
+      <a class="btn btn-ghost" routerLink="/catalog/products">رجوع</a>
+    </div>
+  </form>
+
+  <!-- weight options: §2.5 on create, its own §2.8 save when editing -->
+  @if (isWeighed()) {
+    <div class="admin-card">
+      <h2>
+        <lucide-icon name="scale" [size]="18" aria-hidden="true" />
+        باكتيتات الوزن
+      </h2>
+      <p class="card-sub">
+        اختار الباكتيتات المعروضة للعميل. السعر التقديري لكل باكت بيتحسب في السيرفر —
+        وبعد الحفظ بس بيظهر هنا.
+      </p>
+
+      <div class="packs">
+        @for (weightKg of presetPacks; track weightKg) {
+          <div class="pack" [class.on]="isPackOn(weightKg)">
+            <button
+              type="button"
+              class="switch"
+              role="switch"
+              [class.on]="isPackOn(weightKg)"
+              [attr.aria-checked]="isPackOn(weightKg)"
+              [disabled]="busy()"
+              (click)="togglePack(weightKg)"
+            >
+              <span class="switch-label">{{ formatPackLabel(weightKg) }}</span>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </button>
+            @if (!isNew()) {
+              @if (estimatedPrice(weightKg) !== null) {
+                <span class="pack-price">{{ formatEgp(estimatedPrice(weightKg)!) }}</span>
+              } @else {
+                <span class="pack-price muted">السعر بعد الحفظ</span>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      @if (isNew()) {
+        <p class="hint">
+          <lucide-icon name="info" [size]="16" aria-hidden="true" />
+          الباكتيتات المختارة بتتحفظ مع المنتج، والسعر التقديري بيظهر بعد الحفظ.
+        </p>
+      } @else {
+        <div class="row-actions">
+          <button type="button" class="btn btn-green sm" [disabled]="busy()" (click)="savePacks()">
+            <lucide-icon name="save" [size]="16" aria-hidden="true" />
+            حفظ الباكتيتات
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (product(); as p) {
+    <!-- availability (§2.7) -->
+    <div class="admin-card">
+      <h2>التوفر للعملاء</h2>
+      <p class="card-sub">
+        المفتاح ده بيظهر ويخفي المنتج في تطبيق العملاء على طول — وده أكتر زرار مشغول
+        في اللوحة.
+      </p>
+      <button
+        type="button"
+        class="switch switch-lg"
+        role="switch"
+        [class.on]="p.isAvailable"
+        [attr.aria-checked]="p.isAvailable"
+        [disabled]="busy()"
+        (click)="toggleAvailability()"
+      >
+        <span class="switch-label">
+          {{ p.isAvailable ? 'متوفر للبيع — يظهر للعملاء' : 'غير متوفر — مخفي عن العملاء' }}
+        </span>
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+      </button>
+    </div>
+
+    <!-- featured (§2.14) + offer (§2.15) -->
+    <div class="admin-card">
+      <h2>التمييز والعروض</h2>
+
+      <div class="field">
+        <label>المنتج المميز</label>
+        <button
+          type="button"
+          class="switch"
+          role="switch"
+          [class.on]="p.isFeatured"
+          [attr.aria-checked]="p.isFeatured"
+          [disabled]="busy()"
+          (click)="toggleFeatured()"
+        >
+          <lucide-icon name="star" [size]="18" aria-hidden="true" />
+          <span class="switch-label">
+            {{ p.isFeatured ? 'مميز — ظاهر في المنتجات المميزة' : 'مش مميز' }}
+          </span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+        <p class="hint">
+          <lucide-icon name="info" [size]="16" aria-hidden="true" />
+          للتوجيه بس: شريط المنتجات المميزة بياخد لحد {{ formatAmount(featuredLimit) }} منتج،
+          وشريط الأكثر طلبًا لحد {{ formatAmount(mostRequestedLimit) }}.
+        </p>
+      </div>
+
+      <div class="field">
+        <label for="pOffer">خصم العرض ٪</label>
+        <input
+          id="pOffer"
+          type="number"
+          min="1"
+          max="100"
+          step="1"
+          dir="ltr"
+          inputmode="decimal"
+          [value]="offerPercent()"
+          (input)="onOfferInput($event)"
+          placeholder="15"
+        />
+        @if (hasDiscount()) {
+          <p class="hint">
+            العرض الحالي: خصم {{ formatAmount(p.discountPercent!) }}٪ — السعر بعد الخصم
+            {{ formatPricePerUnit(p.discountedPrice!, p.unit) }}
+          </p>
+        } @else {
+          <p class="hint">سيبه فاضي لو مفيش عرض. النسبة من ١ لـ ١٠٠٪.</p>
+        }
+        <div class="row-actions">
+          <button type="button" class="btn btn-green sm" [disabled]="busy()" (click)="applyOffer()">
+            <lucide-icon name="badge-percent" [size]="16" aria-hidden="true" />
+            {{ hasDiscount() ? 'تعديل الخصم' : 'تطبيق الخصم' }}
+          </button>
+          @if (hasDiscount()) {
+            <button type="button" class="btn btn-offer sm" [disabled]="busy()" (click)="clearOffer()">
+              <lucide-icon name="x" [size]="16" aria-hidden="true" />
+              إزالة العرض
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+}

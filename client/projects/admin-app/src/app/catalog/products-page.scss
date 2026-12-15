@@ -1,0 +1,199 @@
+// Products list. Shared vocabulary (.admin-card, .badge, .tag, .switch, .btn,
+// .modal*, .toast, .filter-select, .state, .err, .empty, .count, .pager classes
+// are partly local) lives in the shared stylesheets; only the row layout and
+// toolbar live here.
+:host {
+  display: block;
+}
+
+// --- toolbar ---
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.toolbar .btn {
+  min-inline-size: 92px;
+  min-block-size: 48px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 200px;
+  min-inline-size: 200px;
+  min-block-size: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  color: var(--ink2);
+}
+
+.search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.search-clear {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.refresh,
+.add {
+  gap: 8px;
+}
+
+.retry {
+  margin-top: 12px;
+}
+
+// --- product card ---
+.prod.off {
+  border-color: var(--offer-soft);
+}
+
+.prod-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.prod-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 76px;
+  block-size: 76px;
+  overflow: hidden;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface2);
+  color: var(--ink2);
+}
+
+.prod-thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.prod-main {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.prod-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.prod-name b {
+  font-size: 17px;
+}
+
+.prod-name small {
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.prod-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.tag {
+  padding: 3px 11px;
+  border-radius: 99px;
+  background: var(--surface2);
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.prod-price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 9px;
+}
+
+.prod-price b {
+  font-family: var(--font-heading);
+  font-size: 18px;
+}
+
+.prod-price s {
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+// --- controls ---
+.prod-controls {
+  margin-top: 14px;
+}
+
+// --- pager ---
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.pager .btn {
+  inline-size: auto;
+  min-inline-size: 96px;
+}
+
+.pager-info {
+  color: var(--ink2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .search {
+    flex-basis: 100%;
+    min-block-size: 46px;
+  }
+
+  .toolbar .btn {
+    flex: 1;
+    min-inline-size: 72px;
+  }
+
+  .add {
+    flex-basis: 100%;
+  }
+
+  .prod-thumb {
+    inline-size: 62px;
+    block-size: 62px;
+  }
+
+  .prod-name b {
+    font-size: 15.5px;
+  }
+}

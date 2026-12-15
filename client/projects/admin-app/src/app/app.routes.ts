@@ -7,9 +7,9 @@ import { roleGuard } from '@shared/auth';
  * `/login` and `/forbidden` are chrome-free screens; everything else renders
  * inside the `AdminShell` and is gated by the shared `roleGuard`
  * (`Admin`/`Staff` only). The API remains the real security boundary — the
- * guard only shapes navigation. Because the shell is a task that has not been
- * built yet (catalog, delivery, settings, notifications), its nav lists those
- * sections as disabled "قريبًا" items rather than dead links.
+ * guard only shapes navigation. Catalog is live; delivery, store settings and
+ * notifications are still to be built, so the shell lists those as disabled
+ * "قريبًا" items rather than dead links.
  */
 export const routes: Routes = [
   {
@@ -37,6 +37,38 @@ export const routes: Routes = [
         path: 'orders/:orderNumber',
         title: 'تفاصيل الطلب — لوحة تحكم ماركت الاقصي',
         loadComponent: () => import('./orders/order-details-page').then((m) => m.OrderDetailsPage),
+      },
+      {
+        path: 'catalog',
+        title: 'الكتالوج — لوحة تحكم ماركت الاقصي',
+        loadComponent: () => import('./catalog/catalog-shell').then((m) => m.CatalogShell),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'products' },
+          {
+            path: 'products',
+            title: 'المنتجات — لوحة تحكم ماركت الاقصي',
+            loadComponent: () =>
+              import('./catalog/products-page').then((m) => m.ProductsPage),
+          },
+          {
+            path: 'products/new',
+            title: 'منتج جديد — لوحة تحكم ماركت الاقصي',
+            loadComponent: () =>
+              import('./catalog/product-form-page').then((m) => m.ProductFormPage),
+          },
+          {
+            path: 'products/:id',
+            title: 'تعديل المنتج — لوحة تحكم ماركت الاقصي',
+            loadComponent: () =>
+              import('./catalog/product-form-page').then((m) => m.ProductFormPage),
+          },
+          {
+            path: 'categories',
+            title: 'الأقسام — لوحة تحكم ماركت الاقصي',
+            loadComponent: () =>
+              import('./catalog/categories-page').then((m) => m.CategoriesPage),
+          },
+        ],
       },
     ],
   },

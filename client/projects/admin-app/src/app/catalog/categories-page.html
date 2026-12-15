@@ -1,0 +1,229 @@
+<div class="page-head">
+  <h1>الأقسام</h1>
+  <p>
+    كل الأقسام بالترتيب، مع عدد المنتجات النشطة في كل قسم. تقدر تضيف قسم بصورة،
+    تعدّله، أو توقّفه مؤقتًا لحد ما تجهّزه.
+  </p>
+</div>
+
+<div class="toolbar">
+  <button type="button" class="btn btn-green add" [disabled]="busy()" (click)="openCreate()">
+    <lucide-icon name="plus" [size]="18" aria-hidden="true" />
+    <span>قسم جديد</span>
+  </button>
+  <button type="button" class="btn btn-ghost refresh" [disabled]="loading()" (click)="reload()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    <span>تحديث</span>
+  </button>
+</div>
+
+@if (toast(); as t) {
+  <div class="toast" [class.ok]="t.kind === 'ok'" [class.bad]="t.kind === 'err'" role="status">
+    <lucide-icon
+      [name]="t.kind === 'ok' ? 'circle-check' : 'triangle-alert'"
+      [size]="18"
+      aria-hidden="true"
+    />
+    <span>{{ t.text }}</span>
+    <button type="button" class="toast-x" aria-label="إغلاق التنبيه" (click)="dismissToast()">
+      <lucide-icon name="x" [size]="16" aria-hidden="true" />
+    </button>
+  </div>
+}
+
+@if (loading() && !categories().length) {
+  <p class="state">بنحمّل الأقسام…</p>
+} @else if (errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+  <button type="button" class="btn btn-ghost retry" (click)="reload()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    حاول تاني
+  </button>
+} @else if (categories().length) {
+  <p class="count">
+    {{ formatAmount(totalCount()) }} قسم — {{ formatAmount(activeCount()) }} نشط
+  </p>
+
+  @for (category of categories(); track category.id) {
+    <div class="admin-card">
+      <div class="admin-card-head">
+        <span class="cat-thumb">
+          @if (category.imageUrl) {
+            <img [src]="category.imageUrl" [alt]="category.nameAr" />
+          } @else {
+            <lucide-icon name="image" [size]="22" aria-hidden="true" />
+          }
+        </span>
+
+        <span class="names">
+          <b>{{ category.nameAr }}</b>
+          @if (category.nameEn) {
+            <small dir="ltr">{{ category.nameEn }}</small>
+          }
+        </span>
+
+        @if (category.isActive) {
+          <span class="badge badge-active">نشط</span>
+        } @else {
+          <span class="badge badge-muted">موقوف</span>
+        }
+
+        <span class="spacer"></span>
+
+        <span class="tag" title="عدد المنتجات النشطة">
+          <lucide-icon name="hash" [size]="14" aria-hidden="true" />
+          {{ formatAmount(category.productCount) }} منتج
+        </span>
+      </div>
+
+      <div class="row-actions">
+        <button type="button" class="btn btn-ghost sm" [disabled]="busy()" (click)="openEdit(category)">
+          <lucide-icon name="pencil" [size]="16" aria-hidden="true" />
+          تعديل
+        </button>
+        @if (category.isActive) {
+          <button
+            type="button"
+            class="btn btn-offer sm"
+            [disabled]="busy()"
+            (click)="requestToggleActive(category)"
+          >
+            <lucide-icon name="power" [size]="16" aria-hidden="true" />
+            إيقاف
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-green sm"
+            [disabled]="busy()"
+            (click)="requestToggleActive(category)"
+          >
+            <lucide-icon name="power" [size]="16" aria-hidden="true" />
+            تشغيل
+          </button>
+        }
+      </div>
+    </div>
+  }
+} @else {
+  <div class="empty">
+    <lucide-icon name="folder-tree" [size]="46" [strokeWidth]="1.6" aria-hidden="true" />
+    <div class="big">لسه مفيش أقسام</div>
+    <p>ابدأ بإضافة أول قسم مع صورة عشان يظهر في تطبيق العملاء.</p>
+  </div>
+}
+
+<!-- create / edit dialog -->
+@if (editor(); as draft) {
+  <div class="modal-scrim" role="dialog" aria-modal="true" aria-label="بيانات القسم">
+    <div class="modal">
+      <h3>{{ draft.mode === 'create' ? 'قسم جديد' : 'تعديل القسم' }}</h3>
+      <p>
+        @if (draft.mode === 'create') {
+          القسم الجديد بيتعمل نشط فورًا. الصورة اختيارية.
+        } @else {
+          التعديل بيغيّر الاسم والصورة بس. الترتيب مش بيتغيّر من هنا.
+        }
+      </p>
+
+      <form (submit)="saveEditor($event)" novalidate>
+        <div class="field">
+          <label for="catNameAr">الاسم بالعربي</label>
+          <input
+            id="catNameAr"
+            type="text"
+            dir="auto"
+            autocomplete="off"
+            [value]="draft.nameAr"
+            (input)="onNameArInput($event)"
+            placeholder="مثال: خضروات وفاكهة"
+          />
+        </div>
+
+        <div class="field">
+          <label for="catNameEn">الاسم بالإنجليزي (اختياري)</label>
+          <input
+            id="catNameEn"
+            type="text"
+            dir="ltr"
+            autocomplete="off"
+            [value]="draft.nameEn"
+            (input)="onNameEnInput($event)"
+            placeholder="Fruits and vegetables"
+          />
+        </div>
+
+        <div class="field">
+          <label for="catImage">رابط الصورة (اختياري)</label>
+          <input
+            id="catImage"
+            type="url"
+            dir="ltr"
+            autocomplete="off"
+            [value]="draft.imageUrl"
+            (input)="onImageUrlInput($event)"
+            placeholder="https://example.com/category.jpg"
+          />
+          @if (draft.imageUrl && !isValidImage(draft.imageUrl)) {
+            <p class="hint bad">الرابط لازم يكون رابط كامل يبدأ بـ http أو https.</p>
+          } @else if (!draft.imageUrl) {
+            <p class="hint">سيبه فاضي لو مفيش صورة للقسم.</p>
+          }
+        </div>
+
+        <div class="img-preview">
+          @if (draft.imageUrl && isValidImage(draft.imageUrl)) {
+            <img [src]="draft.imageUrl" alt="معاينة صورة القسم" />
+          } @else {
+            <span class="ph">
+              <lucide-icon name="image-plus" [size]="20" aria-hidden="true" />
+              معاينة الصورة هتظهر هنا
+            </span>
+          }
+        </div>
+
+        @if (draft.mode === 'create') {
+          <div class="field">
+            <label for="catSort">ترتيب الظهور</label>
+            <input
+              id="catSort"
+              type="number"
+              dir="ltr"
+              inputmode="numeric"
+              [value]="draft.sortOrder"
+              (input)="onSortOrderInput($event)"
+            />
+            <p class="hint">الأرقام الأصغر بتظهر الأول. مش هيتغيّر بعد الإنشاء.</p>
+          </div>
+        }
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-green" [disabled]="busy()">
+            {{ draft.mode === 'create' ? 'إنشاء القسم' : 'حفظ التعديل' }}
+          </button>
+          <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="closeEditor()">
+            رجوع
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- confirm dialog -->
+@if (confirmState(); as c) {
+  <div class="modal-scrim" role="dialog" aria-modal="true" [attr.aria-label]="c.title">
+    <div class="modal">
+      <h3>{{ c.title }}</h3>
+      <p>{{ c.body }}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-offer" [disabled]="busy()" (click)="confirmYes()">
+          {{ c.confirmLabel }}
+        </button>
+        <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="confirmNo()">
+          رجوع
+        </button>
+      </div>
+    </div>
+  </div>
+}

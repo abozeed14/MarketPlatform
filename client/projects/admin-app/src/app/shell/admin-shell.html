@@ -17,11 +17,10 @@
         <span>الطلبات</span>
       </a>
 
-      <span class="nav-item soon">
-        <lucide-icon name="store" [size]="18" />
-        <span>المنتجات والأقسام</span>
-        <em>قريبًا</em>
-      </span>
+      <a class="nav-item" routerLink="/catalog" routerLinkActive="on" (click)="closeNav()">
+        <lucide-icon name="package" [size]="18" />
+        <span>الكتالوج</span>
+      </a>
       <span class="nav-item soon">
         <lucide-icon name="truck" [size]="18" />
         <span>التوصيل</span>

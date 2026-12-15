@@ -6,3 +6,6 @@
 // app already uses, so both apps stay visually identical.
 @use 'browse';
 @use 'order';
+// Admin-only vocabulary (modal, big switch, badges, image preview, toolbar
+// select) shared by the catalog screens so their component styles stay small.
+@use 'admin';

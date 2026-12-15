@@ -7,8 +7,8 @@ import {
   LogOut,
   LucideAngularModule,
   Menu,
+  Package,
   Settings,
-  Store,
   Truck,
   X,
 } from 'lucide-angular';
@@ -22,14 +22,14 @@ import { AdminSessionService } from '../core/admin-session.service';
  *
  * Desktop-first: the sidebar is docked at ≥901px and becomes an off-canvas
  * drawer (opened from the topbar) below that, so the panel stays usable on a
- * phone. Catalog, delivery, store settings and notifications are later steps,
- * so their nav entries are disabled "قريبًا" labels — no dead links.
+ * phone. Catalog is live; delivery, store settings and notifications are later
+ * steps, so their nav entries are disabled "قريبًا" labels — no dead links.
  */
 @Component({
   selector: 'mp-admin-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, LucideAngularModule],
   providers: [
-    provideIcons({ Bell, CircleUserRound, ClipboardList, LogOut, Menu, Settings, Store, Truck, X }),
+    provideIcons({ Bell, CircleUserRound, ClipboardList, LogOut, Menu, Package, Settings, Truck, X }),
   ],
   templateUrl: './admin-shell.html',
   styleUrl: './admin-shell.scss',

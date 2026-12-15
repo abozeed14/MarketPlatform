@@ -1,0 +1,82 @@
+// Categories manager. Shared vocabulary (.page-head, .admin-card, .badge, .tag,
+// .switch, .modal*, .toast, .btn, .field, .hint, .img-preview, .state, .err,
+// .empty, .count) comes from the shared stylesheets; only the row layout
+// specifics live here.
+:host {
+  display: block;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.add,
+.refresh {
+  gap: 8px;
+}
+
+.retry {
+  margin-top: 12px;
+}
+
+.cat-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 56px;
+  block-size: 56px;
+  overflow: hidden;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--surface2);
+  color: var(--ink2);
+}
+
+.cat-thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+
+.names b {
+  font-size: 16px;
+}
+
+.names small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: var(--surface2);
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .cat-thumb {
+    inline-size: 46px;
+    block-size: 46px;
+  }
+
+  .tag {
+    font-size: 12px;
+  }
+}
