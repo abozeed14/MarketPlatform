@@ -13,18 +13,27 @@
     <button type="button" class="pname" (click)="onOpen()">{{ product().nameAr }}</button>
 
     <div class="prow-price">
-      <span class="pprice">{{ priceText() }}</span>
+      <span class="pbase">
+        <span class="pprice">{{ priceValueText() }}</span>
+        @if (unitText()) {
+          <span class="punit">/ {{ unitText() }}</span>
+        }
+      </span>
       @if (hasOffer()) {
         <span class="pprice-old">{{ originalPriceText() }}</span>
       }
-      @if (isWeighed() && estimatedText()) {
-        <span
-          class="estchip"
-          title="سعر تقديري — النهائي عند التغليف"
-          [attr.aria-label]="'سعر تقديري — النهائي عند التغليف: ' + estimatedText()"
-        >≈ {{ estimatedText() }}</span>
-      }
     </div>
+
+    @if (isWeighed() && estimatedText()) {
+      <p
+        class="pestimate"
+        title="الإجمالي التقريبي — السعر النهائي عند التغليف"
+        [attr.aria-label]="'الإجمالي التقريبي: ' + estimatedText() + ' — السعر النهائي عند التغليف'"
+      >
+        <span class="pestimate-lbl">الإجمالي التقريبي</span>
+        <span class="pestimate-val">≈ {{ estimatedText() }}</span>
+      </p>
+    }
 
     @if (deliveryLabel()) {
       <span class="pdtime">
@@ -33,17 +42,24 @@
       </span>
     }
 
-    @if (isWeighed() && activeWeights().length) {
-      <div class="packs" role="group" aria-label="اختيار الوزن">
-        @for (option of activeWeights(); track option.weightKg) {
-          <button
-            type="button"
-            class="pack"
-            [class.on]="option.weightKg === effectiveWeightKg()"
-            [attr.aria-pressed]="option.weightKg === effectiveWeightKg()"
-            (click)="selectWeight(option.weightKg, $event)"
-          >{{ weightLabel(option.weightKg) }}</button>
+    @if (isWeighed()) {
+      <div class="pselect">
+        @if (activeWeights().length) {
+          <div class="packs" role="group" aria-label="اختيار الوزن">
+            @for (option of activeWeights(); track option.weightKg) {
+              <button
+                type="button"
+                class="pack"
+                [class.on]="option.weightKg === effectiveWeightKg()"
+                [attr.aria-pressed]="option.weightKg === effectiveWeightKg()"
+                (click)="selectWeight(option.weightKg, $event)"
+              >{{ weightLabel(option.weightKg) }}</button>
+            }
+          </div>
         }
+        <button type="button" class="pack-custom" (click)="onCustomAmount($event)">
+          بمبلغ معين
+        </button>
       </div>
     }
   </div>

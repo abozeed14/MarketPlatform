@@ -67,6 +67,8 @@
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* Reserve both lines so a one-line name never shifts the row. */
+  min-block-size: 2.8em;
   padding: 0;
   border: 0;
   background: none;
@@ -79,37 +81,72 @@
   cursor: pointer;
 }
 
+/*
+ * Price row. `.pbase` holds the amount and its unit as one non-wrapping group,
+ * so the unit can never drop onto a line of its own; the struck-through old
+ * price is a sibling that wraps *below* when it does not fit beside it.
+ */
 .prow-price {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 7px;
   margin-top: 3px;
+  min-inline-size: 0;
+}
+
+.pbase {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-inline-size: 0;
 }
 
 .pprice {
+  white-space: nowrap;
   color: var(--ink);
   font-family: var(--font-heading);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
 }
 
-.estchip {
-  display: inline-block;
-  padding: 1px 7px;
-  border-radius: 6px 6px 6px 2px;
-  background: var(--amber-soft);
-  color: var(--amber);
+.punit {
+  white-space: nowrap;
+  color: var(--ink2);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Struck-through original price, shown only when the API returns an offer. */
 .pprice-old {
   color: var(--ink2);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   text-decoration: line-through;
+}
+
+/*
+ * The estimated line total — a readable line, not a chip. Readable at a glance
+ * and never pushed around by the price row above it.
+ */
+.pestimate {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 5px 0 0;
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pestimate-val {
+  white-space: nowrap;
+  color: var(--amber);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .pdtime {
@@ -129,15 +166,25 @@
 }
 
 /*
+ * Selection area: the preset chips and the "بمبلغ معين" chip. Kept at a fixed
+ * footprint so picking a weight never resizes the card.
+ */
+.pselect {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+/*
  * Weight presets: compact chips carrying the weight only — the price for the
- * selected weight is shown once in `.prow-price`. Two columns keep four presets
- * inside two short rows so the card (and its footer button) stays on screen.
+ * selected weight is shown once above. Two columns keep four presets inside two
+ * short rows so the card (and its footer button) stays on screen.
  */
 .packs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
-  margin-top: 7px;
 }
 
 .pack {
@@ -160,6 +207,20 @@
   color: var(--bg);
 }
 
+.pack-custom {
+  padding: 4px 6px;
+  min-block-size: 28px;
+  border: 1.5px dashed var(--brand);
+  border-radius: 9px 9px 9px 3px;
+  background: var(--brand-soft);
+  color: var(--brand-d);
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
 .pfoot {
   display: flex;
   flex-direction: column;
@@ -178,15 +239,28 @@
 }
 
 :host(.size-rail) .pprice {
-  font-size: 16px;
+  font-size: 15px;
+}
+
+:host(.size-rail) .punit {
+  font-size: 10px;
 }
 
 :host(.size-rail) .pprice-old {
+  font-size: 11px;
+}
+
+:host(.size-rail) .pestimate {
+  font-size: 11px;
+}
+
+:host(.size-rail) .pestimate-val {
   font-size: 11.5px;
 }
 
-:host(.size-rail) .estchip {
-  font-size: 10px;
+:host(.size-rail) .pack,
+:host(.size-rail) .pack-custom {
+  font-size: 10.5px;
 }
 
 :host(.size-rail) .pcard {

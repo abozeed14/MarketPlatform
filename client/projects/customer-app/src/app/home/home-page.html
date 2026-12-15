@@ -19,6 +19,7 @@
     (quantityChange)="onQuantity($event)"
     (weightChange)="onWeight($event)"
     (open)="openProduct($event)"
+    (customAmount)="onCustomAmount($event)"
   />
 }
 
@@ -31,6 +32,7 @@
     (quantityChange)="onQuantity($event)"
     (weightChange)="onWeight($event)"
     (open)="openProduct($event)"
+    (customAmount)="onCustomAmount($event)"
   />
 }
 
@@ -43,6 +45,7 @@
     (quantityChange)="onQuantity($event)"
     (weightChange)="onWeight($event)"
     (open)="openProduct($event)"
+    (customAmount)="onCustomAmount($event)"
   />
 }
 
@@ -70,8 +73,15 @@
     (quantityChange)="onQuantity($event)"
     (weightChange)="onWeight($event)"
     (open)="openProduct($event)"
+    (customAmount)="onCustomAmount($event)"
   />
   <div class="more">
     <a class="linkbtn" routerLink="/products">شوف كل المنتجات</a>
   </div>
 }
+
+<mp-custom-amount-sheet
+  [product]="customAmountProduct()"
+  (closed)="closeCustomAmount()"
+  (added)="onCustomAdded($event)"
+/>

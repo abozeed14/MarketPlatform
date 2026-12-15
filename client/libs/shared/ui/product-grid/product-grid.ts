@@ -34,6 +34,8 @@ export class ProductGrid {
   readonly quantityChange = output<ProductQuantityChange>();
   readonly weightChange = output<ProductWeightChange>();
   readonly open = output<ProductDto>();
+  /** A card asked for the custom-amount control; forwarded to the parent. */
+  readonly customAmount = output<ProductDto>();
 
   protected emitQuantity(productId: number, quantity: number): void {
     this.quantityChange.emit({ productId, quantity });

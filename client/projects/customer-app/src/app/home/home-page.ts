@@ -19,6 +19,8 @@ import {
   ProductDto,
 } from '@shared/data-access';
 import {
+  CustomAmountSheet,
+  CustomAmountSelection,
   GuestPhonePrompt,
   HeroCarousel,
   HeroSlide,
@@ -47,7 +49,14 @@ const OFFERS_LIMIT = 30;
  */
 @Component({
   selector: 'mp-home-page',
-  imports: [RouterLink, HeroCarousel, ProductGrid, ProductRail, GuestPhonePrompt],
+  imports: [
+    RouterLink,
+    HeroCarousel,
+    ProductGrid,
+    ProductRail,
+    CustomAmountSheet,
+    GuestPhonePrompt,
+  ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,6 +133,9 @@ export class HomePage {
   protected readonly mostRequested = signal<readonly ProductDto[]>([]);
   protected readonly offers = signal<readonly ProductDto[]>([]);
 
+  /** The product whose custom-amount control is open, or `null` when closed. */
+  protected readonly customAmountProduct = signal<ProductDto | null>(null);
+
   private readonly totalCount = signal(0);
   protected readonly countText = computed(() => {
     const total = this.totalCount();
@@ -151,6 +163,21 @@ export class HomePage {
 
   protected onWeight(change: ProductWeightChange): void {
     this.addToCart.chooseWeight(change.productId, change.weightKg);
+  }
+
+  /** Opens the custom-amount control for a weighed card. */
+  protected onCustomAmount(product: ProductDto): void {
+    this.customAmountProduct.set(product);
+  }
+
+  protected closeCustomAmount(): void {
+    this.customAmountProduct.set(null);
+  }
+
+  /** Adds the weight chosen in the control as its own cart line and closes it. */
+  protected onCustomAdded(selection: CustomAmountSelection): void {
+    this.addToCart.addWeighedLine(selection.productId, selection.weightKg);
+    this.customAmountProduct.set(null);
   }
 
   /** The pack weight for a weighed product's add, or `null` for a fixed one. */

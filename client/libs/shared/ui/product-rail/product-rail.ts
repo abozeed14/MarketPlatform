@@ -42,6 +42,8 @@ export class ProductRail {
   readonly quantityChange = output<{ productId: number; quantity: number }>();
   readonly weightChange = output<{ productId: number; weightKg: number }>();
   readonly open = output<ProductDto>();
+  /** A card asked for the custom-amount control; forwarded to the parent. */
+  readonly customAmount = output<ProductDto>();
 
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(true);

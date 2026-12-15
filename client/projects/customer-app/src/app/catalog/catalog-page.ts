@@ -10,6 +10,8 @@ import {
   ProductDto,
 } from '@shared/data-access';
 import {
+  CustomAmountSheet,
+  CustomAmountSelection,
   GuestPhonePrompt,
   ProductGrid,
   ProductQuantityChange,
@@ -33,7 +35,7 @@ const PAGE_SIZE = 30;
  */
 @Component({
   selector: 'mp-catalog-page',
-  imports: [ProductGrid, GuestPhonePrompt, LucideAngularModule],
+  imports: [ProductGrid, CustomAmountSheet, GuestPhonePrompt, LucideAngularModule],
   providers: [provideIcons({ Search })],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
@@ -62,6 +64,9 @@ export class CatalogPage {
   private readonly search = signal('');
 
   protected readonly categories = this.catalog.categories;
+
+  /** The product whose custom-amount control is open, or `null` when closed. */
+  protected readonly customAmountProduct = signal<ProductDto | null>(null);
 
   protected readonly title = computed(() => {
     const search = this.search();
@@ -112,6 +117,21 @@ export class CatalogPage {
 
   protected onWeight(change: ProductWeightChange): void {
     this.addToCart.chooseWeight(change.productId, change.weightKg);
+  }
+
+  /** Opens the custom-amount control for a weighed card. */
+  protected onCustomAmount(product: ProductDto): void {
+    this.customAmountProduct.set(product);
+  }
+
+  protected closeCustomAmount(): void {
+    this.customAmountProduct.set(null);
+  }
+
+  /** Adds the weight chosen in the control as its own cart line and closes it. */
+  protected onCustomAdded(selection: CustomAmountSelection): void {
+    this.addToCart.addWeighedLine(selection.productId, selection.weightKg);
+    this.customAmountProduct.set(null);
   }
 
   /** The pack weight for a weighed product's add, or `null` for a fixed one. */

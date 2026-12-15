@@ -17,6 +17,7 @@
           (quantityChange)="quantityChange.emit({ productId: product.id, quantity: $event })"
           (weightChange)="weightChange.emit({ productId: product.id, weightKg: $event })"
           (open)="open.emit($event)"
+          (customAmount)="customAmount.emit($event)"
         />
       </div>
     }

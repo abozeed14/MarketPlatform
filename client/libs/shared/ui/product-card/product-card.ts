@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { LucideAngularModule, Clock, ShoppingBag } from 'lucide-angular';
 import { PricingType, ProductDto, ProductWeightOptionDto } from '@shared/data-access';
-import { formatEgp, formatPackLabel, formatPricePerUnit } from '@shared/utils';
+import { formatEgp, formatPackLabel, formatUnitLabel } from '@shared/utils';
 import { QuantityStepper } from '../quantity-stepper/quantity-stepper';
 import { provideIcons } from '../lucide-icons';
 
@@ -13,10 +13,12 @@ export type ProductCardSize = 'grid' | 'rail';
  * Everything it shows comes from the API `ProductDto` or from inputs supplied
  * by the parent — it never calls HTTP, never invents an ETA or a delivery
  * promise, and never computes prices or cart totals. It emits the user's
- * intent (`quantityChange`, `weightChange`, `open`) and nothing else.
+ * intent (`quantityChange`, `weightChange`, `open`, `customAmount`) and nothing
+ * else.
  *
  * For weighed products the parent supplies `selectedWeightKg`; the card only
- * reflects it and offers the active preset weights returned by the API.
+ * reflects it and offers the active preset weights returned by the API, plus a
+ * "بمبلغ معين" chip that asks the parent to open the custom-amount control.
  */
 @Component({
   selector: 'mp-product-card',
@@ -40,6 +42,8 @@ export class ProductCard {
   readonly quantityChange = output<number>();
   readonly weightChange = output<number>();
   readonly open = output<ProductDto>();
+  /** The shopper asked for a custom EGP amount — the parent opens the control. */
+  readonly customAmount = output<ProductDto>();
 
   protected readonly isWeighed = computed(() => this.product().pricingType === PricingType.Weighed);
 
@@ -51,22 +55,23 @@ export class ProductCard {
     (this.product().weightOptions ?? []).filter((option) => option.isActive),
   );
 
-  /** The price to lead with — the API's discounted price when there is one. */
-  protected readonly priceText = computed(() => {
+  /**
+   * The price amount to lead with — the API's discounted price when there is
+   * one, rendered with Arabic-Indic digits. The unit sits beside it separately
+   * so it can never wrap onto its own line.
+   */
+  protected readonly priceValueText = computed(() => {
     const product = this.product();
-    const value = product.discountedPrice ?? product.pricePerUnit;
-    return this.isWeighed()
-      ? formatPricePerUnit(value, product.unit)
-      : formatEgp(value);
+    return formatEgp(product.discountedPrice ?? product.pricePerUnit);
   });
 
+  /** The product's unit from the API, labelled in Arabic (e.g. `Kg` → `كجم`). */
+  protected readonly unitText = computed(() => formatUnitLabel(this.product().unit));
+
   /** The undiscounted price, shown struck through when an offer applies. */
-  protected readonly originalPriceText = computed(() => {
-    const product = this.product();
-    return this.isWeighed()
-      ? formatPricePerUnit(product.pricePerUnit, product.unit)
-      : formatEgp(product.pricePerUnit);
-  });
+  protected readonly originalPriceText = computed(() =>
+    formatEgp(this.product().pricePerUnit),
+  );
 
   /**
    * The weight a weighed product is bought at right now. The parent's choice
@@ -85,14 +90,24 @@ export class ProductCard {
     return (weights.find((option) => option.weightKg === 1) ?? weights[0]).weightKg;
   });
 
-  /** The API estimate for the selected weight, shown once next to the price. */
+  /**
+   * The API estimate for the selected weight, shown as the line total. A preset
+   * weight uses the API's own `estimatedPrice`; a custom weight — chosen in the
+   * custom-amount control — is scaled from the API's per-unit price, exactly
+   * like the control's own "الإجمالي التقريبي" preview.
+   */
   protected readonly estimatedText = computed(() => {
     const weight = this.effectiveWeightKg();
     if (weight === null) {
       return '';
     }
+    const product = this.product();
     const option = this.activeWeights().find((candidate) => candidate.weightKg === weight);
-    return option ? formatEgp(option.estimatedPrice) : '';
+    if (option) {
+      return formatEgp(option.estimatedPrice);
+    }
+    const perUnit = product.discountedPrice ?? product.pricePerUnit;
+    return perUnit > 0 ? formatEgp(Math.round(perUnit * weight * 100) / 100) : '';
   });
 
   protected readonly canAdjust = computed(() => !this.isWeighed() || this.effectiveWeightKg() !== null);
@@ -118,5 +133,10 @@ export class ProductCard {
 
   protected onOpen(): void {
     this.open.emit(this.product());
+  }
+
+  protected onCustomAmount(event: Event): void {
+    event.stopPropagation();
+    this.customAmount.emit(this.product());
   }
 }
