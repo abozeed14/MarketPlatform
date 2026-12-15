@@ -1,0 +1,68 @@
+<div class="wp">
+  @if (weightModeAvailable()) {
+    <div class="wp-modes" role="group" aria-label="طريقة الاختيار">
+      <button
+        type="button"
+        class="wp-mode"
+        [class.on]="current().mode === 'weight'"
+        [attr.aria-pressed]="current().mode === 'weight'"
+        (click)="setMode('weight')"
+      >اختيار الوزن</button>
+      <button
+        type="button"
+        class="wp-mode"
+        [class.on]="current().mode === 'price'"
+        [attr.aria-pressed]="current().mode === 'price'"
+        (click)="setMode('price')"
+      >تحديد السعر</button>
+    </div>
+  }
+
+  <div class="wp-body">
+    @if (current().mode === 'weight') {
+      <div class="wp-tiles" role="group" aria-label="أوزان جاهزة">
+        @for (option of tiles(); track option.weightKg) {
+          <button
+            type="button"
+            class="wp-tile"
+            [class.on]="option.weightKg === current().presetWeightKg"
+            [attr.aria-pressed]="option.weightKg === current().presetWeightKg"
+            (click)="selectPreset(option.weightKg)"
+          >{{ tileLabel(option.weightKg) }}</button>
+        }
+      </div>
+    } @else {
+      <div class="wp-field">
+        <label class="wp-label" [attr.for]="inputId">المبلغ اللي عايز تشتري بيه (جنيه)</label>
+        <input
+          class="wp-input"
+          [id]="inputId"
+          type="text"
+          inputmode="decimal"
+          dir="ltr"
+          autocomplete="off"
+          placeholder="50"
+          [value]="current().amountText"
+          (input)="onAmountInput($event)"
+        />
+        <div class="wp-quick" role="group" aria-label="مبالغ سريعة">
+          @for (quick of quickAmounts; track quick) {
+            <button type="button" class="wp-chip" (click)="applyQuick(quick)">
+              {{ quickLabel(quick) }} ج.م
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <p class="wp-status" [class.err]="errorText() !== null" aria-live="polite" [attr.title]="caveat">
+    @if (errorText(); as problem) {
+      {{ problem }}
+    } @else if (result(); as outcome) {
+      {{ outcome.label }}: <b>{{ outcome.value }}</b>
+    }
+  </p>
+
+  <p class="wp-note">{{ caveat }}</p>
+</div>

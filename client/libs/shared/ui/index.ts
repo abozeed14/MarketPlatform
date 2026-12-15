@@ -1,17 +1,28 @@
 // Shared presentational UI (used by both apps). No HTTP, no business logic.
 export { provideIcons } from './lucide-icons';
 export { QuantityStepper, type StepperVariant } from './quantity-stepper/quantity-stepper';
-export { ProductCard, type ProductCardSize } from './product-card/product-card';
+export {
+  ProductCard,
+  type ProductCardSize,
+  type ProductCardQuantityChange,
+  type ProductLineSnapshot,
+} from './product-card/product-card';
 export {
   ProductGrid,
   type ProductQuantityChange,
-  type ProductWeightChange,
+  type ProductPickChange,
 } from './product-grid/product-grid';
 export { ProductRail } from './product-rail/product-rail';
+export { WeightPricePicker } from './weight-price-picker/weight-price-picker';
 export {
-  CustomAmountSheet,
-  type CustomAmountSelection,
-} from './custom-amount-sheet/custom-amount-sheet';
+  type WeightMode,
+  type WeightPricePick,
+  DEFAULT_MAX_WEIGHT_KG,
+  DEFAULT_MIN_WEIGHT_KG,
+  defaultPick,
+  isPickValid,
+  pickWeightKg,
+} from './weight-price-picker/weighed-selection';
 export { HeroCarousel, type HeroSlide } from './hero-carousel/hero-carousel';
 export { CartBar } from './cart-bar/cart-bar';
 export { GuestPhonePrompt } from './guest-phone-prompt/guest-phone-prompt';

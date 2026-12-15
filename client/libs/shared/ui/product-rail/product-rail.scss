@@ -50,8 +50,8 @@
 }
 
 .rail-item {
-  /* Three cards visible on mobile. */
-  flex: 0 0 31.5%;
+  /* Two cards visible on mobile, swipe for more. */
+  flex: 0 0 48%;
   scroll-snap-align: start;
   min-inline-size: 0;
 }
@@ -121,8 +121,8 @@
   }
 
   .rail-item {
-    /* Five cards visible on desktop. */
-    flex-basis: 19%;
+    /* Four cards visible on the narrower desktop range. */
+    flex-basis: 24%;
   }
 
   .harrow {
@@ -134,5 +134,12 @@
   .harrow svg {
     inline-size: 20px;
     block-size: 20px;
+  }
+}
+
+@media (min-width: 1300px) {
+  .rail-item {
+    /* Five cards visible on the widest desktop range. */
+    flex-basis: 19%;
   }
 }

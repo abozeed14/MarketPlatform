@@ -3,13 +3,12 @@
     <mp-product-card
       size="grid"
       [product]="product"
-      [quantity]="quantities()[product.id] ?? 0"
-      [selectedWeightKg]="selectedWeights()[product.id] ?? null"
+      [lines]="lines()[product.id] ?? []"
+      [pick]="picks()[product.id] ?? null"
       [deliveryLabel]="deliveryLabel()"
       (quantityChange)="emitQuantity(product.id, $event)"
-      (weightChange)="emitWeight(product.id, $event)"
+      (pickChange)="pickChange.emit({ productId: product.id, pick: $event })"
       (open)="open.emit($event)"
-      (customAmount)="customAmount.emit($event)"
     />
   }
 </div>

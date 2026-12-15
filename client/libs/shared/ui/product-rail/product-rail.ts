@@ -14,15 +14,16 @@ import {
 } from '@angular/core';
 import { LucideAngularModule, ChevronRight } from 'lucide-angular';
 import { ProductDto } from '@shared/data-access';
-import { ProductCard } from '../product-card/product-card';
+import { ProductCard, ProductLineSnapshot } from '../product-card/product-card';
+import { WeightPricePick } from '../weight-price-picker/weighed-selection';
 import { provideIcons } from '../lucide-icons';
 
 /**
  * Horizontal product rail with scroll snap and previous/next arrows.
  *
- * Purely presentational: products, quantities and the optional delivery label
- * come from the parent. Arrow state is derived from the scroll position, so the
- * last-few-items case never offers an arrow that does nothing.
+ * Purely presentational: products, cart lines, weighed picks and the optional
+ * delivery label come from the parent. Arrow state is derived from the scroll
+ * position, so the last-few-items case never offers an arrow that does nothing.
  */
 @Component({
   selector: 'mp-product-rail',
@@ -35,15 +36,17 @@ import { provideIcons } from '../lucide-icons';
 export class ProductRail {
   readonly title = input<string | null>(null);
   readonly products = input<readonly ProductDto[]>([]);
-  readonly quantities = input<Record<number, number>>({});
-  readonly selectedWeights = input<Record<number, number | null>>({});
+  readonly lines = input<Record<number, readonly ProductLineSnapshot[] | undefined>>({});
+  readonly picks = input<Record<number, WeightPricePick | undefined>>({});
   readonly deliveryLabel = input<string | null>(null);
 
-  readonly quantityChange = output<{ productId: number; quantity: number }>();
-  readonly weightChange = output<{ productId: number; weightKg: number }>();
+  readonly quantityChange = output<{
+    productId: number;
+    quantity: number;
+    weightKg: number | null;
+  }>();
+  readonly pickChange = output<{ productId: number; pick: WeightPricePick }>();
   readonly open = output<ProductDto>();
-  /** A card asked for the custom-amount control; forwarded to the parent. */
-  readonly customAmount = output<ProductDto>();
 
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(true);
@@ -80,12 +83,12 @@ export class ProductRail {
     });
   }
 
-  protected quantityFor(productId: number): number {
-    return this.quantities()[productId] ?? 0;
+  protected linesFor(productId: number): readonly ProductLineSnapshot[] {
+    return this.lines()[productId] ?? [];
   }
 
-  protected weightFor(productId: number): number | null {
-    return this.selectedWeights()[productId] ?? null;
+  protected pickFor(productId: number): WeightPricePick | null {
+    return this.picks()[productId] ?? null;
   }
 
   protected previous(): void {

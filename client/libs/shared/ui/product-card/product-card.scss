@@ -14,7 +14,6 @@
   border-radius: 14px;
   background: #fff;
   min-inline-size: 0;
-  --addw: 44px;
 }
 
 .pimg {
@@ -126,29 +125,6 @@
   text-decoration: line-through;
 }
 
-/*
- * The estimated line total — a readable line, not a chip. Readable at a glance
- * and never pushed around by the price row above it.
- */
-.pestimate {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 5px 0 0;
-  color: var(--ink2);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.pestimate-val {
-  white-space: nowrap;
-  color: var(--amber);
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .pdtime {
   display: inline-flex;
   align-items: center;
@@ -166,59 +142,12 @@
 }
 
 /*
- * Selection area: the preset chips and the "بمبلغ معين" chip. Kept at a fixed
- * footprint so picking a weight never resizes the card.
+ * The in-card weight/price control. Its own reserved height keeps the card (and
+ * its row) stable while the shopper switches between the two modes.
  */
-.pselect {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 7px;
-}
-
-/*
- * Weight presets: compact chips carrying the weight only — the price for the
- * selected weight is shown once above. Two columns keep four presets inside two
- * short rows so the card (and its footer button) stays on screen.
- */
-.packs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.pack {
-  padding: 4px 4px;
-  min-block-size: 28px;
-  border: 1.5px solid var(--line);
-  border-radius: 9px 9px 9px 3px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  cursor: pointer;
-}
-
-.pack.on {
-  border-color: var(--inkblock);
-  background: var(--inkblock);
-  color: var(--bg);
-}
-
-.pack-custom {
-  padding: 4px 6px;
-  min-block-size: 28px;
-  border: 1.5px dashed var(--brand);
-  border-radius: 9px 9px 9px 3px;
-  background: var(--brand-soft);
-  color: var(--brand-d);
-  font-family: var(--font-heading);
-  font-size: 11.5px;
-  font-weight: 700;
-  line-height: 1.2;
-  cursor: pointer;
+.pcard-pick {
+  display: block;
+  margin-top: 8px;
 }
 
 .pfoot {
@@ -229,7 +158,7 @@
   padding-top: 8px;
 }
 
-/* Rail variant — narrower cards, square image, tighter type. */
+/* Rail variant — narrower card, square image, tighter type. */
 :host(.size-rail) .pimg {
   aspect-ratio: 1 / 1;
 }
@@ -248,21 +177,4 @@
 
 :host(.size-rail) .pprice-old {
   font-size: 11px;
-}
-
-:host(.size-rail) .pestimate {
-  font-size: 11px;
-}
-
-:host(.size-rail) .pestimate-val {
-  font-size: 11.5px;
-}
-
-:host(.size-rail) .pack,
-:host(.size-rail) .pack-custom {
-  font-size: 10.5px;
-}
-
-:host(.size-rail) .pcard {
-  --addw: 40px;
 }

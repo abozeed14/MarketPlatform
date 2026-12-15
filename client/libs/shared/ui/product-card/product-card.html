@@ -24,17 +24,6 @@
       }
     </div>
 
-    @if (isWeighed() && estimatedText()) {
-      <p
-        class="pestimate"
-        title="الإجمالي التقريبي — السعر النهائي عند التغليف"
-        [attr.aria-label]="'الإجمالي التقريبي: ' + estimatedText() + ' — السعر النهائي عند التغليف'"
-      >
-        <span class="pestimate-lbl">الإجمالي التقريبي</span>
-        <span class="pestimate-val">≈ {{ estimatedText() }}</span>
-      </p>
-    }
-
     @if (deliveryLabel()) {
       <span class="pdtime">
         <lucide-icon name="clock" [size]="13" [strokeWidth]="1.7" />
@@ -43,31 +32,20 @@
     }
 
     @if (isWeighed()) {
-      <div class="pselect">
-        @if (activeWeights().length) {
-          <div class="packs" role="group" aria-label="اختيار الوزن">
-            @for (option of activeWeights(); track option.weightKg) {
-              <button
-                type="button"
-                class="pack"
-                [class.on]="option.weightKg === effectiveWeightKg()"
-                [attr.aria-pressed]="option.weightKg === effectiveWeightKg()"
-                (click)="selectWeight(option.weightKg, $event)"
-              >{{ weightLabel(option.weightKg) }}</button>
-            }
-          </div>
-        }
-        <button type="button" class="pack-custom" (click)="onCustomAmount($event)">
-          بمبلغ معين
-        </button>
-      </div>
+      <mp-weight-price-picker
+        class="pcard-pick"
+        size="card"
+        [product]="product()"
+        [pick]="effectivePick()"
+        (pickChange)="onPickChange($event)"
+      />
     }
   </div>
 
   <div class="pfoot">
     <mp-quantity-stepper
       variant="dark"
-      [quantity]="quantity()"
+      [quantity]="currentQuantity()"
       [disabled]="!canAdjust()"
       [label]="product().nameAr"
       (quantityChange)="emitQuantity($event)"

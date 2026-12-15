@@ -11,13 +11,12 @@
         <mp-product-card
           size="rail"
           [product]="product"
-          [quantity]="quantityFor(product.id)"
-          [selectedWeightKg]="weightFor(product.id)"
+          [lines]="linesFor(product.id)"
+          [pick]="pickFor(product.id)"
           [deliveryLabel]="deliveryLabel()"
-          (quantityChange)="quantityChange.emit({ productId: product.id, quantity: $event })"
-          (weightChange)="weightChange.emit({ productId: product.id, weightKg: $event })"
+          (quantityChange)="quantityChange.emit({ productId: product.id, ...$event })"
+          (pickChange)="pickChange.emit({ productId: product.id, pick: $event })"
           (open)="open.emit($event)"
-          (customAmount)="customAmount.emit($event)"
         />
       </div>
     }

@@ -1,22 +1,25 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ProductDto } from '@shared/data-access';
-import { ProductCard } from '../product-card/product-card';
+import { ProductCard, ProductLineSnapshot } from '../product-card/product-card';
+import { WeightPricePick } from '../weight-price-picker/weighed-selection';
 
 export interface ProductQuantityChange {
   productId: number;
   quantity: number;
+  /** The chosen weight for a weighed product; `null` for a fixed one. */
+  weightKg: number | null;
 }
 
-export interface ProductWeightChange {
+export interface ProductPickChange {
   productId: number;
-  weightKg: number;
+  pick: WeightPricePick;
 }
 
 /**
  * The browse grid ("كل المنتجات") — the same `ProductCard` repeated in a
- * responsive grid (3 columns on mobile, 5 from 1000px, matching the approved
- * UI). Purely presentational: it renders the products it is given and forwards
- * the per-card user intent; quantity / weight state is owned by the parent.
+ * responsive grid (2 columns on mobile, 4–5 from 1000px). Purely
+ * presentational: it renders the products it is given and forwards the per-card
+ * user intent; the cart lines and weighed picks are owned by the parent.
  */
 @Component({
   selector: 'mp-product-grid',
@@ -27,21 +30,15 @@ export interface ProductWeightChange {
 })
 export class ProductGrid {
   readonly products = input.required<readonly ProductDto[]>();
-  readonly quantities = input<Record<number, number | undefined>>({});
-  readonly selectedWeights = input<Record<number, number | null | undefined>>({});
+  readonly lines = input<Record<number, readonly ProductLineSnapshot[] | undefined>>({});
+  readonly picks = input<Record<number, WeightPricePick | undefined>>({});
   readonly deliveryLabel = input<string | null>(null);
 
   readonly quantityChange = output<ProductQuantityChange>();
-  readonly weightChange = output<ProductWeightChange>();
+  readonly pickChange = output<ProductPickChange>();
   readonly open = output<ProductDto>();
-  /** A card asked for the custom-amount control; forwarded to the parent. */
-  readonly customAmount = output<ProductDto>();
 
-  protected emitQuantity(productId: number, quantity: number): void {
-    this.quantityChange.emit({ productId, quantity });
-  }
-
-  protected emitWeight(productId: number, weightKg: number): void {
-    this.weightChange.emit({ productId, weightKg });
+  protected emitQuantity(productId: number, change: { quantity: number; weightKg: number | null }): void {
+    this.quantityChange.emit({ productId, quantity: change.quantity, weightKg: change.weightKg });
   }
 }
