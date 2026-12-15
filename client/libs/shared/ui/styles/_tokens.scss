@@ -1,40 +1,49 @@
-// MarketPlatform — approved-prototype design tokens (shared by both apps).
-// These are the visual values from marketplatform-customer-ui.html, exposed as
-// CSS custom properties so presentational components stay style-only.
+
 :root {
   color-scheme: light;
 
-  // Surfaces and text
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --ink: #33241a;
-  --ink2: #7d6650;
-  --line: #e2d0b2;
-  --card-line: #e0e0e0;
-  --surface2: #f6ecdb;
+  /* Surfaces and text */
+  --bg: #f8f6f4;
+  --surface: #FFFFFF;
+  --ink: #263B45;
+  --ink2: #71818A;
+  --line: #E8EAE4;
+  --card-line: #E8EAE4;
+  --surface2: #F2F5EF;
 
-  // Brand (terracotta) — no green, no blue anywhere in the palette
-  --brand: #bc4519;
-  --brand-d: #9c3712;
-  --brand-soft: #fbe7d7;
-  --on-brand: #fff7ec;
-  --inkblock: #2b1a10;
+  /* Primary Brand - Orange */
+  --brand: #E85D1F;
+  --brand-d: #C94E14;
+  --brand-soft: #f7eee7;
+  --on-brand: #FFFFFF;
 
-  // Accents (kept warm: deep red-brown + amber) — no green, no blue
-  --offer: #93202b;
-  --offer-d: #7c1a24;
-  --offer-soft: #f9e4dc;
-  --amber: #a86a08;
-  --amber-soft: #f7ead0;
+  /* Secondary Brand - Teal */
+  --secondary: #147D78;
+  --secondary-d: #10645F;
+  --secondary-soft: #E5F2EF;
 
-  // Elevation + radii (from the approved prototype)
-  --shadow: 0 14px 34px rgba(43, 26, 16, 0.22);
+  /* Fresh Accent - Sage Green */
+  --success: #477D55;
+  --success-soft: #EAF3E9;
+
+  /* Dark surfaces */
+  --inkblock: #263B45;
+
+  /* Offers */
+  --offer: #DC4545;
+  --offer-d: #B92F35;
+  --offer-soft: #FCEAEA;
+
+  /* Pending / Estimated */
+  --amber: #A9651D;
+  --amber-soft: #FFF1DA;
+
+  /* Elevation + radii */
+  --shadow: 0 10px 28px rgba(38, 59, 69, 0.09);
   --r-lg: 22px;
   --r-md: 14px;
 
-  // Type families: Cairo for headings and body — self-hosted via
-  // @fontsource/cairo (400/600/700/800), bundled by the app build so the PWA
-  // never depends on a runtime Google Fonts request.
+  /* Typography */
   --font-heading: 'Cairo', system-ui, sans-serif;
   --font-body: 'Cairo', system-ui, sans-serif;
 }

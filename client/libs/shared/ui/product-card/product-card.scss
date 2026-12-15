@@ -9,13 +9,18 @@
   block-size: 100%;
   flex-direction: column;
   gap: 0;
-  padding: 9px;
+  padding: 6px;
   border: 1.5px solid var(--card-line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
   min-inline-size: 0;
 }
 
+/*
+ * One fixed image band for every card — the same 4/3 rectangle regardless of
+ * the product, so the image never dominates and no card is taller because of
+ * its picture.
+ */
 .pimg {
   position: relative;
   display: block;
@@ -46,18 +51,19 @@
 }
 
 .pimg-empty svg {
-  inline-size: 34%;
+  inline-size: 30%;
   block-size: auto;
-  max-inline-size: 46px;
+  max-inline-size: 38px;
 }
 
+/* One tight 6px rhythm between name, price, the picker and the footer. */
 .pbody {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-inline-size: 0;
-  padding: 8px 2px 0;
+  padding: 6px 1px 0;
 }
 
 .pname {
@@ -66,16 +72,16 @@
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  /* Reserve both lines so a one-line name never shifts the row. */
-  min-block-size: 2.8em;
+  /* One line reserved; the row equalises the rest, so no blank band. */
+  min-block-size: 1.35em;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
   font-family: var(--font-heading);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
   text-align: start;
   cursor: pointer;
 }
@@ -89,8 +95,7 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 3px;
+  gap: 5px;
   min-inline-size: 0;
 }
 
@@ -106,7 +111,7 @@
   white-space: nowrap;
   color: var(--ink);
   font-family: var(--font-heading);
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -120,7 +125,7 @@
 /* Struck-through original price, shown only when the API returns an offer. */
 .pprice-old {
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
   text-decoration: line-through;
 }
@@ -129,50 +134,49 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 2px;
   color: var(--ink2);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .pdtime svg {
-  inline-size: 13px;
-  block-size: 13px;
+  inline-size: 12px;
+  block-size: 12px;
   flex: none;
 }
 
 /*
- * The in-card weight/price control. Its own reserved height keeps the card (and
- * its row) stable while the shopper switches between the two modes.
+ * The in-card weight/price control. The body gap owns its spacing, and its
+ * reserved height keeps the card (and its row) stable across the two modes.
  */
 .pcard-pick {
   display: block;
-  margin-top: 8px;
 }
 
+/* The add/stepper sticks to the bottom so footers line up across a row. */
 .pfoot {
   display: flex;
   flex-direction: column;
   gap: 4px;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 4px;
 }
 
-/* Rail variant — narrower card, square image, tighter type. */
-:host(.size-rail) .pimg {
-  aspect-ratio: 1 / 1;
+/* Rail variant — narrower card: same 4/3 image band, type a touch smaller. */
+:host(.size-rail) .pcard {
+  padding: 9px;
 }
 
 :host(.size-rail) .pname {
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 :host(.size-rail) .pprice {
-  font-size: 15px;
+  font-size: 14px;
 }
 
 :host(.size-rail) .punit {
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
 :host(.size-rail) .pprice-old {

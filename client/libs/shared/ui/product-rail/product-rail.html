@@ -23,6 +23,16 @@
   </div>
 
   @if (hasOverflow()) {
+    <div class="rail-progress" aria-hidden="true">
+      <div
+        class="rail-progress-thumb"
+        [style.inline-size]="thumbPercent() + '%'"
+        [style.inset-inline-start]="thumbOffsetPercent() + '%'"
+      ></div>
+    </div>
+  }
+
+  @if (hasOverflow()) {
     <button
       type="button"
       class="harrow prev"

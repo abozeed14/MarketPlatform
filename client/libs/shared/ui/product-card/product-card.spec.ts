@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PricingType, ProductDto } from '@shared/data-access';
-import { formatAmount, formatEgp, formatPackLabel } from '@shared/utils';
+import { formatAmount, formatCompactPackLabel, formatEgp } from '@shared/utils';
 import { ProductCard, ProductLineSnapshot } from './product-card';
 
 const fixedProduct: ProductDto = {
@@ -111,7 +111,11 @@ describe('ProductCard', () => {
 
     expect(root.querySelector('mp-weight-price-picker')).toBeTruthy();
     expect(root.querySelectorAll('.wp-tile').length).toBe(4);
-    expect(root.querySelector('.wp-tile.on')?.textContent?.trim()).toBe(formatPackLabel(1));
+    // The narrow card shows the compact single-line tile labels.
+    expect(root.querySelectorAll('.wp-tile')[0]?.textContent?.trim()).toBe(
+      formatCompactPackLabel(0.25),
+    );
+    expect(root.querySelector('.wp-tile.on')?.textContent?.trim()).toBe(formatCompactPackLabel(1));
     expect(root.querySelector('.wp-status')?.textContent).toContain('السعر');
     expect(root.querySelector('.wp-status')?.textContent).toContain(formatAmount(180));
     expect((root.querySelector('.add') as HTMLButtonElement).disabled).toBe(false);
@@ -164,7 +168,8 @@ describe('ProductCard', () => {
     const root = element(fixture);
 
     expect(root.querySelector('.wp-input')).toBeTruthy();
-    expect(root.querySelector('.wp-status')?.textContent).toContain('الوزن التقريبي');
+    // The in-card result uses the compact label; the value carries the detail.
+    expect(root.querySelector('.wp-status')?.textContent).toContain('الوزن');
     expect(root.querySelector('.wp-status')?.textContent).toContain('كجم');
   });
 

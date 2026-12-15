@@ -8,7 +8,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 20px 0 10px;
+  margin: 18px 0 8px;
 }
 
 .rail-title {
@@ -36,11 +36,11 @@
  */
 .hrail {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
-  padding-bottom: 8px;
+  padding-bottom: 4px;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }
@@ -50,16 +50,41 @@
 }
 
 .rail-item {
-  /* Two cards visible on mobile, swipe for more. */
-  flex: 0 0 48%;
+  /*
+   * Three cards visible on mobile, and the third-plus-one peeks at the edge —
+   * the primary "there is more" affordance. Swipe for the rest.
+   */
+  flex: 0 0 31%;
   scroll-snap-align: start;
   min-inline-size: 0;
+}
+
+/*
+ * Thin brand progress bar under the rail. The thumb's width and offset are set
+ * inline from the scroll position; the whole bar only exists while the rail
+ * actually overflows (see the template).
+ */
+.rail-progress {
+  position: relative;
+  block-size: 3px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  overflow: hidden;
+}
+
+.rail-progress-thumb {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 999px;
+  background: var(--brand);
 }
 
 .harrow {
   position: absolute;
   /* Centred on the image band at the top of the card. */
-  inset-block-start: 96px;
+  inset-block-start: 70px;
   transform: translateY(-50%);
   display: flex;
   align-items: center;
@@ -68,12 +93,12 @@
   block-size: 34px;
   min-block-size: 34px;
   padding: 0;
-  border: 1.5px solid #cfcfcf;
+  border: 1.5px solid var(--card-line);
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(43, 26, 16, 0.22);
+  box-shadow: 0 4px 12px rgba(38, 59, 69, 0.22);
 }
 
 .harrow svg {
@@ -121,8 +146,8 @@
   }
 
   .rail-item {
-    /* Four cards visible on the narrower desktop range. */
-    flex-basis: 24%;
+    /* Five cards visible on desktop. */
+    flex-basis: 19%;
   }
 
   .harrow {
@@ -134,12 +159,5 @@
   .harrow svg {
     inline-size: 20px;
     block-size: 20px;
-  }
-}
-
-@media (min-width: 1300px) {
-  .rail-item {
-    /* Five cards visible on the widest desktop range. */
-    flex-basis: 19%;
   }
 }

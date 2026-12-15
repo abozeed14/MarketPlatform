@@ -57,6 +57,24 @@ export function isPresetPack(weightKg: number): boolean {
 }
 
 /**
+ * The same packs, shortened for the in-card weight tiles: the card column is too
+ * narrow for "ربع كيلو" / "نص كيلو" to stay on one line, so the tiles use a
+ * quantity + unit that always fits. The cart and the detail screen keep the full
+ * names above.
+ */
+const COMPACT_PACK_LABELS = new Map<number, string>([
+  [0.25, '¼ كيلو'],
+  [0.5, '½ كيلو'],
+  [1, '١ كيلو'],
+  [2, '٢ كيلو'],
+]);
+
+/** Compact tile label for a preset pack, e.g. `½ كيلو`. */
+export function formatCompactPackLabel(weightKg: number): string {
+  return COMPACT_PACK_LABELS.get(weightKg) ?? formatPackLabel(weightKg);
+}
+
+/**
  * Label for a weighed cart line: the preset name for a pack, or an approximate
  * weight for a custom amount (`≈ ٠٫٢٨ كجم`).
  */

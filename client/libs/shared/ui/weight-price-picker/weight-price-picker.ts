@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ProductDto } from '@shared/data-access';
-import { formatAmount } from '@shared/utils';
+import { formatAmount, formatCompactPackLabel } from '@shared/utils';
 import {
   WeightMode,
   WeightPricePick,
@@ -67,12 +67,22 @@ export class WeightPricePicker {
 
   protected readonly errorText = computed(() => pickError(this.product(), this.current()));
 
-  protected readonly result = computed(() =>
-    this.errorText() ? null : pickResult(this.product(), this.current()),
-  );
+  protected readonly result = computed<{ label: string; value: string } | null>(() => {
+    if (this.errorText()) return null;
+    const outcome = pickResult(this.product(), this.current());
+    if (!outcome) return null;
+    // In a card (~94px wide) the full "الوزن التقريبي" label wraps to a second
+    // line, which would make price mode taller than weight mode and jump the
+    // card on a mode switch — so the card shows the short label.
+    return this.size() === 'card' && outcome.label === 'الوزن التقريبي'
+      ? { label: 'الوزن', value: outcome.value }
+      : outcome;
+  });
 
   protected tileLabel(weightKg: number): string {
-    return presetLabel(weightKg);
+    // The card tiles must stay on one line, so they use the compact pack names;
+    // the detail screen has the column width for the full Arabic ones.
+    return this.size() === 'card' ? formatCompactPackLabel(weightKg) : presetLabel(weightKg);
   }
 
   protected quickLabel(amount: number): string {

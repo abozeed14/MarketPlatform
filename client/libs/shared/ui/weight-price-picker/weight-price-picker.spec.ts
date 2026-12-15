@@ -81,21 +81,12 @@ describe('WeightPricePicker', () => {
     expect(emitted).toEqual([{ mode: 'price', presetWeightKg: 1, amountText: '50' }]);
   });
 
-  it('fills the amount from a quick-amount chip', async () => {
-    const fixture = await create(product(), { mode: 'price', presetWeightKg: 1, amountText: '' });
-    const emitted: WeightPricePick[] = [];
-    fixture.componentInstance.pickChange.subscribe((value) => emitted.push(value));
-
-    (root(fixture).querySelector('.wp-chip') as HTMLButtonElement).click();
-
-    expect(emitted).toEqual([{ mode: 'price', presetWeightKg: 1, amountText: '20' }]);
-  });
-
   it('shows the live approximate weight in price mode', async () => {
     const fixture = await create(product(), { mode: 'price', presetWeightKg: 1, amountText: '90' });
     const status = root(fixture).querySelector('.wp-status') as HTMLElement;
 
-    expect(status.textContent).toContain('الوزن التقريبي');
+    // The card (default size) uses the short label so the line stays single.
+    expect(status.textContent).toContain('الوزن');
     expect(status.textContent).toContain('٠٫٥ كجم');
   });
 

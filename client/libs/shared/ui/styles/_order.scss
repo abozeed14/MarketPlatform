@@ -314,7 +314,7 @@
 
 .btn-offer {
   background: var(--offer);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .btn[disabled] {
@@ -344,7 +344,7 @@
   border: 1px solid var(--line);
   border-radius: 99px;
   background: var(--inkblock);
-  color: #fff;
+  color: var(--on-brand);
   font-size: 13.5px;
   font-weight: 600;
 }
@@ -352,13 +352,13 @@
 .eta-chip svg,
 .eta-chip lucide-icon {
   flex: none;
-  color: #f2a65a;
+  color: var(--amber-soft);
 }
 
 .eta-chip b {
   font-family: var(--font-heading);
   font-weight: 700;
-  color: #f2a65a;
+  color: var(--amber-soft);
 }
 
 // --- success --------------------------------------------------------------
@@ -391,7 +391,7 @@
   padding: 6px 20px;
   border-radius: 12px 12px 12px 3px;
   background: var(--inkblock);
-  color: #f2a65a;
+  color: var(--amber-soft);
   font-size: 22px;
   font-weight: 700;
 }
@@ -529,8 +529,8 @@
 }
 
 .st-done {
-  background: var(--surface2);
-  color: var(--ink2);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .st-canc {

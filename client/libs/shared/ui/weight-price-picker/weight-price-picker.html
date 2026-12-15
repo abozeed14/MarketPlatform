@@ -7,14 +7,14 @@
         [class.on]="current().mode === 'weight'"
         [attr.aria-pressed]="current().mode === 'weight'"
         (click)="setMode('weight')"
-      >اختيار الوزن</button>
+      >وزن</button>
       <button
         type="button"
         class="wp-mode"
         [class.on]="current().mode === 'price'"
         [attr.aria-pressed]="current().mode === 'price'"
         (click)="setMode('price')"
-      >تحديد السعر</button>
+      >سعر</button>
     </div>
   }
 
@@ -33,7 +33,10 @@
       </div>
     } @else {
       <div class="wp-field">
-        <label class="wp-label" [attr.for]="inputId">المبلغ اللي عايز تشتري بيه (جنيه)</label>
+        <label class="wp-label" [attr.for]="inputId">
+          <span class="wp-label-full">المبلغ اللي عايز تشتري بيه (جنيه)</span>
+          <span class="wp-label-short">المبلغ (جنيه)</span>
+        </label>
         <input
           class="wp-input"
           [id]="inputId"
@@ -45,13 +48,13 @@
           [value]="current().amountText"
           (input)="onAmountInput($event)"
         />
-        <div class="wp-quick" role="group" aria-label="مبالغ سريعة">
+        <!-- <div class="wp-quick" role="group" aria-label="مبالغ سريعة">
           @for (quick of quickAmounts; track quick) {
             <button type="button" class="wp-chip" (click)="applyQuick(quick)">
               {{ quickLabel(quick) }} ج.م
             </button>
           }
-        </div>
+        </div> -->
       </div>
     }
   </div>

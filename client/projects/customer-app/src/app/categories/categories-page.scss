@@ -1,9 +1,9 @@
-// Categories page — a compact intro card in the brand's warm tint sits above a
+// Categories page — a compact intro card in the brand's soft tint sits above a
 // responsive grid of category cards. Two cards per row on phones, more as the
 // viewport grows. Each card is a flex column: a short image band on top, then
 // the name and product count, then an explicit "تسوق القسم" affordance pinned
-// to the bottom so a whole row's buttons line up (equal-height cards). The
-// palette stays warm (terracotta/brown on cream) — no dark theme, no green.
+// to the bottom so a whole row's buttons line up (equal-height cards). Colours
+// come from the shared tokens — a cool light page with an orange brand.
 
 /* ── Intro card ─────────────────────────────────────────────────────────── */
 .intro {
@@ -11,9 +11,8 @@
   padding: 13px 16px 14px;
   border: 1.5px solid var(--line);
   border-radius: 20px 20px 20px 6px;
-  /* The header's cream tint, reused so the page opens on the brand note. */
-  background-color: #fdf6ea;
-  background-image: linear-gradient(180deg, #fdeed3 0, #fdf6ea 100%);
+  /* Soft brand tint — category cards and soft blocks use brand-soft. */
+  background-color: var(--brand-soft);
 }
 
 .eyebrow {
@@ -81,7 +80,7 @@
 
 .catcard:hover {
   border-color: var(--brand);
-  box-shadow: 0 8px 20px rgba(43, 26, 16, 0.08);
+  box-shadow: 0 8px 20px rgba(38, 59, 69, 0.08);
 }
 
 .catcard:active {

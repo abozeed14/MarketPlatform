@@ -13,7 +13,7 @@
 .wp {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-inline-size: 0;
 }
 
@@ -21,25 +21,25 @@
 
 .wp-modes {
   display: flex;
-  gap: 3px;
-  padding: 3px;
+  gap: 1px;
+  padding: 1px;
   border: 1.5px solid var(--line);
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--surface2);
 }
 
 .wp-mode {
   flex: 1;
-  min-block-size: 28px;
-  padding: 0 4px;
+  min-block-size: 18px;
+  padding: 2px 3px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink2);
   font-family: var(--font-heading);
   font-size: 11px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.05;
   cursor: pointer;
 }
 
@@ -53,7 +53,12 @@
 .wp-body {
   display: flex;
   flex-direction: column;
-  min-block-size: 116px;
+  /*
+   * Tall enough for the price field (short label + input + chips) at the
+   * narrowest rail width; the weight tiles are shorter, so both modes reserve
+   * exactly the same block and switching never resizes the card.
+   */
+  min-block-size: 90px;
   min-inline-size: 0;
 }
 
@@ -62,21 +67,21 @@
 .wp-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
   align-content: start;
 }
 
 .wp-tile {
-  min-block-size: 52px;
-  padding: 4px 3px;
+  min-block-size: 34px;
+  padding: 2px;
   border: 2px solid var(--line);
-  border-radius: 11px 11px 11px 4px;
+  border-radius: 9px 9px 9px 3px;
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-heading);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.05;
   cursor: pointer;
 }
 
@@ -91,34 +96,34 @@
 .wp-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-inline-size: 0;
 }
 
 .wp-label {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .wp-input {
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 38px;
-  padding: 6px 8px;
+  padding: 4px 6px;
   border: 1.5px solid var(--line);
-  border-radius: 10px 10px 10px 3px;
+  border-radius: 9px 9px 9px 3px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   text-align: center;
 }
 
 .wp-quick {
   display: flex;
-  gap: 4px;
+  gap: 3px;
 }
 
 .wp-chip {
@@ -127,11 +132,12 @@
   min-block-size: 28px;
   padding: 0 2px;
   border: 1.5px solid var(--line);
-  border-radius: 9px 9px 9px 3px;
+  border-radius: 8px 8px 8px 3px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -143,19 +149,19 @@
   flex-wrap: wrap;
   gap: 4px;
   margin: 0;
-  min-block-size: 32px;
-  padding: 6px 8px;
-  border-radius: 10px 10px 10px 4px;
+  min-block-size: 28px;
+  padding: 4px 7px;
+  border-radius: 9px 9px 9px 3px;
   background: var(--brand-soft);
   color: var(--ink2);
   font-size: 11px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .wp-status b {
   font-family: var(--font-heading);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--brand-d);
 }
@@ -184,6 +190,82 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/*
+ * The card is only ~94px wide. Both the amount label and the result line are
+ * kept to one line there (the result uses short copy — see the component), so
+ * the two modes always measure the same height and switching never jumps.
+ */
+.wp-label-short {
+  display: none;
+}
+
+:host(.size-card) .wp-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:host(.size-card) .wp-label-full {
+  display: none;
+}
+
+:host(.size-card) .wp-label-short {
+  display: inline;
+}
+
+:host(.size-card) .wp-status {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An error may need a second line, but it only appears while typing — never on
+ * a plain mode switch — so it cannot make the card jump between modes. */
+:host(.size-card) .wp-status.err {
+  white-space: normal;
+  overflow: visible;
+}
+
+/* ---- card size: both modes share one compact height ---- */
+
+/*
+ * The card gives both modes the SAME block height and lets each fill it, so a
+ * mode switch never leaves a blank band and never changes the card height. The
+ * amount field (short label + input; the card carries no quick chips) is the
+ * shorter mode, so the 2×2 tiles are tightened to match it exactly.
+ */
+:host(.size-card) .wp-body {
+  block-size: 56px;
+  min-block-size: 0;
+}
+
+:host(.size-card) .wp-tiles {
+  flex: 1;
+  /* Any preset count fills the shared height as equal rows. */
+  grid-auto-rows: minmax(0, 1fr);
+  align-content: stretch;
+  gap: 3px;
+}
+
+/* Tiles stay on one line; the compact labels fit the narrow column. */
+:host(.size-card) .wp-tile {
+  min-block-size: 0;
+  padding: 1px 2px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+:host(.size-card) .wp-field {
+  flex: 1;
+}
+
+:host(.size-card) .wp-input {
+  flex: 1;
+  min-block-size: 0;
 }
 
 /* ---- larger presentation on the product-details screen ---- */

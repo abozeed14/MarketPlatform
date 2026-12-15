@@ -51,6 +51,9 @@ export class ProductRail {
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(true);
   protected readonly hasOverflow = signal(false);
+  /** Scroll progress bar: thumb width (% of track) and its inline-start offset. */
+  protected readonly thumbPercent = signal(100);
+  protected readonly thumbOffsetPercent = signal(0);
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly renderer = inject(Renderer2);
@@ -122,5 +125,12 @@ export class ProductRail {
     this.hasOverflow.set(overflow);
     this.atStart.set(!overflow || position <= 1);
     this.atEnd.set(!overflow || position >= maxScroll - 1);
+
+    const thumb = element.scrollWidth > 0
+      ? Math.min(100, (element.clientWidth / element.scrollWidth) * 100)
+      : 100;
+    const progress = maxScroll > 0 ? Math.min(1, position / maxScroll) : 0;
+    this.thumbPercent.set(thumb);
+    this.thumbOffsetPercent.set(progress * (100 - thumb));
   }
 }

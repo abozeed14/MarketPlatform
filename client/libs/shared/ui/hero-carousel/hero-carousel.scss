@@ -45,14 +45,14 @@
   content: '';
   position: absolute;
   inset: 0;
-  /* Scrim behind the text: the white headline, cream subtitle and badges must
+  /* Scrim behind the text: the white headline, muted subtitle and badges must
      stay readable over the brightest photos (market aisle / milk), so it is a
      gradient that is deepest at the top (badges) and bottom (CTA + dots). */
   background: linear-gradient(
     180deg,
-    rgba(26, 14, 6, 0.62) 0%,
-    rgba(26, 14, 6, 0.7) 48%,
-    rgba(26, 14, 6, 0.9) 100%
+    rgba(38, 59, 69, 0.62) 0%,
+    rgba(38, 59, 69, 0.7) 48%,
+    rgba(38, 59, 69, 0.9) 100%
   );
 }
 
@@ -66,14 +66,14 @@
   block-size: 100%;
   max-inline-size: 640px;
   padding: 30px 28px;
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .hero-txt h2 {
   margin: 0 0 8px;
-  /* Set explicitly: the global heading rule paints `--ink` (dark brown), which
-     is unreadable on the dark hero image. */
-  color: #fff;
+  /* Set explicitly: the global heading rule paints `--ink` (dark blue-grey),
+     which is unreadable on the dark hero image. */
+  color: var(--on-brand);
   font-family: var(--font-heading);
   font-size: clamp(26px, 5.2vw, 40px);
   font-weight: 700;
@@ -83,7 +83,7 @@
 .hero-txt p {
   margin: 0 0 16px;
   max-inline-size: 520px;
-  color: #f0ddc4;
+  color: rgba(255, 255, 255, 0.85);
   font-size: 15px;
 }
 
@@ -114,8 +114,8 @@
   padding: 3px 11px;
   border: 1.5px solid rgba(255, 255, 255, 0.6);
   border-radius: 99px;
-  background: rgba(26, 14, 6, 0.4);
-  color: #fff;
+  background: rgba(38, 59, 69, 0.4);
+  color: var(--on-brand);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -155,7 +155,7 @@
 
 .hero-dots button.on i {
   inline-size: 24px;
-  background: #f2a65a;
+  background: var(--brand);
 }
 
 @media (max-width: 640px) {
