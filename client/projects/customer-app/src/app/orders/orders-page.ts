@@ -8,6 +8,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { FileText, LucideAngularModule } from 'lucide-angular';
+import { AuthService } from '@shared/auth';
 import {
   IdentityService,
   OrderListItemDto,
@@ -16,6 +18,7 @@ import {
   toApiError,
   toUserMessage,
 } from '@shared/data-access';
+import { provideIcons } from '@shared/ui';
 import {
   ORDER_STATUS_CLASS,
   ORDER_STATUS_LABEL,
@@ -23,28 +26,34 @@ import {
   formatDateTime,
   formatEgp,
 } from '@shared/utils';
+import { TrackPage } from '../track/track-page';
 
 /** Page size for the history list (the API's default). */
 const PAGE_SIZE = 30;
 
 /**
- * Order history (`/orders`).
+ * Order history / tracking (`/orders`) — serves both audiences.
  *
- * Renders the caller's own orders from `GET /identity/orders`. Every number,
- * status and timestamp comes from the API — nothing is calculated here. The
- * list item carries no line items and no delivery fee, so this screen offers
- * tracking only (no reorder button, no "free delivery" tag).
+ * A signed-in customer sees their own orders from `GET /identity/orders`; every
+ * number, status and timestamp comes from the API. The guest sees the tracking
+ * form (number **and** phone — a number alone never opens an order) reusing the
+ * same tracking view as `/track`. Nothing is calculated here.
  */
 @Component({
   selector: 'mp-orders-page',
-  imports: [RouterLink],
+  imports: [RouterLink, TrackPage, LucideAngularModule],
+  providers: [provideIcons({ FileText })],
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrdersPage {
   private readonly identity = inject(IdentityService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Signed-in customers get the list; everyone else gets the tracking form. */
+  protected readonly isCustomer = computed(() => this.auth.role() === 'Customer');
 
   /** Exposed for the template's badge label / class lookup. */
   protected readonly statusLabel = ORDER_STATUS_LABEL;
@@ -56,7 +65,7 @@ export class OrdersPage {
   protected readonly formatDateTime = formatDateTime;
 
   protected readonly data = signal<PagedResponse<OrderListItemDto> | null>(null);
-  protected readonly loading = signal(true);
+  protected readonly loading = signal(false);
   protected readonly errorText = signal<string | null>(null);
   protected readonly page = signal(1);
 
@@ -64,7 +73,7 @@ export class OrdersPage {
   protected readonly totalPages = computed(() => this.data()?.totalPages ?? 0);
 
   constructor() {
-    this.load(1);
+    if (this.isCustomer()) this.load(1);
   }
 
   protected goToPage(page: number): void {

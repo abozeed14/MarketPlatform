@@ -1,0 +1,50 @@
+@if (loading()) {
+  <p class="state">بنحمّل الأقسام…</p>
+} @else if (error()) {
+  <p class="err" role="alert">{{ error() }}</p>
+} @else if (categories().length === 0) {
+  <div class="empty">
+    <lucide-icon name="store" [size]="34" [strokeWidth]="1.6" />
+    <div class="big">مفيش أقسام متاحة دلوقتي</div>
+    <p>جرّب تحدّث الصفحة بعد شويّة.</p>
+  </div>
+} @else {
+  <section class="intro" aria-labelledby="cat-intro-title">
+    <span class="eyebrow">
+      <lucide-icon name="layout-grid" [size]="15" [strokeWidth]="2" />
+      دليل التسوق
+    </span>
+    <h1 id="cat-intro-title">جميع أقسام المتجر</h1>
+    <p class="intro-line">
+      اختار القسم اللي محتاجه وتصفح منتجاته الطازجة وعروضه اليومية.
+    </p>
+    <span class="intro-count">{{ categoriesLabel(categories().length) }}</span>
+  </section>
+
+  <div class="catgrid">
+    @for (category of categories(); track category.id) {
+      <button
+        type="button"
+        class="catcard"
+        [attr.aria-label]="category.nameAr + ' — ' + countLabel(category.productCount)"
+        (click)="openCategory(category.id)"
+      >
+        <span class="catimg">
+          @if (category.imageUrl) {
+            <img [src]="category.imageUrl" [alt]="category.nameAr" loading="lazy" />
+          } @else {
+            <lucide-icon class="catph" name="store" [size]="30" [strokeWidth]="1.6" />
+          }
+        </span>
+        <span class="catbody">
+          <span class="catname">{{ category.nameAr }}</span>
+          <span class="catcount">{{ countLabel(category.productCount) }}</span>
+        </span>
+        <span class="catshop">
+          تسوق الصنف
+          <lucide-icon name="arrow-left" [size]="16" [strokeWidth]="2" />
+        </span>
+      </button>
+    }
+  </div>
+}

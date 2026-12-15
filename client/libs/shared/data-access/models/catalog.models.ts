@@ -33,6 +33,12 @@ export interface ProductDto {
    */
   discountedPrice: number | null;
   weightOptions: ProductWeightOptionDto[];
+  /**
+   * Custom-amount bounds for a weighed product, in kg (`null` = server default
+   * of 0.1 / 10 kg). A custom amount must convert to a weight in this range.
+   */
+  minWeightKg: number | null;
+  maxWeightKg: number | null;
 }
 
 export interface CategoryDto {
@@ -42,6 +48,10 @@ export interface CategoryDto {
   parentId: number | null;
   sortOrder: number;
   isActive: boolean;
+  /** Optional category tile image (absolute http/https URL), or `null`. */
+  imageUrl: string | null;
+  /** Number of **active** products in this category (0 when none). */
+  productCount: number;
 }
 
 export interface CategoryQuery extends PagedQuery {
@@ -64,6 +74,8 @@ export interface CreateCategoryRequest {
   nameEn?: string | null;
   parentId?: number | null;
   sortOrder: number;
+  /** Optional category tile image (absolute http/https URL). */
+  imageUrl?: string | null;
 }
 
 export interface CreateProductRequest {
@@ -88,6 +100,9 @@ export interface UpdateProductRequest {
   unit: string;
   pricePerUnit: number;
   isActive: boolean;
+  /** Custom-amount bounds for a weighed product, in kg (`null` = server default). */
+  minWeightKg?: number | null;
+  maxWeightKg?: number | null;
 }
 
 export interface SetAvailabilityRequest {

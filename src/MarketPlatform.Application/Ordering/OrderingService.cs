@@ -1,8 +1,11 @@
+using System.Globalization;
 using System.Text.Json;
+using MarketPlatform.Application.Catalog;
 using MarketPlatform.Application.Common;
 using MarketPlatform.Application.Common.Interfaces;
 using MarketPlatform.Application.Identity;
 using MarketPlatform.Application.Notifications;
+using MarketPlatform.Domain.Catalog;
 using MarketPlatform.Domain.Common;
 using MarketPlatform.Domain.Ordering;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +55,43 @@ public sealed partial class OrderingService : IOrderingService
 
     private static decimal Money(decimal value) =>
         decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// The price the customer actually pays per unit — the discounted price when
+    /// an offer is active. Shared so the cart, the order snapshot and the
+    /// catalog weight options all quote the same number.
+    /// </summary>
+    private static decimal EffectiveUnitPrice(Product product) =>
+        product.DiscountPercent.HasValue
+            ? Money(product.PricePerUnit * (100m - product.DiscountPercent.Value) / 100m)
+            : product.PricePerUnit;
+
+    /// <summary>
+    /// A weighed line is valid when the requested weight matches an active preset
+    /// pack OR is an in-bounds custom amount: strictly positive and within the
+    /// product's configured min/max (0.1 – 10 kg when left unset).
+    /// </summary>
+    private static bool IsValidRequestedWeight(Product product, decimal? weightKg)
+    {
+        if (product.PricingType == PricingType.Fixed)
+            return !weightKg.HasValue;
+        if (!weightKg.HasValue || weightKg.Value <= 0)
+            return false;
+        if (product.WeightOptions.Any(option => option.IsActive && option.WeightKg == weightKg.Value))
+            return true;
+        return weightKg.Value >= CatalogRules.MinWeightKg(product.MinWeightKg) &&
+            weightKg.Value <= CatalogRules.MaxWeightKg(product.MaxWeightKg);
+    }
+
+    /// <summary>Arabic message describing the accepted weight range for a product.</summary>
+    private static string WeightOutOfRangeMessage(Product product)
+    {
+        var min = CatalogRules.MinWeightKg(product.MinWeightKg)
+            .ToString(CultureInfo.InvariantCulture);
+        var max = CatalogRules.MaxWeightKg(product.MaxWeightKg)
+            .ToString(CultureInfo.InvariantCulture);
+        return $"الوزن المطلوب غير صحيح — اختر وزناً من الأوزان المتاحة أو مبلغاً بين {min} و {max} كجم";
+    }
 
     private static TimeZoneInfo CairoTimeZone
     {

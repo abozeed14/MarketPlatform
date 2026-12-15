@@ -53,37 +53,6 @@
   margin-top: 16px;
 }
 
-.field label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.packs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pack {
-  min-block-size: 46px;
-  padding: 8px 14px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px 12px 12px 3px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pack.on {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--brand-d);
-}
-
 .qrow {
   display: flex;
   align-items: center;

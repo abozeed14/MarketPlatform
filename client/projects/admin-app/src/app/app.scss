@@ -12,7 +12,7 @@
   z-index: 40;
   border-top: 4px solid var(--inkblock);
   border-bottom: 1.5px solid var(--card-line);
-  background: linear-gradient(180deg, #fdeed3 0, #fdf6ea 55%, var(--bg) 100%);
+  background: var(--bg);
 }
 
 .app-brand {

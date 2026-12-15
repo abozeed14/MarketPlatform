@@ -17,6 +17,7 @@ public sealed record CartItemDto(
     int Id,
     int ProductId,
     string ProductName,
+    string? ProductImageUrl,
     PricingType PricingType,
     decimal PricePerUnit,
     int Quantity,

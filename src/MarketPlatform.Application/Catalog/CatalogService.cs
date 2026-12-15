@@ -27,7 +27,9 @@ public class CatalogService : ICatalogService
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.NameAr)
             .Select(c => new CategoryDto(
-                c.Id, c.NameAr, c.NameEn, c.ParentId, c.SortOrder, c.IsActive))
+                c.Id, c.NameAr, c.NameEn, c.ImageUrl, c.ParentId, c.SortOrder, c.IsActive,
+                // Active products only — counted in the query (no N+1).
+                _db.Products.Count(p => p.CategoryId == c.Id && p.IsActive)))
             .Skip(GetOffset(pagination))
             .Take(pagination.PageSize)
             .ToListAsync(cancellationToken);
@@ -47,6 +49,10 @@ public class CatalogService : ICatalogService
         if (string.IsNullOrWhiteSpace(request.NameAr))
             return ValidationFailure<CategoryDto>("Category name (Arabic) is required.");
 
+        var imageError = ValidateImageUrl(request.ImageUrl);
+        if (imageError is not null)
+            return ValidationFailure<CategoryDto>(imageError);
+
         if (request.ParentId is not null &&
             !await _db.Categories.AnyAsync(c => c.Id == request.ParentId, cancellationToken))
             return Result<CategoryDto>.Failure(
@@ -56,6 +62,7 @@ public class CatalogService : ICatalogService
         {
             NameAr = request.NameAr.Trim(),
             NameEn = string.IsNullOrWhiteSpace(request.NameEn) ? null : request.NameEn.Trim(),
+            ImageUrl = NormalizeImageUrl(request.ImageUrl),
             ParentId = request.ParentId,
             SortOrder = request.SortOrder,
             IsActive = true
@@ -64,9 +71,8 @@ public class CatalogService : ICatalogService
         _db.Categories.Add(category);
         await _db.SaveChangesAsync(cancellationToken);
 
-        return Result<CategoryDto>.Success(new CategoryDto(
-            category.Id, category.NameAr, category.NameEn,
-            category.ParentId, category.SortOrder, category.IsActive));
+        var created = await FindCategoryDtoAsync(category.Id, cancellationToken);
+        return Result<CategoryDto>.Success(created!);
     }
 
     public async Task<Result<CategoryDto>> UpdateCategoryAsync(
@@ -74,6 +80,10 @@ public class CatalogService : ICatalogService
     {
         if (string.IsNullOrWhiteSpace(request.NameAr))
             return ValidationFailure<CategoryDto>("Category name (Arabic) is required.");
+
+        var imageError = ValidateImageUrl(request.ImageUrl);
+        if (imageError is not null)
+            return ValidationFailure<CategoryDto>(imageError);
 
         var category = await _db.Categories.FirstOrDefaultAsync(
             item => item.Id == id, cancellationToken);
@@ -84,8 +94,11 @@ public class CatalogService : ICatalogService
         category.NameEn = string.IsNullOrWhiteSpace(request.NameEn)
             ? null
             : request.NameEn.Trim();
+        category.ImageUrl = NormalizeImageUrl(request.ImageUrl);
         await _db.SaveChangesAsync(cancellationToken);
-        return Result<CategoryDto>.Success(ToDto(category));
+
+        var updated = await FindCategoryDtoAsync(category.Id, cancellationToken);
+        return Result<CategoryDto>.Success(updated!);
     }
 
     public async Task<Result<CategoryDto>> SetCategoryActiveAsync(
@@ -98,7 +111,9 @@ public class CatalogService : ICatalogService
 
         category.IsActive = isActive;
         await _db.SaveChangesAsync(cancellationToken);
-        return Result<CategoryDto>.Success(ToDto(category));
+
+        var updated = await FindCategoryDtoAsync(category.Id, cancellationToken);
+        return Result<CategoryDto>.Success(updated!);
     }
 
     public async Task<Result<PagedResult<ProductDto>>> ListProductsAsync(
@@ -281,6 +296,10 @@ public class CatalogService : ICatalogService
         if (error is not null)
             return ValidationFailure<ProductDto>(error);
 
+        var boundsError = ValidateWeightBounds(request.MinWeightKg, request.MaxWeightKg);
+        if (boundsError is not null)
+            return ValidationFailure<ProductDto>(boundsError);
+
         var product = await FindProductAsync(id, cancellationToken);
         if (product is null)
             return Result<ProductDto>.Failure("NOT_FOUND", "المنتج غير موجود", new[] { "NOT_FOUND" });
@@ -292,6 +311,8 @@ public class CatalogService : ICatalogService
         product.Unit = request.Unit.Trim();
         product.PricePerUnit = request.PricePerUnit;
         product.IsActive = request.IsActive;
+        product.MinWeightKg = request.MinWeightKg;
+        product.MaxWeightKg = request.MaxWeightKg;
 
         await _db.SaveChangesAsync(cancellationToken);
         return Result<ProductDto>.Success(ToDto(product));
@@ -418,32 +439,66 @@ public class CatalogService : ICatalogService
         p.IsAvailable,
         p.IsFeatured,
         p.DiscountPercent,
-        p.DiscountPercent.HasValue
-            ? decimal.Round(
-                p.PricePerUnit * (100m - p.DiscountPercent.Value) / 100m,
-                2,
-                MidpointRounding.AwayFromZero)
-            : null,
+        DiscountedPrice(p),
         p.WeightOptions
             .Where(w => w.IsActive)
             .OrderBy(w => w.WeightKg)
             .Select(w => new ProductWeightOptionDto(
                 w.WeightKg, w.IsActive, PriceForWeight(p, w.WeightKg)))
-            .ToList());
+            .ToList(),
+        p.MinWeightKg,
+        p.MaxWeightKg);
 
     /// <summary>
     /// Price is calculated in the backend only (golden rule):
-    /// weighed estimate = price per kg × requested preset weight.
+    /// weighed estimate = price per kg × requested weight (preset or custom).
     /// The final price is fixed at packing on the actual weight (Ordering module).
     /// </summary>
     private static decimal PriceForWeight(Product p, decimal weightKg) =>
         p.PricingType == PricingType.Weighed
-            ? p.PricePerUnit * weightKg
-            : p.PricePerUnit;
+            ? decimal.Round(
+                EffectivePricePerUnit(p) * weightKg, 2, MidpointRounding.AwayFromZero)
+            : EffectivePricePerUnit(p);
 
-    private static CategoryDto ToDto(Category category) =>
-        new(category.Id, category.NameAr, category.NameEn,
-            category.ParentId, category.SortOrder, category.IsActive);
+    /// <summary>
+    /// The price the customer actually pays per unit. Offers are applied here so
+    /// the weight-option estimates never disagree with the discounted per-kg
+    /// price shown on the card or charged by the cart.
+    /// </summary>
+    private static decimal EffectivePricePerUnit(Product p) =>
+        DiscountedPrice(p) ?? p.PricePerUnit;
+
+    private static decimal? DiscountedPrice(Product p) =>
+        p.DiscountPercent.HasValue
+            ? decimal.Round(
+                p.PricePerUnit * (100m - p.DiscountPercent.Value) / 100m,
+                2,
+                MidpointRounding.AwayFromZero)
+            : null;
+
+    private async Task<CategoryDto?> FindCategoryDtoAsync(
+        int id, CancellationToken cancellationToken) =>
+        await _db.Categories
+            .Where(c => c.Id == id)
+            .Select(c => new CategoryDto(
+                c.Id, c.NameAr, c.NameEn, c.ImageUrl, c.ParentId, c.SortOrder, c.IsActive,
+                _db.Products.Count(p => p.CategoryId == c.Id && p.IsActive)))
+            .FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>Optional image URL — when provided it must be an absolute http/https URL.</summary>
+    private static string? ValidateImageUrl(string? imageUrl)
+    {
+        var normalized = NormalizeImageUrl(imageUrl);
+        if (normalized is null)
+            return null;
+        if (!Uri.TryCreate(normalized, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            return "Image URL must be an absolute http or https URL.";
+        return null;
+    }
+
+    private static string? NormalizeImageUrl(string? imageUrl) =>
+        string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
 
     private static Result<T> NotFound<T>() =>
         Result<T>.Failure("NOT_FOUND", "العنصر غير موجود", ["NOT_FOUND"]);
@@ -473,6 +528,20 @@ public class CatalogService : ICatalogService
             return "Duplicate weight options are not allowed.";
         if (weightKgOptions.Any(w => !CatalogRules.AllowedWeightKg.Contains(w)))
             return "Weight options must be preset packs only: 0.25, 0.5, 1 or 2 kg.";
+        return null;
+    }
+
+    /// <summary>
+    /// Custom-weight bounds must be positive and ordered. Null is valid — it
+    /// means "use the default 0.1 / 10 kg" (CatalogRules).
+    /// </summary>
+    private static string? ValidateWeightBounds(decimal? minWeightKg, decimal? maxWeightKg)
+    {
+        if (minWeightKg is <= 0 || maxWeightKg is <= 0)
+            return "Weight bounds must be greater than zero.";
+        if (minWeightKg.HasValue && maxWeightKg.HasValue &&
+            minWeightKg.Value > maxWeightKg.Value)
+            return "Minimum weight must not exceed maximum weight.";
         return null;
     }
 }

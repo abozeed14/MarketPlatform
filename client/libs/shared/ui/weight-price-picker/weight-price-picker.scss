@@ -1,0 +1,335 @@
+/*
+ * Inline weight/price control. Self-contained: colours come from the shared
+ * tokens, nothing depends on the host app's stylesheet. Two sizes — `card`
+ * (compact, inside a product card) and `detail` (the larger product-details
+ * presentation). Both modes share one reserved body height so switching never
+ * makes the card (or its row) jump.
+ */
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.wp {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+/* ---- "اختيار الوزن" | "تحديد السعر" ---- */
+
+.wp-modes {
+  display: flex;
+  gap: 1px;
+  padding: 1px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface2);
+}
+
+.wp-mode {
+  flex: 1;
+  min-block-size: 18px;
+  padding: 2px 3px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink2);
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.05;
+  cursor: pointer;
+}
+
+.wp-mode.on {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+/* ---- shared reserved body so both modes are the same height ---- */
+
+.wp-body {
+  display: flex;
+  flex-direction: column;
+  /*
+   * Tall enough for the price field (short label + input + chips) at the
+   * narrowest rail width; the weight tiles are shorter, so both modes reserve
+   * exactly the same block and switching never resizes the card.
+   */
+  min-block-size: 90px;
+  min-inline-size: 0;
+}
+
+/* ---- weight mode: 2×2 preset tiles ---- */
+
+.wp-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  align-content: start;
+}
+
+.wp-tile {
+  min-block-size: 34px;
+  padding: 2px;
+  border: 2px solid var(--line);
+  border-radius: 9px 9px 9px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.05;
+  cursor: pointer;
+}
+
+.wp-tile.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+/* ---- price mode: the amount field ---- */
+
+.wp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.wp-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.wp-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 38px;
+  padding: 4px 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 9px 9px 9px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.wp-quick {
+  display: flex;
+  gap: 3px;
+}
+
+.wp-chip {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 28px;
+  padding: 0 2px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px 8px 8px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* ---- the result line, in both modes ---- */
+
+.wp-status {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  min-block-size: 28px;
+  padding: 4px 7px;
+  border-radius: 9px 9px 9px 3px;
+  background: var(--brand-soft);
+  color: var(--ink2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.wp-status b {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-d);
+}
+
+.wp-status.err {
+  display: block;
+  background: var(--offer-soft);
+  color: var(--offer-d);
+  font-weight: 700;
+}
+
+.wp-note {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* The caveat exists for assistive tech on the card; the detail screen shows it. */
+:host(.size-card) .wp-note {
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * The card is only ~94px wide. Both the amount label and the result line are
+ * kept to one line there (the result uses short copy — see the component), so
+ * the two modes always measure the same height and switching never jumps.
+ */
+.wp-label-short {
+  display: none;
+}
+
+:host(.size-card) .wp-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:host(.size-card) .wp-label-full {
+  display: none;
+}
+
+:host(.size-card) .wp-label-short {
+  display: inline;
+}
+
+:host(.size-card) .wp-status {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An error may need a second line, but it only appears while typing — never on
+ * a plain mode switch — so it cannot make the card jump between modes. */
+:host(.size-card) .wp-status.err {
+  white-space: normal;
+  overflow: visible;
+}
+
+/* ---- card size: both modes share one compact height ---- */
+
+/*
+ * The card gives both modes the SAME block height and lets each fill it, so a
+ * mode switch never leaves a blank band and never changes the card height. The
+ * amount field (short label + input; the card carries no quick chips) is the
+ * shorter mode, so the 2×2 tiles are tightened to match it exactly.
+ */
+:host(.size-card) .wp-body {
+  block-size: 56px;
+  min-block-size: 0;
+}
+
+:host(.size-card) .wp-tiles {
+  flex: 1;
+  /* Any preset count fills the shared height as equal rows. */
+  grid-auto-rows: minmax(0, 1fr);
+  align-content: stretch;
+  gap: 3px;
+}
+
+/* Tiles stay on one line; the compact labels fit the narrow column. */
+:host(.size-card) .wp-tile {
+  min-block-size: 0;
+  padding: 1px 2px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+:host(.size-card) .wp-field {
+  flex: 1;
+}
+
+:host(.size-card) .wp-input {
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* ---- larger presentation on the product-details screen ---- */
+
+:host(.size-detail) .wp {
+  gap: 12px;
+}
+
+:host(.size-detail) .wp-modes {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+}
+
+:host(.size-detail) .wp-mode {
+  min-block-size: 44px;
+  font-size: 14px;
+  border-radius: 9px;
+}
+
+:host(.size-detail) .wp-body {
+  min-block-size: 172px;
+}
+
+:host(.size-detail) .wp-tiles {
+  gap: 10px;
+}
+
+:host(.size-detail) .wp-tile {
+  min-block-size: 76px;
+  font-size: 15px;
+  border-radius: 14px 14px 14px 5px;
+}
+
+:host(.size-detail) .wp-field {
+  gap: 8px;
+}
+
+:host(.size-detail) .wp-label {
+  font-size: 14px;
+}
+
+:host(.size-detail) .wp-input {
+  min-block-size: 56px;
+  padding: 12px 14px;
+  font-size: 20px;
+  border-radius: 12px 12px 12px 3px;
+}
+
+:host(.size-detail) .wp-chip {
+  min-block-size: 44px;
+  font-size: 13px;
+}
+
+:host(.size-detail) .wp-status {
+  min-block-size: 46px;
+  padding: 11px 13px;
+  font-size: 13.5px;
+}
+
+:host(.size-detail) .wp-status b {
+  font-size: 16.5px;
+}
+
+:host(.size-detail) .wp-note {
+  font-size: 12px;
+}

@@ -23,7 +23,7 @@
   padding: 8px 8px 8px 18px;
   border-radius: 18px 18px 18px 5px;
   background: var(--inkblock);
-  color: #fff;
+  color: var(--on-brand);
   box-shadow: var(--shadow);
   pointer-events: auto;
 }
@@ -51,14 +51,14 @@
 
 .info small {
   display: block;
-  color: #dcb98f;
+  color: rgba(255, 255, 255, 0.72);
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 500;
 }
 
 .info small.is-estimate {
-  color: #f2a65a;
+  color: var(--amber-soft);
   font-weight: 600;
 }
 

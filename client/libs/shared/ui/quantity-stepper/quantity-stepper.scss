@@ -8,6 +8,31 @@
   inline-size: var(--addw);
 }
 
+/* Compact — the product card footer. One ~40px row, still a comfortable tap. */
+:host(.size-compact) {
+  --addw: 40px;
+}
+
+:host(.size-compact) .step {
+  inline-size: 34px;
+  block-size: 34px;
+  min-block-size: 34px;
+}
+
+:host(.size-compact) .step svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+:host(.size-compact) .add svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+:host(.size-compact) .qty {
+  min-inline-size: 24px;
+}
+
 .add {
   display: flex;
   align-items: center;
@@ -19,9 +44,9 @@
   border: 0;
   border-radius: 10px 10px 10px 3px;
   background: var(--inkblock);
-  color: #fff;
+  color: var(--on-brand);
   cursor: pointer;
-  box-shadow: 0 3px 9px rgba(43, 26, 16, 0.2);
+  box-shadow: 0 3px 9px rgba(38, 59, 69, 0.2);
   animation: addIn 0.28s cubic-bezier(0.25, 0.9, 0.3, 1.12);
 }
 
@@ -78,7 +103,7 @@
 }
 
 :host(.variant-dark) .step {
-  color: #fff;
+  color: var(--on-brand);
 }
 
 :host(.variant-light) .step {
@@ -99,7 +124,7 @@
 }
 
 :host(.variant-dark) .qty {
-  color: #fff;
+  color: var(--on-brand);
   font-size: 16px;
 }
 

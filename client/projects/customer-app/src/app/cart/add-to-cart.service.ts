@@ -2,11 +2,17 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from '@shared/auth';
 import { ApiError, CartService, apiErrorDetail, toUserMessage } from '@shared/data-access';
+import { WeightPricePick } from '@shared/ui';
 
 interface PendingAdd {
   readonly productId: number;
   readonly quantity: number;
   readonly weightKg: number | null;
+  /**
+   * `set` replaces the product's line; `add` appends/merges an exact weight;
+   * `weighed` sets the exact quantity of the line holding one weight.
+   */
+  readonly mode: 'set' | 'add' | 'weighed';
 }
 
 /**
@@ -26,23 +32,47 @@ export class AddToCartService {
   readonly phoneRequested = signal(false);
   readonly error = signal<string | null>(null);
 
+  /**
+   * The shopper's in-card weight/price choice per product. Kept here (a
+   * singleton) so a card that unmounts and comes back — and the same product
+   * on the product-details screen — reopens on the last choice.
+   */
+  private readonly picksState = signal<Record<number, WeightPricePick>>({});
+  readonly picks = this.picksState.asReadonly();
+
   private pending: PendingAdd | null = null;
+
+  /** The remembered choice for a product, or `undefined` when none was made. */
+  pickFor(productId: number): WeightPricePick | undefined {
+    return this.picksState()[productId];
+  }
+
+  /** Remembers the shopper's choice for a product (mode, pack or amount). */
+  setPick(productId: number, pick: WeightPricePick): void {
+    this.picksState.update((map) => ({ ...map, [productId]: pick }));
+  }
 
   /** Sets the desired quantity for one product (0 or less removes its line). */
   setQuantity(productId: number, quantity: number, weightKg: number | null): void {
     if (!this.hasIdentity()) {
-      this.pending = { productId, quantity, weightKg };
+      this.pending = { productId, quantity, weightKg, mode: 'set' };
       this.phoneRequested.set(true);
       return;
     }
     this.run(() => this.cart.setProductQuantity(productId, quantity, weightKg));
   }
 
-  /** Remembers a pack choice and, when a line already exists, re-points it. */
-  chooseWeight(productId: number, weightKg: number): void {
-    this.cart.chooseWeight(productId, weightKg);
-    const quantity = this.cart.quantitiesByProduct()[productId] ?? 0;
-    if (quantity > 0) this.run(() => this.cart.setProductQuantity(productId, quantity, weightKg));
+  /**
+   * Sets the exact quantity of one weighed line (the in-card stepper for a
+   * preset or a custom weight). Every weight keeps its own independent line.
+   */
+  setWeighedQuantity(productId: number, weightKg: number, quantity: number): void {
+    if (!this.hasIdentity()) {
+      this.pending = { productId, quantity, weightKg, mode: 'weighed' };
+      this.phoneRequested.set(true);
+      return;
+    }
+    this.run(() => this.cart.setWeighedQuantity(productId, weightKg, quantity));
   }
 
   /** True when the number was accepted; the pending add then runs. */
@@ -51,7 +81,11 @@ export class AddToCartService {
     this.phoneRequested.set(false);
     const pending = this.pending;
     this.pending = null;
-    if (pending) this.setQuantity(pending.productId, pending.quantity, pending.weightKg);
+    if (pending?.mode === 'weighed' && pending.weightKg !== null) {
+      this.setWeighedQuantity(pending.productId, pending.weightKg, pending.quantity);
+    } else if (pending) {
+      this.setQuantity(pending.productId, pending.quantity, pending.weightKg);
+    }
     return true;
   }
 

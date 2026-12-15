@@ -12,37 +12,48 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { LucideAngularModule, ChevronRight } from 'lucide-angular';
 import { ProductDto } from '@shared/data-access';
-import { ProductCard } from '../product-card/product-card';
+import { ProductCard, ProductLineSnapshot } from '../product-card/product-card';
+import { WeightPricePick } from '../weight-price-picker/weighed-selection';
+import { provideIcons } from '../lucide-icons';
 
 /**
  * Horizontal product rail with scroll snap and previous/next arrows.
  *
- * Purely presentational: products, quantities and the optional delivery label
- * come from the parent. Arrow state is derived from the scroll position, so the
- * last-few-items case never offers an arrow that does nothing.
+ * Purely presentational: products, cart lines, weighed picks and the optional
+ * delivery label come from the parent. Arrow state is derived from the scroll
+ * position, so the last-few-items case never offers an arrow that does nothing.
  */
 @Component({
   selector: 'mp-product-rail',
   templateUrl: './product-rail.html',
   styleUrl: './product-rail.scss',
-  imports: [ProductCard],
+  imports: [ProductCard, LucideAngularModule],
+  providers: [provideIcons({ ChevronRight })],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductRail {
   readonly title = input<string | null>(null);
   readonly products = input<readonly ProductDto[]>([]);
-  readonly quantities = input<Record<number, number>>({});
-  readonly selectedWeights = input<Record<number, number | null>>({});
+  readonly lines = input<Record<number, readonly ProductLineSnapshot[] | undefined>>({});
+  readonly picks = input<Record<number, WeightPricePick | undefined>>({});
   readonly deliveryLabel = input<string | null>(null);
 
-  readonly quantityChange = output<{ productId: number; quantity: number }>();
-  readonly weightChange = output<{ productId: number; weightKg: number }>();
+  readonly quantityChange = output<{
+    productId: number;
+    quantity: number;
+    weightKg: number | null;
+  }>();
+  readonly pickChange = output<{ productId: number; pick: WeightPricePick }>();
   readonly open = output<ProductDto>();
 
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(true);
   protected readonly hasOverflow = signal(false);
+  /** Scroll progress bar: thumb width (% of track) and its inline-start offset. */
+  protected readonly thumbPercent = signal(100);
+  protected readonly thumbOffsetPercent = signal(0);
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly renderer = inject(Renderer2);
@@ -75,12 +86,12 @@ export class ProductRail {
     });
   }
 
-  protected quantityFor(productId: number): number {
-    return this.quantities()[productId] ?? 0;
+  protected linesFor(productId: number): readonly ProductLineSnapshot[] {
+    return this.lines()[productId] ?? [];
   }
 
-  protected weightFor(productId: number): number | null {
-    return this.selectedWeights()[productId] ?? null;
+  protected pickFor(productId: number): WeightPricePick | null {
+    return this.picks()[productId] ?? null;
   }
 
   protected previous(): void {
@@ -114,5 +125,12 @@ export class ProductRail {
     this.hasOverflow.set(overflow);
     this.atStart.set(!overflow || position <= 1);
     this.atEnd.set(!overflow || position >= maxScroll - 1);
+
+    const thumb = element.scrollWidth > 0
+      ? Math.min(100, (element.clientWidth / element.scrollWidth) * 100)
+      : 100;
+    const progress = maxScroll > 0 ? Math.min(1, position / maxScroll) : 0;
+    this.thumbPercent.set(thumb);
+    this.thumbOffsetPercent.set(progress * (100 - thumb));
   }
 }

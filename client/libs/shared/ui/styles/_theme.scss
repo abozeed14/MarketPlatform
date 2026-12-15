@@ -1,33 +1,34 @@
-// MarketPlatform — Angular Material warm theme.
-// White page/cards, terracotta primary (#bc4519), dark-brown text (#33241a).
+// MarketPlatform — Angular Material theme.
+// Cool light page (#f8f6f4), white cards, vivid orange primary (#E85D1F) and a
+// blue-grey ink (#263B45) — mirrors the shared design tokens in `_tokens.scss`.
 // RTL is handled by `dir="rtl"` on the document root; Material uses logical
 // properties, so no separate RTL theme is required.
 @use 'sass:map';
 @use '@angular/material' as mat;
 
-// Prototype brand terracotta placed at Material tonal slot 40 (light primary).
-$terracotta-tones: (
+// Brand orange placed at Material tonal slot 40 (light primary). Derived tones
+// keep the same hue for hover (dark) and tints; slot 90 mirrors `--brand-soft`.
+$orange-tones: (
   0: #000000,
   10: #3d0c00,
-  20: #631600,
-  25: #761d00,
-  30: #8b2403,
-  35: #a02e0c,
-  40: #bc4519,
-  50: #dc5c31,
-  60: #fb7a4f,
-  70: #ffb597,
-  80: #ffdbc9,
-  90: #fbe7d7,
-  95: #fdf1e9,
-  98: #fff8f4,
-  99: #fff7ec,
+  20: #5c1300,
+  25: #6e1800,
+  30: #851f04,
+  35: #9a2a0b,
+  40: #e85d1f,
+  50: #f07a3f,
+  60: #ff9661,
+  70: #ffb98f,
+  80: #ffd9bf,
+  90: #f7eee7,
+  95: #fdf6f1,
+  98: #fffaf7,
+  99: #fffbff,
   100: #ffffff,
 );
 
-// Keep Material's warm orange secondary/neutral/neutral-variant ramps
-// (brown-neutral, no green/blue) and only override the primary tones.
-$warm-primary-palette: map.merge(mat.$orange-palette, $terracotta-tones);
+// Keep Material's orange primary ramp and only override its tones.
+$brand-palette: map.merge(mat.$orange-palette, $orange-tones);
 
 html {
   height: 100%;
@@ -36,8 +37,8 @@ html {
     (
       color: (
         theme-type: light,
-        primary: $warm-primary-palette,
-        tertiary: $warm-primary-palette,
+        primary: $brand-palette,
+        tertiary: $brand-palette,
       ),
       typography: (
         plain-family: (

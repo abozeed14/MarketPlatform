@@ -60,10 +60,16 @@ the token, never from a query parameter.
 
 ## Categories
 
+`CategoryDto` now also returns `imageUrl: string?` (optional, absolute http/https
+URL when set) and `productCount: int` (the number of **active** products in the
+category, `0` when there are none; computed in the query, no N+1).
+
 ### PUT `/api/v1/catalog/categories/{id:int}`
 
-Requires `Admin` or `Staff`. Updates category names only:
-`{ nameAr, nameEn }`. `nameAr` is required. Missing categories return
+Requires `Admin` or `Staff`. Updates category names and the optional image:
+`{ nameAr, nameEn, imageUrl }`. `nameAr` is required. `imageUrl` is optional —
+send `null`/omit to clear it; when provided it must be an absolute http/https
+URL, otherwise `400 VALIDATION_ERROR`. Missing categories return
 `404 NOT_FOUND`.
 
 ### PATCH `/api/v1/catalog/categories/{id:int}/active`
@@ -109,3 +115,41 @@ The optional owner-controlled bootstrap reads `Admin:SeedPhone` and
 created if either setting is missing or the phone is invalid. The phone is
 normalized before checking for an existing admin. No public admin-creation
 endpoint is provided.
+
+## Weighed Products — Custom Amounts
+
+Weighed products keep their preset packs (0.25 / 0.5 / 1 / 2 kg) and now also
+accept a **customer-requested custom weight** in the same kg field (e.g. the
+frontend converts "جبنة رومي بـ ٥٠ جنيه" into an approximate weight from the
+discounted per-kg price).
+
+### Product schema
+
+`Product` gained two nullable columns, `MinWeightKg` and `MaxWeightKg`
+(migration `AddProductWeightBounds`, `numeric(18,2)`). Both are exposed on
+`ProductDto` as `minWeightKg` / `maxWeightKg` and can be written through
+`PUT /api/v1/catalog/products/{id:int}` (`UpdateProductRequest`
+`minWeightKg` / `maxWeightKg`). When provided, both must be strictly positive
+and `minWeightKg <= maxWeightKg`, otherwise `400 VALIDATION_ERROR`. When left
+`null`, the effective bounds default to **0.1 kg min / 10 kg max**
+(`CatalogRules.DefaultMinWeightKg` / `DefaultMaxWeightKg`).
+
+### Cart add / update
+
+`POST /api/v1/cart/items` and `PUT /api/v1/cart/items/{itemId}` accept a
+weighed product's `weightKg` when it is **either** an active preset option
+**or** any value within the product's effective min/max bounds. Out-of-bounds,
+zero, or negative weights are rejected with `400 VALIDATION_ERROR` and an
+Arabic message naming the accepted range. Fixed products still reject any
+`weightKg`. A preset weight and a custom weight for the same product are two
+independent cart lines (the API never merges).
+
+### Price consistency
+
+The estimated line total (cart and order snapshot) and the catalog
+`weightOptions[].estimatedPrice` now both use the **discounted** per-kg price
+(`discountedPrice ?? pricePerUnit`). Previously the weight-option estimate and
+the order estimate multiplied the undiscounted `pricePerUnit`; the order
+snapshot's `unitPriceSnapshot` also stores the discounted unit price now. A
+regression test (`WeightOptionEstimateUsesDiscountedPerKgPrice`) pins this.
+

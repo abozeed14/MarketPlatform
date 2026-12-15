@@ -51,12 +51,79 @@ export function formatPackLabel(weightKg: number): string {
   return PACK_LABELS.get(weightKg) ?? `${formatAmount(weightKg)} كجم`;
 }
 
+/** True when a weight matches one of the approved preset packs. */
+export function isPresetPack(weightKg: number): boolean {
+  return PACK_LABELS.has(weightKg);
+}
+
 /**
- * Formats a per-unit price, appending the API-provided unit (e.g. `كيلو`).
- * The unit string always comes from the API — never hardcoded here.
+ * The same packs, shortened for the in-card weight tiles: the card column is too
+ * narrow for "ربع كيلو" / "نص كيلو" to stay on one line, so the tiles use a
+ * quantity + unit that always fits. The cart and the detail screen keep the full
+ * names above.
+ */
+const COMPACT_PACK_LABELS = new Map<number, string>([
+  [0.25, '¼ كيلو'],
+  [0.5, '½ كيلو'],
+  [1, '١ كيلو'],
+  [2, '٢ كيلو'],
+]);
+
+/** Compact tile label for a preset pack, e.g. `½ كيلو`. */
+export function formatCompactPackLabel(weightKg: number): string {
+  return COMPACT_PACK_LABELS.get(weightKg) ?? formatPackLabel(weightKg);
+}
+
+/**
+ * Label for a weighed cart line: the preset name for a pack, or an approximate
+ * weight for a custom amount (`≈ ٠٫٢٨ كجم`).
+ */
+export function formatWeighedLineLabel(weightKg: number): string {
+  return PACK_LABELS.get(weightKg) ?? `≈ ${formatApproxWeightKg(weightKg)}`;
+}
+
+/**
+ * The approximate weight a custom EGP amount buys, rounded to the nearest 10 g
+ * (0.01 kg) and rendered with the `كجم` unit, e.g. `٠٫٢٨ كجم`. Used by the
+ * custom-amount control to preview the weight it will add to the cart.
+ */
+export function formatApproxWeightKg(weightKg: number): string {
+  if (!Number.isFinite(weightKg) || weightKg <= 0) return '';
+  const rounded = Math.round(weightKg * 100) / 100;
+  return `${formatAmount(rounded)} كجم`;
+}
+
+/**
+ * Arabic display labels for the unit strings the API stores (`Piece` / `Kg` /
+ * `Liter`, per the domain). The app is Arabic-only, so a product's real unit is
+ * shown in Arabic; an unexpected unit falls through unchanged so it is still
+ * readable.
+ */
+const UNIT_LABELS = new Map<string, string>([
+  ['piece', 'قطعة'],
+  ['kg', 'كجم'],
+  ['kilo', 'كجم'],
+  ['kilogram', 'كجم'],
+  ['gram', 'جرام'],
+  ['liter', 'لتر'],
+  ['litre', 'لتر'],
+  ['pack', 'عبوة'],
+]);
+
+/** Arabic display label for an API unit string, e.g. `Kg` → `كجم`. */
+export function formatUnitLabel(unit?: string | null): string {
+  const trimmed = unit?.trim() ?? '';
+  if (!trimmed) return '';
+  return UNIT_LABELS.get(trimmed.toLowerCase()) ?? trimmed;
+}
+
+/**
+ * Formats a per-unit price, appending the product's unit in Arabic (e.g.
+ * `٢٥ ج.م / كجم`). The unit always comes from the API — never hardcoded here.
  */
 export function formatPricePerUnit(value: number, unit?: string | null): string {
   const amount = formatAmount(value);
   if (!amount) return '';
-  return unit ? `${amount} ${EGP_MARK} / ${unit}` : `${amount} ${EGP_MARK}`;
+  const label = formatUnitLabel(unit);
+  return label ? `${amount} ${EGP_MARK} / ${label}` : `${amount} ${EGP_MARK}`;
 }

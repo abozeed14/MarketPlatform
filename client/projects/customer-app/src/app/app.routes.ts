@@ -18,6 +18,11 @@ export const routes: Routes = [
     loadComponent: () => import('./catalog/catalog-page').then((m) => m.CatalogPage),
   },
   {
+    path: 'categories',
+    title: 'الأقسام — ماركت الاقصي',
+    loadComponent: () => import('./categories/categories-page').then((m) => m.CategoriesPage),
+  },
+  {
     path: 'product/:id',
     title: 'تفاصيل المنتج — ماركت الاقصي',
     loadComponent: () =>
@@ -58,7 +63,6 @@ export const routes: Routes = [
   {
     path: 'orders',
     title: 'طلباتي — ماركت الاقصي',
-    canActivate: [authGuard],
     loadComponent: () => import('./orders/orders-page').then((m) => m.OrdersPage),
   },
   { path: '**', redirectTo: '' },

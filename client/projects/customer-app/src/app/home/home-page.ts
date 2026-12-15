@@ -11,21 +11,16 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@shared/auth';
-import {
-  ApiError,
-  CatalogService,
-  CartService,
-  PricingType,
-  ProductDto,
-} from '@shared/data-access';
+import { ApiError, CatalogService, CartService, ProductDto } from '@shared/data-access';
 import {
   GuestPhonePrompt,
   HeroCarousel,
   HeroSlide,
   ProductGrid,
+  ProductLineSnapshot,
+  ProductPickChange,
   ProductQuantityChange,
   ProductRail,
-  ProductWeightChange,
 } from '@shared/ui';
 import { formatAmount } from '@shared/utils';
 import { Observable, catchError, of } from 'rxjs';
@@ -47,7 +42,13 @@ const OFFERS_LIMIT = 30;
  */
 @Component({
   selector: 'mp-home-page',
-  imports: [RouterLink, HeroCarousel, ProductGrid, ProductRail, GuestPhonePrompt],
+  imports: [
+    RouterLink,
+    HeroCarousel,
+    ProductGrid,
+    ProductRail,
+    GuestPhonePrompt,
+  ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,20 +63,27 @@ export class HomePage {
 
   private readonly productsSection = viewChild<ElementRef<HTMLElement>>('productsSection');
 
-  /** Marketing copy from the approved prototype (not product data). */
+  /**
+   * Marketing copy from the approved prototype (not product data). Each slide
+   * carries a real photo (market aisles / categories only — no product
+   * close-ups) that the carousel paints behind the text.
+   */
   protected readonly slides: readonly HeroSlide[] = [
     {
       id: 'variety',
       title: 'كل اللي بيتك محتاجه، في مكان واحد',
       text: 'تشكيلة واسعة من كل الأقسام — اختار براحتك واطلب في دقايق.',
-      features: ['توصيل سريع ٣٠–٤٥ دقيقة', 'توصيل مجاني فوق ٥٠٠ ج.م', 'كاش عند الاستلام'],
+      imageUrl: 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1200&q=80',
+      features: ['توصيل سريع ٣٠–٤٥ دقيقة', 'توصيل مجاني فوق ٥٠٠ ج.م'],
       ctaLabel: 'ابدأ الطلب دلوقتي',
       ariaLabel: 'الشريحة الأولى: تنوع المنتجات',
     },
     {
       id: 'scheduled',
-      title: 'توصيل ٢٤ ساعة… على المعاد اللي تختاره',
-      text: 'بنغطي كل مناطق التوصيل: فوري يوصل في ٣٠–٤٥ دقيقة، أو أوردر مجدول في فترة ساعتين من ١٢ لـ ٨ — في الوقت اللي يناسبك بالظبط.',
+      title: 'توصيل ٢٤ ساعة في المعاد اللي تختاره',
+      text: 'بنغطي كل مناطق التوصيل: فوري يوصل في ٣٠–٤٥ دقيقة، أو أوردر مجدول في الوقت اللي يناسبك بالظبط.',
+      imageUrl:
+        'https://images.pexels.com/photos/7363190/pexels-photo-7363190.jpeg?auto=compress&cs=tinysrgb&w=1200',
       ctaLabel: 'ابدأ الطلب دلوقتي',
       ariaLabel: 'الشريحة الثانية: سرعة التوصيل والطلب المجدول',
     },
@@ -83,17 +91,41 @@ export class HomePage {
       id: 'weekly',
       title: 'طلباتك الأسبوعية؟ خلّصها بضغطة',
       text: 'أعد طلب المنتجات اللي بتجيبها كل أسبوع في ثواني، ووفّر وقتك وفلوسك مع عروض وخصومات جديدة كل أسبوع.',
+      imageUrl: 'https://images.unsplash.com/photo-1534723452862-4c874018d66d?w=1200&q=80',
       ctaLabel: 'ابدأ الطلب دلوقتي',
       ariaLabel: 'الشريحة الثالثة: إعادة الطلب والعروض الأسبوعية',
+    },
+    {
+      id: 'bakery',
+      title: 'مخبوزات طازجة كل صباح',
+      text: 'عيش ومخبوزات طازجة توصلك مع طلبك، وكاش عند الاستلام.',
+      imageUrl: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=1200&q=80',
+      ctaLabel: 'ابدأ الطلب دلوقتي',
+      ariaLabel: 'الشريحة الرابعة: المخبوزات الطازجة',
+    },
+    {
+      id: 'dairy',
+      title: 'ألبان وأجبان لبيتك كل صباح',
+      text: 'لبن وجبن ومنتجات ألبان طازجة من قسم الألبان والأجبان.',
+      imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=1200&q=80',
+      ctaLabel: 'ابدأ الطلب دلوقتي',
+      ariaLabel: 'الشريحة الخامسة: الألبان والأجبان',
     },
   ];
 
   protected readonly products = signal<readonly ProductDto[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** Server-truth cart quantities and chosen pack weights, per product. */
-  protected readonly quantities = this.cart.quantitiesByProduct;
-  protected readonly selectedWeights = this.cart.displayWeights;
+  /** The shopper's remembered weight/price choice per card. */
+  protected readonly picks = this.addToCart.picks;
+  /** The cart's lines per product — drives each card's stepper quantity. */
+  protected readonly lines = computed<Record<number, readonly ProductLineSnapshot[]>>(() => {
+    const map: Record<number, ProductLineSnapshot[]> = {};
+    for (const item of this.cart.cart().items) {
+      (map[item.productId] ??= []).push({ weightKg: item.weightKg, quantity: item.quantity });
+    }
+    return map;
+  });
 
   /** Rail data — an empty list hides the corresponding rail. */
   protected readonly featured = signal<readonly ProductDto[]>([]);
@@ -121,29 +153,22 @@ export class HomePage {
     this.productsSection()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  /**
+   * The card's stepper acts on the weight it carries: a fixed product changes
+   * its single line, while a weighed one changes the line holding that exact
+   * weight (a preset and a custom amount stay independent lines).
+   */
   protected onQuantity(change: ProductQuantityChange): void {
-    this.addToCart.setQuantity(change.productId, change.quantity, this.weightFor(change.productId));
+    if (change.weightKg === null) {
+      this.addToCart.setQuantity(change.productId, change.quantity, null);
+      return;
+    }
+    this.addToCart.setWeighedQuantity(change.productId, change.weightKg, change.quantity);
   }
 
-  protected onWeight(change: ProductWeightChange): void {
-    this.addToCart.chooseWeight(change.productId, change.weightKg);
-  }
-
-  /** The pack weight for a weighed product's add, or `null` for a fixed one. */
-  private weightFor(productId: number): number | null {
-    const product = this.findProduct(productId);
-    return product?.pricingType === PricingType.Weighed
-      ? this.cart.displayWeights()[productId] ?? null
-      : null;
-  }
-
-  private findProduct(productId: number): ProductDto | undefined {
-    return (
-      this.products().find((item) => item.id === productId) ??
-      this.featured().find((item) => item.id === productId) ??
-      this.mostRequested().find((item) => item.id === productId) ??
-      this.offers().find((item) => item.id === productId)
-    );
+  /** Remembers a card's weight/price choice so it survives navigating away. */
+  protected onPickChange(change: ProductPickChange): void {
+    this.addToCart.setPick(change.productId, change.pick);
   }
 
   protected openProduct(product: ProductDto): void {

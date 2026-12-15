@@ -14,10 +14,10 @@
   <mp-product-rail
     title="منتجات مميزة"
     [products]="featured()"
-    [quantities]="quantities()"
-    [selectedWeights]="selectedWeights()"
+    [lines]="lines()"
+    [picks]="picks()"
     (quantityChange)="onQuantity($event)"
-    (weightChange)="onWeight($event)"
+    (pickChange)="onPickChange($event)"
     (open)="openProduct($event)"
   />
 }
@@ -26,10 +26,10 @@
   <mp-product-rail
     title="الأكثر طلبًا"
     [products]="mostRequested()"
-    [quantities]="quantities()"
-    [selectedWeights]="selectedWeights()"
+    [lines]="lines()"
+    [picks]="picks()"
     (quantityChange)="onQuantity($event)"
-    (weightChange)="onWeight($event)"
+    (pickChange)="onPickChange($event)"
     (open)="openProduct($event)"
   />
 }
@@ -38,10 +38,10 @@
   <mp-product-rail
     title="عروض النهاردة"
     [products]="offers()"
-    [quantities]="quantities()"
-    [selectedWeights]="selectedWeights()"
+    [lines]="lines()"
+    [picks]="picks()"
     (quantityChange)="onQuantity($event)"
-    (weightChange)="onWeight($event)"
+    (pickChange)="onPickChange($event)"
     (open)="openProduct($event)"
   />
 }
@@ -65,10 +65,10 @@
 } @else {
   <mp-product-grid
     [products]="products()"
-    [quantities]="quantities()"
-    [selectedWeights]="selectedWeights()"
+    [lines]="lines()"
+    [picks]="picks()"
     (quantityChange)="onQuantity($event)"
-    (weightChange)="onWeight($event)"
+    (pickChange)="onPickChange($event)"
     (open)="openProduct($event)"
   />
   <div class="more">

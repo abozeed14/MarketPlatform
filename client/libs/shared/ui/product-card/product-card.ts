@@ -1,26 +1,48 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { PricingType, ProductDto, ProductWeightOptionDto } from '@shared/data-access';
-import { formatEgp, formatPackLabel, formatPricePerUnit } from '@shared/utils';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { LucideAngularModule, Clock, ShoppingBag } from 'lucide-angular';
+import { PricingType, ProductDto } from '@shared/data-access';
+import { formatEgp, formatUnitLabel } from '@shared/utils';
 import { QuantityStepper } from '../quantity-stepper/quantity-stepper';
+import { provideIcons } from '../lucide-icons';
+import { WeightPricePicker } from '../weight-price-picker/weight-price-picker';
+import {
+  WeightPricePick,
+  defaultPick,
+  isPickValid,
+  pickWeightKg,
+} from '../weight-price-picker/weighed-selection';
 
 export type ProductCardSize = 'grid' | 'rail';
 
+/** One cart line for a product, as the card needs it to show a quantity. */
+export interface ProductLineSnapshot {
+  weightKg: number | null;
+  quantity: number;
+}
+
+/** What the card's stepper asks the parent to do for the current choice. */
+export interface ProductCardQuantityChange {
+  quantity: number;
+  /** The chosen weight for a weighed product; `null` for a fixed one. */
+  weightKg: number | null;
+}
+
 /**
- * Presentational product card.
+ * Presentational product card — one base design for every product type.
  *
  * Everything it shows comes from the API `ProductDto` or from inputs supplied
- * by the parent — it never calls HTTP, never invents an ETA or a delivery
- * promise, and never computes prices or cart totals. It emits the user's
- * intent (`quantityChange`, `weightChange`, `open`) and nothing else.
- *
- * For weighed products the parent supplies `selectedWeightKg`; the card only
- * reflects it and offers the active preset weights returned by the API.
+ * by the parent; it never calls HTTP and never computes a cart total. A weighed
+ * product carries the full weight/price control *inside* the card (no bottom
+ * sheet, no extra tap): the shopper picks a preset pack or a custom EGP amount
+ * and the card attaches that weight to the stepper's add. The parent owns the
+ * persisted pick and the cart lines.
  */
 @Component({
   selector: 'mp-product-card',
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
-  imports: [QuantityStepper],
+  imports: [QuantityStepper, WeightPricePicker, LucideAngularModule],
+  providers: [provideIcons({ Clock, ShoppingBag })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.size-rail]': "size() === 'rail'",
@@ -28,89 +50,82 @@ export type ProductCardSize = 'grid' | 'rail';
 })
 export class ProductCard {
   readonly product = input.required<ProductDto>();
-  readonly quantity = input(0);
+  /** This product's cart lines — used to show the quantity of the current choice. */
+  readonly lines = input<readonly ProductLineSnapshot[]>([]);
+  /** The shopper's persisted weighed choice, restored after navigating back. */
+  readonly pick = input<WeightPricePick | null>(null);
   /** Optional, parent-supplied delivery-time label. Never fabricated here. */
   readonly deliveryLabel = input<string | null>(null);
   readonly size = input<ProductCardSize>('grid');
-  readonly selectedWeightKg = input<number | null>(null);
 
-  readonly quantityChange = output<number>();
-  readonly weightChange = output<number>();
+  readonly pickChange = output<WeightPricePick>();
+  readonly quantityChange = output<ProductCardQuantityChange>();
   readonly open = output<ProductDto>();
 
-  protected readonly isWeighed = computed(() => this.product().pricingType === PricingType.Weighed);
+  /** The pick made on this card, before the parent echoes it back down. */
+  private readonly localPick = signal<WeightPricePick | null>(null);
+
+  protected readonly isWeighed = computed(
+    () => this.product().pricingType === PricingType.Weighed,
+  );
 
   /** True when the API returns a server-computed discounted price. */
   protected readonly hasOffer = computed(() => this.product().discountedPrice != null);
 
-  /** Only preset weights the API marks active are offered. */
-  protected readonly activeWeights = computed<ProductWeightOptionDto[]>(() =>
-    (this.product().weightOptions ?? []).filter((option) => option.isActive),
+  /** The leading amount — the API's discounted price when there is one. */
+  protected readonly priceValueText = computed(() =>
+    formatEgp(this.product().discountedPrice ?? this.product().pricePerUnit),
   );
 
-  /** The price to lead with — the API's discounted price when there is one. */
-  protected readonly priceText = computed(() => {
-    const product = this.product();
-    const value = product.discountedPrice ?? product.pricePerUnit;
-    return this.isWeighed()
-      ? formatPricePerUnit(value, product.unit)
-      : formatEgp(value);
-  });
+  /** The product's real unit from the API, labelled in Arabic. */
+  protected readonly unitText = computed(() => formatUnitLabel(this.product().unit));
 
   /** The undiscounted price, shown struck through when an offer applies. */
-  protected readonly originalPriceText = computed(() => {
+  protected readonly originalPriceText = computed(() => formatEgp(this.product().pricePerUnit));
+
+  /** The active pick: what the shopper just did, else what the parent restored. */
+  protected readonly effectivePick = computed<WeightPricePick | null>(() => {
     const product = this.product();
-    return this.isWeighed()
-      ? formatPricePerUnit(product.pricePerUnit, product.unit)
-      : formatEgp(product.pricePerUnit);
+    if (product.pricingType !== PricingType.Weighed) return null;
+    return this.localPick() ?? this.pick() ?? defaultPick(product);
   });
 
-  /**
-   * The weight a weighed product is bought at right now. The parent's choice
-   * wins; otherwise 1 kg (when the API offers it) so the card is usable — and
-   * addable in a single tap — the moment it renders.
-   */
-  protected readonly effectiveWeightKg = computed<number | null>(() => {
-    const chosen = this.selectedWeightKg();
-    if (chosen !== null) {
-      return chosen;
-    }
-    const weights = this.activeWeights();
-    if (!weights.length) {
-      return null;
-    }
-    return (weights.find((option) => option.weightKg === 1) ?? weights[0]).weightKg;
+  /** The weight the current choice would add to the cart. */
+  protected readonly selectedWeightKg = computed<number | null>(() => {
+    const pick = this.effectivePick();
+    return pick ? pickWeightKg(this.product(), pick) : null;
   });
 
-  /** The API estimate for the selected weight, shown once next to the price. */
-  protected readonly estimatedText = computed(() => {
-    const weight = this.effectiveWeightKg();
-    if (weight === null) {
-      return '';
-    }
-    const option = this.activeWeights().find((candidate) => candidate.weightKg === weight);
-    return option ? formatEgp(option.estimatedPrice) : '';
+  /** False only for a weighed pick that is empty or out of bounds. */
+  protected readonly selectedValid = computed<boolean>(() => {
+    const pick = this.effectivePick();
+    return pick === null ? true : isPickValid(this.product(), pick);
   });
 
-  protected readonly canAdjust = computed(() => !this.isWeighed() || this.effectiveWeightKg() !== null);
+  /** The quantity of the line matching the current choice (all lines when fixed). */
+  protected readonly currentQuantity = computed(() => {
+    const lines = this.lines();
+    if (!this.isWeighed()) {
+      return lines.reduce((total, line) => total + line.quantity, 0);
+    }
+    const weight = this.selectedWeightKg();
+    if (weight === null) return 0;
+    return lines
+      .filter((line) => line.weightKg !== null && Math.abs(line.weightKg - weight) < 0.0001)
+      .reduce((total, line) => total + line.quantity, 0);
+  });
 
-  protected weightLabel(weightKg: number): string {
-    return formatPackLabel(weightKg);
+  protected readonly canAdjust = computed(
+    () => this.selectedValid() && (!this.isWeighed() || this.selectedWeightKg() !== null),
+  );
+
+  protected onPickChange(next: WeightPricePick): void {
+    this.localPick.set(next);
+    this.pickChange.emit(next);
   }
 
-  protected selectWeight(weightKg: number, event: Event): void {
-    event.stopPropagation();
-    this.weightChange.emit(weightKg);
-  }
-
-  protected emitQuantity(value: number): void {
-    // A weighed product is addable straight away: publish the preset weight so
-    // the parent attaches the same weight it shows as selected.
-    const weight = this.effectiveWeightKg();
-    if (this.isWeighed() && weight !== null && this.selectedWeightKg() === null) {
-      this.weightChange.emit(weight);
-    }
-    this.quantityChange.emit(value);
+  protected emitQuantity(quantity: number): void {
+    this.quantityChange.emit({ quantity, weightKg: this.selectedWeightKg() });
   }
 
   protected onOpen(): void {

@@ -80,38 +80,6 @@ export class CartService {
   readonly estimateNotice = computed(() => this.cartState().estimateNotice ?? '');
 
   /**
-   * Quantity per product, summed over the product's lines. Drives the browse
-   * cards, which show one stepper per product.
-   */
-  readonly quantitiesByProduct = computed<Record<number, number>>(() => {
-    const map: Record<number, number> = {};
-    for (const item of this.cartState().items) {
-      map[item.productId] = (map[item.productId] ?? 0) + item.quantity;
-    }
-    return map;
-  });
-
-  /** The pack weight chosen per weighed product, taken from the cart's lines. */
-  readonly weightsByProduct = computed<Record<number, number>>(() => {
-    const map: Record<number, number> = {};
-    for (const item of this.cartState().items) {
-      if (item.weightKg !== null) map[item.productId] = item.weightKg;
-    }
-    return map;
-  });
-
-  private readonly draftWeights = signal<Record<number, number>>({});
-
-  /**
-   * The pack weight to show per weighed product: the shopper's latest pick on
-   * a card, otherwise the weight the cart already holds for that product.
-   */
-  readonly displayWeights = computed<Record<number, number>>(() => ({
-    ...this.draftWeights(),
-    ...this.weightsByProduct(),
-  }));
-
-  /**
    * Remembers the guest phone in its normalized form so the same cart is found
    * again after a reload. Returns `false` for an unusable number.
    */
@@ -199,9 +167,28 @@ export class CartService {
     return this.addItem({ productId, quantity, weightKg });
   }
 
-  /** Remembers the pack the shopper picked on a card, before any line exists. */
-  chooseWeight(productId: number, weightKg: number): void {
-    this.draftWeights.update((map) => ({ ...map, [productId]: weightKg }));
+  /**
+   * Sets the exact quantity of one weighed line — the in-card control's
+   * stepper. It targets the line holding that exact weight, so a preset and a
+   * custom amount for the same product stay independent; a weight with no line
+   * yet is added, and a quantity of zero removes its line.
+   */
+  setWeighedQuantity(productId: number, weightKg: number, quantity: number): Observable<CartDto> {
+    const line =
+      this.cartState().items.find(
+        (item) =>
+          item.productId === productId &&
+          item.weightKg !== null &&
+          Math.abs(item.weightKg - weightKg) < 0.0001,
+      ) ?? null;
+
+    if (quantity <= 0) return line ? this.removeItem(line.id) : of(this.cartState());
+
+    if (line) {
+      // The note is echoed: omitting it would clear it server-side.
+      return this.updateItem(line.id, { quantity, weightKg, itemNote: line.itemNote });
+    }
+    return this.addItem({ productId, quantity, weightKg });
   }
 
   private track(request: Observable<CartDto>): Observable<CartDto> {

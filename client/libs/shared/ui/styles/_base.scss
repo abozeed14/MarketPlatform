@@ -17,7 +17,7 @@
 /*
  * No default tap highlight anywhere. The browser's pale blue rectangle that was
  * painted over a tapped control (most visible on the bottom navigation) is not
- * part of the design and clashed with the terracotta/brown palette — it read as
+ * part of the design and clashed with the brand palette — it read as
  * a default browser artifact, not an active state. Active states are drawn
  * explicitly instead.
  */
@@ -59,9 +59,22 @@ h6 {
   color: var(--ink);
 }
 
+/*
+ * Lucide renders the <svg> inside its host element. Making the host an inline
+ * flex box keeps the icon the exact square it declares and, when it sits next
+ * to a label, centres it on the text line — one consistent size and stroke on
+ * every screen.
+ */
+lucide-icon,
+lucide-angular {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 :focus-visible {
   outline: 2px solid var(--brand);
-  outline-offset: 2px;
+  outline-offset: 0px;
 }
 
 /*

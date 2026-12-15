@@ -2,27 +2,24 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@shared/auth';
-import {
-  ApiError,
-  CatalogService,
-  CartService,
-  PricingType,
-  ProductDto,
-} from '@shared/data-access';
+import { ApiError, CatalogService, CartService, ProductDto } from '@shared/data-access';
 import {
   GuestPhonePrompt,
   ProductGrid,
+  ProductLineSnapshot,
+  ProductPickChange,
   ProductQuantityChange,
-  ProductWeightChange,
+  provideIcons,
 } from '@shared/ui';
 import { formatAmount } from '@shared/utils';
+import { LucideAngularModule, Search } from 'lucide-angular';
 import { AddToCartService } from '../cart/add-to-cart.service';
 
 const PAGE_SIZE = 30;
 
 /**
- * Catalog (`/products`) — the browsable list, filtered by the header's
- * categories dropdown (`?category=<id>`) and by search (`?search=<term>`),
+ * Catalog (`/products`) — the browsable list, filtered by category
+ * (`?category=<id>`, from the categories page) and by search (`?search=<term>`),
  * paginated 30 per page (`?page=<n>`). Title/count follow the prototype.
  *
  * The card steppers add to the real server cart (keyed by the customer's token
@@ -31,7 +28,8 @@ const PAGE_SIZE = 30;
  */
 @Component({
   selector: 'mp-catalog-page',
-  imports: [ProductGrid, GuestPhonePrompt],
+  imports: [ProductGrid, GuestPhonePrompt, LucideAngularModule],
+  providers: [provideIcons({ Search })],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,9 +46,16 @@ export class CatalogPage {
   protected readonly products = signal<readonly ProductDto[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** Server-truth cart quantities and chosen pack weights, per product. */
-  protected readonly quantities = this.cart.quantitiesByProduct;
-  protected readonly selectedWeights = this.cart.displayWeights;
+  /** The shopper's remembered weight/price choice per card. */
+  protected readonly picks = this.addToCart.picks;
+  /** The cart's lines per product — drives each card's stepper quantity. */
+  protected readonly lines = computed<Record<number, readonly ProductLineSnapshot[]>>(() => {
+    const map: Record<number, ProductLineSnapshot[]> = {};
+    for (const item of this.cart.cart().items) {
+      (map[item.productId] ??= []).push({ weightKg: item.weightKg, quantity: item.quantity });
+    }
+    return map;
+  });
 
   protected readonly page = signal(1);
   protected readonly totalPages = signal(1);
@@ -103,24 +108,22 @@ export class CatalogPage {
     }
   }
 
+  /**
+   * The card's stepper acts on the weight it carries: a fixed product changes
+   * its single line, while a weighed one changes the line holding that exact
+   * weight (a preset and a custom amount stay independent lines).
+   */
   protected onQuantity(change: ProductQuantityChange): void {
-    this.addToCart.setQuantity(change.productId, change.quantity, this.weightFor(change.productId));
+    if (change.weightKg === null) {
+      this.addToCart.setQuantity(change.productId, change.quantity, null);
+      return;
+    }
+    this.addToCart.setWeighedQuantity(change.productId, change.weightKg, change.quantity);
   }
 
-  protected onWeight(change: ProductWeightChange): void {
-    this.addToCart.chooseWeight(change.productId, change.weightKg);
-  }
-
-  /** The pack weight for a weighed product's add, or `null` for a fixed one. */
-  private weightFor(productId: number): number | null {
-    const product = this.findProduct(productId);
-    return product?.pricingType === PricingType.Weighed
-      ? this.cart.displayWeights()[productId] ?? null
-      : null;
-  }
-
-  private findProduct(productId: number): ProductDto | undefined {
-    return this.products().find((item) => item.id === productId);
+  /** Remembers a card's weight/price choice so it survives navigating away. */
+  protected onPickChange(change: ProductPickChange): void {
+    this.addToCart.setPick(change.productId, change.pick);
   }
 
   protected openProduct(product: ProductDto): void {

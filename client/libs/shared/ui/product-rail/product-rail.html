@@ -11,16 +11,26 @@
         <mp-product-card
           size="rail"
           [product]="product"
-          [quantity]="quantityFor(product.id)"
-          [selectedWeightKg]="weightFor(product.id)"
+          [lines]="linesFor(product.id)"
+          [pick]="pickFor(product.id)"
           [deliveryLabel]="deliveryLabel()"
-          (quantityChange)="quantityChange.emit({ productId: product.id, quantity: $event })"
-          (weightChange)="weightChange.emit({ productId: product.id, weightKg: $event })"
+          (quantityChange)="quantityChange.emit({ productId: product.id, ...$event })"
+          (pickChange)="pickChange.emit({ productId: product.id, pick: $event })"
           (open)="open.emit($event)"
         />
       </div>
     }
   </div>
+
+  @if (hasOverflow()) {
+    <div class="rail-progress" aria-hidden="true">
+      <div
+        class="rail-progress-thumb"
+        [style.inline-size]="thumbPercent() + '%'"
+        [style.inset-inline-start]="thumbOffsetPercent() + '%'"
+      ></div>
+    </div>
+  }
 
   @if (hasOverflow()) {
     <button
@@ -30,9 +40,7 @@
       aria-label="السابق"
       (click)="previous()"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
+      <lucide-icon name="chevron-right" [size]="17" [strokeWidth]="2.2" />
     </button>
     <button
       type="button"
@@ -41,9 +49,7 @@
       aria-label="التالي"
       (click)="next()"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
+      <lucide-icon name="chevron-right" [size]="17" [strokeWidth]="2.2" />
     </button>
   }
 </div>

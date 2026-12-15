@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { LucideAngularModule, Minus, Plus } from 'lucide-angular';
+import { provideIcons } from '../lucide-icons';
 
 export type StepperVariant = 'light' | 'dark';
+export type StepperSize = 'default' | 'compact';
 
 /**
  * Presentational quantity control.
@@ -8,9 +11,14 @@ export type StepperVariant = 'light' | 'dark';
  * Collapsed to a single dark `+` button at quantity 0; otherwise a `−  qty  +`
  * stepper. The parent owns the quantity — this component only emits the desired
  * new value and never talks to the API or computes prices.
+ *
+ * Two sizes: `default` (cart, product details) and `compact` (~40px tall, the
+ * product card's footer).
  */
 @Component({
   selector: 'mp-quantity-stepper',
+  imports: [LucideAngularModule],
+  providers: [provideIcons({ Minus, Plus })],
   templateUrl: './quantity-stepper.html',
   styleUrl: './quantity-stepper.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,6 +26,7 @@ export type StepperVariant = 'light' | 'dark';
     class: 'mp-stepper-host',
     '[class.variant-dark]': "variant() === 'dark'",
     '[class.variant-light]': "variant() === 'light'",
+    '[class.size-compact]': "size() === 'compact'",
     '[class.is-collapsed]': 'collapsed()',
   },
 })
@@ -27,6 +36,7 @@ export class QuantityStepper {
   readonly max = input(99);
   readonly step = input(1);
   readonly variant = input<StepperVariant>('dark');
+  readonly size = input<StepperSize>('default');
   readonly disabled = input(false);
   /** Accessible group label, e.g. the product name. */
   readonly label = input('الكمية');

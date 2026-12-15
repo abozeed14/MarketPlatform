@@ -21,10 +21,7 @@
   <p class="err">{{ error() }}</p>
 } @else if (products().length === 0) {
   <div class="empty">
-    <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.8-3.8M8.5 11h5" />
-    </svg>
+    <lucide-icon name="search" [size]="46" [strokeWidth]="1.6" />
     <div class="big">مفيش منتجات بالوصف ده</div>
     <p>جرّب كلمة تانية، أو شيل الفلتر وشوف الكل.</p>
     <button type="button" class="btn-ghost" (click)="clearFilters()">عرض كل المنتجات</button>
@@ -32,10 +29,10 @@
 } @else {
   <mp-product-grid
     [products]="products()"
-    [quantities]="quantities()"
-    [selectedWeights]="selectedWeights()"
+    [lines]="lines()"
+    [picks]="picks()"
     (quantityChange)="onQuantity($event)"
-    (weightChange)="onWeight($event)"
+    (pickChange)="onPickChange($event)"
     (open)="openProduct($event)"
   />
 
@@ -51,3 +48,4 @@
     </nav>
   }
 }
+

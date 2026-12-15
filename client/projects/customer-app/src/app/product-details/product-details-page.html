@@ -1,7 +1,5 @@
 <a class="backbtn" routerLink="/products">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m9 6 6 6-6 6" />
-  </svg>
+  <lucide-icon name="chevron-right" [size]="18" [strokeWidth]="2.4" />
   رجوع للمنتجات
 </a>
 
@@ -25,16 +23,7 @@
       <img [src]="item.imageUrl" [alt]="item.nameAr" />
     } @else {
       <span class="pimg-empty" aria-hidden="true">
-        <svg viewBox="0 0 24 24" focusable="false">
-          <path
-            d="M4 8h16l-1.4 11.2A2 2 0 0 1 16.6 21H7.4a2 2 0 0 1-2-1.8L4 8Zm4 0a4 4 0 0 1 8 0"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
+        <lucide-icon name="shopping-bag" [size]="46" [strokeWidth]="1.7" />
       </span>
     }
   </div>
@@ -56,33 +45,24 @@
 
     @if (isWeighed()) {
       <div class="note-line">
-        <b>خد بالك:</b> المنتجات الموزونة بتتباع بعبوات جاهزة بس (ربع / نص / ١ / ٢ كيلو) وسعرها
-        <b>تقديري</b>. السعر النهائي بيتثبت على الوزن الفعلي وقت التغليف، وبيظهر في الفاتورة قبل ما تدفع.
+        <b>خد بالك:</b> المنتجات الموزونة بتتباع بعبوات جاهزة (ربع / نص / ١ / ٢ كيلو) أو بمبلغ معين
+        بالجنيه. السعر <b>تقديري</b>، والنهائي بيتثبت على الوزن الفعلي وقت التغليف، وبيظهر في الفاتورة
+        قبل ما تدفع.
       </div>
 
-      @if (activeWeights().length) {
-        <div class="field">
-          <label>اختار العبوة</label>
-          <div class="packs" role="group" aria-label="اختار العبوة">
-            @for (option of activeWeights(); track option.weightKg) {
-              <button
-                type="button"
-                class="pack"
-                [class.on]="option.weightKg === selectedWeight()"
-                [attr.aria-pressed]="option.weightKg === selectedWeight()"
-                (click)="selectWeight(option.weightKg)"
-              >
-                {{ weightLabel(option.weightKg) }} · {{ estimatedPrice(option) }}
-              </button>
-            }
-          </div>
-        </div>
-      }
+      <div class="field">
+        <mp-weight-price-picker
+          size="detail"
+          [product]="item"
+          [pick]="pick()"
+          (pickChange)="onPickChange($event)"
+        />
+      </div>
     }
 
     @if (item.isAvailable) {
       <div class="qrow">
-        <span class="qlabel">الكمية@if (selectedWeight(); as weight) { · {{ weightLabel(weight) }} }</span>
+        <span class="qlabel">الكمية</span>
         <div class="qstep">
           <mp-quantity-stepper
             variant="dark"
