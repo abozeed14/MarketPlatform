@@ -1,0 +1,24 @@
+<div class="forbidden-screen">
+  <div class="forbidden-card">
+    <div class="forbidden-icon">
+      <lucide-icon name="triangle-alert" [size]="40" [strokeWidth]="1.8" aria-hidden="true" />
+    </div>
+
+    <h1>غير مصرّح بالدخول</h1>
+    <p class="forbidden-text">
+      لوحة التحكم مخصصة للمسؤولين والموظفين بس. الحساب اللي داخل بيه حاليًا حساب
+      <b>{{ role() === 'Customer' ? 'عميل' : 'غير مسموح' }}</b>
+      ومش من حقه يفتح لوحة التحكم.
+    </p>
+    <p class="forbidden-hint">
+      لو انت من فريق المتجر، سجّل خروج وادخل برقم تليفون المسؤول أو الموظف.
+    </p>
+
+    <div class="forbidden-actions">
+      <button type="button" class="btn btn-green" (click)="signOut()">
+        تسجيل الخروج والدخول من جديد
+      </button>
+      <a class="btn btn-ghost" routerLink="/login">رجوع لتسجيل الدخول</a>
+    </div>
+  </div>
+</div>

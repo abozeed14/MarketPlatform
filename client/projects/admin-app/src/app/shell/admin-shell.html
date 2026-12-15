@@ -1,0 +1,82 @@
+<div class="admin">
+  <aside class="side" [class.open]="navOpen()">
+    <div class="side-head">
+      <img class="brand-logo" src="logo.svg" alt="" width="38" height="38" />
+      <span class="brand-text">
+        <b>ماركت الاقصي</b>
+        <small>لوحة التحكم</small>
+      </span>
+      <button class="side-close" type="button" aria-label="إغلاق القائمة" (click)="closeNav()">
+        <lucide-icon name="x" [size]="20" />
+      </button>
+    </div>
+
+    <nav class="side-nav" aria-label="أقسام لوحة التحكم">
+      <a class="nav-item" routerLink="/orders" routerLinkActive="on" (click)="closeNav()">
+        <lucide-icon name="clipboard-list" [size]="18" />
+        <span>الطلبات</span>
+      </a>
+
+      <span class="nav-item soon">
+        <lucide-icon name="store" [size]="18" />
+        <span>المنتجات والأقسام</span>
+        <em>قريبًا</em>
+      </span>
+      <span class="nav-item soon">
+        <lucide-icon name="truck" [size]="18" />
+        <span>التوصيل</span>
+        <em>قريبًا</em>
+      </span>
+      <span class="nav-item soon">
+        <lucide-icon name="settings" [size]="18" />
+        <span>إعدادات المتجر</span>
+        <em>قريبًا</em>
+      </span>
+      <span class="nav-item soon">
+        <lucide-icon name="bell" [size]="18" />
+        <span>الإشعارات</span>
+        <em>قريبًا</em>
+      </span>
+    </nav>
+
+    <div class="side-foot">
+      <div class="who">
+        <lucide-icon name="circle-user-round" [size]="30" />
+        <span class="who-txt">
+          <b>{{ roleLabel() }}</b>
+          @if (phone()) {
+            <small dir="ltr">{{ phone() }}</small>
+          }
+        </span>
+      </div>
+      <button class="logout" type="button" (click)="logout()">
+        <lucide-icon name="log-out" [size]="18" />
+        <span>تسجيل الخروج</span>
+      </button>
+    </div>
+  </aside>
+
+  @if (navOpen()) {
+    <button class="scrim" type="button" aria-label="إغلاق القائمة" (click)="closeNav()"></button>
+  }
+
+  <div class="body">
+    <header class="topbar">
+      <button class="menu-btn" type="button" aria-label="فتح القائمة" (click)="toggleNav()">
+        <lucide-icon name="menu" [size]="22" />
+      </button>
+      <img class="topbar-logo" src="logo.svg" alt="" width="30" height="30" />
+      <span class="topbar-title">لوحة تحكم ماركت الاقصي</span>
+      <span class="topbar-who">
+        <b>{{ roleLabel() }}</b>
+        @if (phone()) {
+          <small dir="ltr">{{ phone() }}</small>
+        }
+      </span>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

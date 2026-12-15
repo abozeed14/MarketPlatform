@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 /**
- * Admin app shell. Feature screens arrive in later phases and are rendered
- * through the router outlet; this component only frames them.
+ * Admin app root. It only hosts the router outlet — each feature renders its
+ * own layout (the chrome-free login / "not allowed" screens, or the
+ * `AdminShell` that frames every authenticated task).
  */
 @Component({
   selector: 'app-root',

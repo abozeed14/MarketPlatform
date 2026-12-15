@@ -1,0 +1,50 @@
+<div class="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <img class="login-logo" src="logo.svg" alt="" width="52" height="52" />
+      <b>ماركت الاقصي</b>
+      <span>لوحة التحكم</span>
+    </div>
+
+    <h1 class="login-title">تسجيل دخول الإدارة</h1>
+    <p class="login-sub">
+      الدخول للمسؤولين والموظفين بس. لو عندك حساب عميل، سجّل دخولك من تطبيق المتجر.
+    </p>
+
+    <form class="login-form" (submit)="onSubmit($event)" novalidate>
+      <div class="field">
+        <label for="aPhone">رقم التليفون</label>
+        <input
+          id="aPhone"
+          type="tel"
+          dir="ltr"
+          inputmode="tel"
+          autocomplete="username"
+          placeholder="01xxxxxxxxx"
+          [value]="phone()"
+          (input)="onPhoneInput($event)"
+        />
+      </div>
+
+      <div class="field">
+        <label for="aPass">كلمة السر</label>
+        <input
+          id="aPass"
+          type="password"
+          dir="ltr"
+          autocomplete="current-password"
+          [value]="password()"
+          (input)="onPasswordInput($event)"
+        />
+      </div>
+
+      @if (errorText()) {
+        <p class="err" role="alert">{{ errorText() }}</p>
+      }
+
+      <button type="submit" class="btn btn-green" [disabled]="submitting()">
+        {{ submitting() ? 'بندخّلك…' : 'دخول' }}
+      </button>
+    </form>
+  </div>
+</div>

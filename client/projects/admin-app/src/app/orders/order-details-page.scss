@@ -1,0 +1,290 @@
+// Order-details scoped layout. Shared vocabulary (.page-head, .backbtn, .panel,
+// .totals/.trow/.grand, .field, .btn*, .status/.st-*, .note-line, .state,
+// .err, .empty) comes from the shared stylesheets; only the detail-specific
+// pieces live here.
+:host {
+  display: block;
+}
+
+.retry {
+  inline-size: auto;
+  margin-top: 12px;
+}
+
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.detail-head .status {
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+// --- toast ---
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: 12px 12px 12px 4px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.toast.ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.toast.bad {
+  background: var(--offer-soft);
+  color: var(--offer-d);
+}
+
+.toast span {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.toast-x {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+// --- action bar ---
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.actions .btn {
+  inline-size: auto;
+}
+
+.btn.sm {
+  min-block-size: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+// --- items ---
+.item {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface);
+}
+
+.item:first-of-type {
+  margin-top: 8px;
+}
+
+.item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.item-head b {
+  font-size: 16.5px;
+}
+
+.tag {
+  padding: 3px 11px;
+  border-radius: 99px;
+  background: var(--secondary-soft);
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 6px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.item-meta b {
+  color: var(--ink);
+}
+
+.item-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.item-lines b {
+  font-family: var(--font-heading);
+}
+
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.inline-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--surface2);
+}
+
+.inline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-inline-size: 150px;
+}
+
+.inline-field span {
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.inline-field input {
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px 10px 10px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: end;
+}
+
+// --- key/value panels ---
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.kv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 5px 0;
+  font-size: 15px;
+}
+
+.kv span {
+  color: var(--ink2);
+}
+
+.kv b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: end;
+}
+
+.note {
+  margin: 6px 0 0;
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+.pending {
+  color: var(--amber);
+  font-size: 17px;
+}
+
+// --- cancel ---
+.cancel-panel {
+  border-color: var(--offer);
+}
+
+.cancel-panel .hint {
+  margin: 4px 0 0;
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.cancel-panel .btn {
+  inline-size: auto;
+  margin-top: 14px;
+}
+
+// --- confirm modal ---
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(38, 59, 69, 0.45);
+}
+
+.modal {
+  inline-size: 100%;
+  max-inline-size: 400px;
+  padding: 22px;
+  border-radius: 20px 20px 20px 5px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.modal h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+
+.modal p {
+  margin: 0;
+  color: var(--ink2);
+  line-height: 1.6;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.modal-actions .btn {
+  flex: 1;
+  min-inline-size: 120px;
+}
+
+@media (max-width: 640px) {
+  .inline-field {
+    flex: 1;
+  }
+
+  .item {
+    padding: 12px 13px;
+  }
+}

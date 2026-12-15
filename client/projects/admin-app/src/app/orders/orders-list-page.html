@@ -1,0 +1,121 @@
+<div class="page-head">
+  <h1>الطلبات</h1>
+  <p>كل الطلبات الأحدث الأول. صفّي بالحالة أو ابحث برقم الطلب أو تليفون العميل، ودوس على الطلب تشوف تفاصيله.</p>
+</div>
+
+<form class="toolbar" (submit)="onSearchSubmit($event)" role="search">
+  <label class="search">
+    <lucide-icon name="search" [size]="18" aria-hidden="true" />
+    <input
+      type="search"
+      dir="auto"
+      placeholder="رقم الطلب أو تليفون العميل"
+      aria-label="بحث في الطلبات"
+      [value]="searchBox()"
+      (input)="onSearchInput($event)"
+    />
+    @if (searchBox()) {
+      <button type="button" class="search-clear" aria-label="مسح البحث" (click)="clearSearch()">
+        <lucide-icon name="x" [size]="16" aria-hidden="true" />
+      </button>
+    }
+  </label>
+
+  <button type="submit" class="btn btn-ghost">بحث</button>
+
+  <button type="button" class="btn btn-ghost refresh" [disabled]="loading()" (click)="refresh()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    <span>تحديث</span>
+  </button>
+</form>
+
+<div class="filters" role="group" aria-label="تصفية بالحالة">
+  @for (filter of filters; track filter.label) {
+    <button
+      type="button"
+      class="chip"
+      [class.on]="statusFilter() === filter.value"
+      [attr.aria-pressed]="statusFilter() === filter.value"
+      (click)="setFilter(filter)"
+    >
+      {{ filter.label }}
+    </button>
+  }
+</div>
+
+@if (loading() && !data()) {
+  <p class="state">بنحمّل الطلبات…</p>
+} @else if (errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+} @else if (items().length) {
+  <p class="count">
+    {{ formatAmount(totalCount()) }} طلب
+    @if (hasFilters()) {
+      <span>— نتيجة التصفية الحالية</span>
+    }
+  </p>
+
+  @for (order of items(); track order.orderNumber) {
+    <a
+      class="hist order-card"
+      [routerLink]="['/orders', order.orderNumber]"
+      [attr.aria-label]="'طلب ' + order.orderNumber + ' — ' + statusLabel[order.status]"
+    >
+      <div class="hist-top">
+        <b>طلب <span dir="ltr">{{ order.orderNumber }}</span></b>
+        <span class="status" [class]="statusClass[order.status]">{{ statusLabel[order.status] }}</span>
+      </div>
+
+      <div class="card-meta">
+        <span class="who">
+          <b>{{ order.customerName }}</b>
+          <small dir="ltr">{{ order.customerPhone }}</small>
+        </span>
+        <span class="tags">
+          <span class="tag">{{ deliveryTypeLabel(order.deliveryType) }}</span>
+          @if (order.scheduledFor) {
+            <span class="tag slot">{{ formatDateTime(order.scheduledFor) }}</span>
+          }
+        </span>
+      </div>
+
+      <div class="hist-foot">
+        <span class="tot">
+          <small>الإجمالي</small>
+          {{ formatEgp(order.total) }}
+        </span>
+        <span class="when">{{ formatDateTime(order.createdAt) }}</span>
+      </div>
+    </a>
+  }
+
+  @if (totalPages() > 1) {
+    <div class="pager">
+      <button type="button" class="btn btn-ghost" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
+        السابق
+      </button>
+      <span class="pager-info">
+        صفحة {{ formatAmount(page()) }} من {{ formatAmount(totalPages()) }}
+      </span>
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="page() >= totalPages()"
+        (click)="goToPage(page() + 1)"
+      >
+        التالي
+      </button>
+    </div>
+  }
+} @else {
+  <div class="empty">
+    <lucide-icon name="clipboard-list" [size]="46" [strokeWidth]="1.6" aria-hidden="true" />
+    @if (hasFilters()) {
+      <div class="big">مفيش طلبات مطابقة</div>
+      <p>جرّب تغيّر الحالة أو تمسح البحث تشوف كل الطلبات.</p>
+    } @else {
+      <div class="big">لسه مفيش طلبات</div>
+      <p>أول ما يوصل طلب جديد هيتعرض هنا تلقائيًا.</p>
+    }
+  </div>
+}

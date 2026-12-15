@@ -1,0 +1,316 @@
+<a class="backbtn" routerLink="/orders">
+  <lucide-icon name="arrow-right" [size]="18" aria-hidden="true" />
+  كل الطلبات
+</a>
+
+@if (loading()) {
+  <p class="state">بنحمّل تفاصيل الطلب…</p>
+} @else if (errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+  <button type="button" class="btn btn-ghost retry" (click)="retry()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    حاول تاني
+  </button>
+} @else if (order(); as o) {
+  <div class="page-head detail-head">
+    <div>
+      <h1>طلب <span dir="ltr">{{ o.orderNumber }}</span></h1>
+      <p>
+        {{ formatDateTime(o.createdAt) }} · {{ deliveryTypeLabel(o.deliveryType) }}
+        @if (o.scheduledFor) {
+          · موعد التوصيل {{ formatDateTime(o.scheduledFor) }}
+        }
+      </p>
+    </div>
+    <span class="status" [class]="statusClass[o.status]">{{ statusLabel[o.status] }}</span>
+  </div>
+
+  @if (toast(); as t) {
+    <div class="toast" [class.ok]="t.kind === 'ok'" [class.bad]="t.kind === 'err'" role="status">
+      <lucide-icon
+        [name]="t.kind === 'ok' ? 'circle-check' : 'triangle-alert'"
+        [size]="18"
+        aria-hidden="true"
+      />
+      <span>{{ t.text }}</span>
+      <button type="button" class="toast-x" aria-label="إغلاق التنبيه" (click)="dismissToast()">
+        <lucide-icon name="x" [size]="16" aria-hidden="true" />
+      </button>
+    </div>
+  }
+
+  <!-- actions -->
+  @if (canConfirm() || statusActions().length || canCancel()) {
+    <div class="actions">
+      @if (canConfirm()) {
+        <button type="button" class="btn btn-green act" [disabled]="busy()" (click)="confirmOrder()">
+          <lucide-icon name="check" [size]="18" aria-hidden="true" />
+          تأكيد الطلب
+        </button>
+      }
+      @for (action of statusActions(); track action.status) {
+        <button
+          type="button"
+          class="btn btn-green act"
+          [disabled]="busy()"
+          (click)="changeStatus(action)"
+        >
+          <lucide-icon name="loader-circle" [size]="18" aria-hidden="true" />
+          {{ action.label }}
+        </button>
+      }
+      @if (canCancel()) {
+        <button type="button" class="btn btn-ghost act" [disabled]="busy()" (click)="scrollToCancel()">
+          <lucide-icon name="ban" [size]="18" aria-hidden="true" />
+          إلغاء الطلب
+        </button>
+      }
+    </div>
+  }
+
+  <!-- items -->
+  <section class="panel">
+    <h3>الأصناف</h3>
+
+    @for (item of o.items; track item.id) {
+      <div class="item">
+        <div class="item-head">
+          <b>{{ item.productName }}</b>
+          @if (item.isSubstituted) {
+            <span class="tag">بديل</span>
+          }
+        </div>
+
+        <div class="item-meta">
+          <span>الكمية: <b>{{ formatAmount(item.quantity) }}</b></span>
+          @if (item.requestedWeightKg !== null) {
+            <span>الوزن المطلوب: <b>{{ formatAmount(item.requestedWeightKg) }} كجم</b></span>
+          }
+          <span>
+            الوزن الفعلي:
+            <b>
+              @if (item.actualWeightKg !== null) {
+                {{ formatAmount(item.actualWeightKg) }} كجم
+              } @else {
+                لسه مش متحدّد
+              }
+            </b>
+          </span>
+          <span>سعر الوحدة: <b>{{ formatEgp(item.unitPrice) }}</b></span>
+        </div>
+
+        <div class="item-lines">
+          <span>الإجمالي التقديري: <b>{{ formatEgp(item.estimatedLineTotal) }}</b></span>
+          <span>الإجمالي النهائي: <b>{{ formatEgp(item.finalLineTotal) }}</b></span>
+        </div>
+
+        @if (item.itemNote) {
+          <p class="note-line">{{ item.itemNote }}</p>
+        }
+
+        @if (canEditItems() || (isWeighed(item) && canFixWeight())) {
+          <div class="item-actions">
+            @if (canEditItems()) {
+              <button
+                type="button"
+                class="btn btn-ghost sm"
+                [disabled]="busy()"
+                (click)="startQuantityEdit(item)"
+              >
+                <lucide-icon name="pencil" [size]="16" aria-hidden="true" />
+                تعديل الكمية
+              </button>
+              <button
+                type="button"
+                class="btn btn-offer sm"
+                [disabled]="busy()"
+                (click)="requestDelete(item)"
+              >
+                <lucide-icon name="trash-2" [size]="16" aria-hidden="true" />
+                حذف صنف غير متوفر
+              </button>
+            }
+            @if (isWeighed(item) && canFixWeight()) {
+              <button
+                type="button"
+                class="btn btn-ghost sm"
+                [disabled]="busy()"
+                (click)="startWeightEdit(item)"
+              >
+                <lucide-icon name="scale" [size]="16" aria-hidden="true" />
+                تثبيت الوزن الفعلي
+              </button>
+            }
+          </div>
+        }
+
+        @if (editingItemId() === item.id) {
+          <div class="inline-editor">
+            <label class="inline-field">
+              <span>الكمية الجديدة</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                dir="ltr"
+                inputmode="numeric"
+                [value]="qtyDraft()"
+                (input)="onQtyInput($event)"
+              />
+            </label>
+            <button type="button" class="btn btn-green sm" [disabled]="busy()" (click)="saveQuantity(item)">
+              حفظ
+            </button>
+            <button type="button" class="btn btn-ghost sm" [disabled]="busy()" (click)="cancelEdit()">
+              إلغاء
+            </button>
+          </div>
+        }
+
+        @if (weighingItemId() === item.id) {
+          <div class="inline-editor">
+            <label class="inline-field">
+              <span>الوزن الفعلي (كجم)</span>
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                dir="ltr"
+                inputmode="decimal"
+                [value]="weightDraft()"
+                (input)="onWeightInput($event)"
+              />
+            </label>
+            <button type="button" class="btn btn-green sm" [disabled]="busy()" (click)="saveWeight(item)">
+              تثبيت الوزن
+            </button>
+            <button type="button" class="btn btn-ghost sm" [disabled]="busy()" (click)="cancelEdit()">
+              إلغاء
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- totals -->
+  <section class="totals">
+    <div class="trow">
+      <span>إجمالي الأصناف التقديري</span>
+      <b>{{ formatEgp(o.estimatedSubtotal) }}</b>
+    </div>
+    <div class="trow">
+      <span>رسوم التوصيل</span>
+      <b>{{ formatEgp(o.deliveryFee) }}</b>
+    </div>
+    <div class="trow">
+      <span>الإجمالي التقديري <em class="est">تقديري</em></span>
+      <b>{{ formatEgp(o.estimatedTotal) }}</b>
+    </div>
+    <div class="trow">
+      <span>الإجمالي الحالي <em class="est">قد يتغير مع تثبيت الوزن</em></span>
+      <b>{{ formatEgp(o.currentTotal) }}</b>
+    </div>
+    <div class="trow grand">
+      <span>الإجمالي النهائي</span>
+      @if (o.finalTotal !== null) {
+        <b>{{ formatEgp(o.finalTotal) }}</b>
+      } @else {
+        <b class="pending">لسه مش متحدّد</b>
+      }
+    </div>
+    @if (o.finalTotal === null) {
+      <p class="note-line"><b>ملاحظة:</b> الإجمالي النهائي بيتحدّد بعد تثبيت الوزن الفعلي للأصناف الموزونة.</p>
+    }
+  </section>
+
+  <!-- customer + delivery -->
+  <div class="grid">
+    <section class="panel">
+      <h3>بيانات العميل</h3>
+      <div class="kv"><span>الاسم</span><b>{{ o.customerName }}</b></div>
+      <div class="kv"><span>التليفون</span><b dir="ltr">{{ o.customerPhone }}</b></div>
+      <div class="kv"><span>حالة الدفع</span><b>{{ paymentLabel[o.paymentStatus] }}</b></div>
+    </section>
+
+    <section class="panel">
+      <h3>التوصيل والعنوان</h3>
+      <div class="kv"><span>نوع التوصيل</span><b>{{ deliveryTypeLabel(o.deliveryType) }}</b></div>
+      @if (o.scheduledFor) {
+        <div class="kv"><span>الموعد</span><b>{{ formatDateTime(o.scheduledFor) }}</b></div>
+      }
+      <div class="kv">
+        <span>المنطقة</span>
+        <b><lucide-icon name="map-pin" [size]="15" aria-hidden="true" /> {{ o.address.zoneName }}</b>
+      </div>
+      <div class="kv"><span>العنوان</span><b>{{ o.address.details }}</b></div>
+      <div class="kv"><span>رسوم التوصيل</span><b>{{ formatEgp(o.deliveryFee) }}</b></div>
+    </section>
+  </div>
+
+  @if (o.orderNote) {
+    <section class="panel">
+      <h3>ملاحظات الطلب</h3>
+      <p class="note">{{ o.orderNote }}</p>
+    </section>
+  }
+
+  @if (delivery(); as d) {
+    <section class="panel">
+      <h3>بيانات التوصيل (للقراءة فقط)</h3>
+      <div class="kv">
+        <span>المندوب</span>
+        <b>{{ d.courierName }} · <span dir="ltr">{{ d.courierPhone }}</span></b>
+      </div>
+      <div class="kv"><span>تم التعيين</span><b>{{ formatDateTime(d.assignedAt) }}</b></div>
+      @if (d.deliveredAt) {
+        <div class="kv"><span>تم التوصيل</span><b>{{ formatDateTime(d.deliveredAt) }}</b></div>
+      }
+      @if (d.deliveryFailureReason) {
+        <div class="kv"><span>تعذر التوصيل</span><b>{{ d.deliveryFailureReason }}</b></div>
+      }
+      @if (d.deliveryFailedAt) {
+        <div class="kv"><span>وقت التعذر</span><b>{{ formatDateTime(d.deliveryFailedAt) }}</b></div>
+      }
+      <div class="kv"><span>حالة الدفع</span><b>{{ paymentLabel[d.paymentStatus] }}</b></div>
+    </section>
+  }
+
+  <!-- cancel -->
+  @if (canCancel()) {
+    <section class="panel cancel-panel" id="cancel">
+      <h3>إلغاء الطلب</h3>
+      <p class="hint">الإلغاء نهائي ومحتاج سبب واضح. مفيش إلغاء غير بعد التأكيد.</p>
+      <form (submit)="submitCancel($event)" novalidate>
+        <div class="field">
+          <label for="cancelReason">سبب الإلغاء</label>
+          <textarea
+            id="cancelReason"
+            rows="3"
+            [value]="cancelReason()"
+            (input)="onReasonInput($event)"
+            placeholder="اكتب سبب إلغاء الطلب"
+          ></textarea>
+        </div>
+        <button type="submit" class="btn btn-offer" [disabled]="busy() || canceling()">
+          <lucide-icon name="ban" [size]="18" aria-hidden="true" />
+          إلغاء الطلب
+        </button>
+      </form>
+    </section>
+  }
+
+  <!-- confirm modal -->
+  @if (confirmState(); as c) {
+    <div class="modal-scrim" role="dialog" aria-modal="true" [attr.aria-label]="c.title">
+      <div class="modal">
+        <h3>{{ c.title }}</h3>
+        <p>{{ c.body }}</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-offer" (click)="confirmYes()">{{ c.confirmLabel }}</button>
+          <button type="button" class="btn btn-ghost" (click)="confirmNo()">رجوع</button>
+        </div>
+      </div>
+    </div>
+  }
+}

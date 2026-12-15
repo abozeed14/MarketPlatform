@@ -12,6 +12,9 @@ export interface ApiRequestOptions {
   readonly headers?: Record<string, string>;
 }
 
+/** HTTP verbs accepted by `requestEnvelope`. */
+export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
 function isApiResponse(value: unknown): value is ApiResponse<unknown> {
   return (
     typeof value === 'object' &&
@@ -39,6 +42,28 @@ export function unwrapData<T>(payload: unknown): T {
     return (payload.data ?? undefined) as T;
   }
   return payload as T;
+}
+
+/**
+ * Keeps the whole envelope (including the API's Arabic `message`) instead of
+ * only `data`. Used where staff-facing copy must come from the server, such as
+ * admin action toasts. A failed envelope still throws an `ApiError`.
+ */
+function toEnvelope<T>(payload: unknown): ApiResponse<T> {
+  if (isApiResponse(payload)) {
+    if (!payload.success) {
+      throw createApiError({
+        status: 200,
+        kind: 'unknown',
+        message: payload.message,
+        errors: payload.errors ?? [],
+        traceId: payload.traceId ?? null,
+      });
+    }
+    return payload as ApiResponse<T>;
+  }
+  // Framework/model-binding bodies arrive outside the envelope.
+  return { success: true, message: '', data: payload as T };
 }
 
 /**
@@ -75,6 +100,25 @@ export class ApiService {
 
   delete<T>(path: string, options?: ApiRequestOptions): Observable<T> {
     return this.http.delete<unknown>(this.resolveUrl(path), this.httpOptions(options)).pipe(this.unwrap<T>());
+  }
+
+  /**
+   * Any verb, returning the full envelope so callers can surface the API's own
+   * `message`. Also the only path that can send a body on `DELETE` (a few
+   * documented endpoints take one).
+   */
+  requestEnvelope<T>(
+    method: ApiMethod,
+    path: string,
+    body?: unknown,
+    options?: ApiRequestOptions,
+  ): Observable<ApiResponse<T>> {
+    return this.http
+      .request<unknown>(method, this.resolveUrl(path), { ...this.httpOptions(options), body: body ?? null })
+      .pipe(
+        map((payload) => toEnvelope<T>(payload)),
+        catchError((error: unknown) => throwError((): ApiError => toApiError(error))),
+      );
   }
 
   /** Absolute URL for this API; the base URL comes from the app environment. */

@@ -1,3 +1,8 @@
 // Global styles for the admin app.
 // Shared Material theme, prototype tokens, and base styles live in libs/shared/ui/styles.
 @use 'market-theme';
+// Shared screen vocabulary the admin pages reuse: page/empty/error states and
+// the order card, totals, form fields, buttons and status chips the customer
+// app already uses, so both apps stay visually identical.
+@use 'browse';
+@use 'order';
