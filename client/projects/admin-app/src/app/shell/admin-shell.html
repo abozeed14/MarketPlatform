@@ -21,21 +21,20 @@
         <lucide-icon name="package" [size]="18" />
         <span>الكتالوج</span>
       </a>
-      <span class="nav-item soon">
+      <a class="nav-item" routerLink="/delivery" routerLinkActive="on" (click)="closeNav()">
         <lucide-icon name="truck" [size]="18" />
         <span>التوصيل</span>
-        <em>قريبًا</em>
-      </span>
-      <span class="nav-item soon">
+      </a>
+
+      <a class="nav-item" routerLink="/settings" routerLinkActive="on" (click)="closeNav()">
         <lucide-icon name="settings" [size]="18" />
         <span>إعدادات المتجر</span>
-        <em>قريبًا</em>
-      </span>
-      <span class="nav-item soon">
+      </a>
+
+      <a class="nav-item" routerLink="/notifications" routerLinkActive="on" (click)="closeNav()">
         <lucide-icon name="bell" [size]="18" />
         <span>الإشعارات</span>
-        <em>قريبًا</em>
-      </span>
+      </a>
     </nav>
 
     <div class="side-foot">

@@ -5,7 +5,10 @@ import { createApiError } from '../api/api-error';
 import {
   AdminOrderQuery,
   AdminUpdateOrderItemRequest,
+  AssignCourierRequest,
   CancelOrderRequest,
+  CollectPaymentRequest,
+  DeliveryFailedRequest,
   DeliveryRecordDto,
   FixOrderWeightRequest,
   OrderDto,
@@ -28,7 +31,17 @@ export interface AdminOrderOutcome {
 }
 
 /**
- * The admin order endpoints (`/api/v1/admin/orders`, §6.1–§6.8).
+ * A delivery action's result. §6.9–§6.12 all return the `DeliveryRecordDto`
+ * (not the order), so the details page reloads the order afterwards to pick up
+ * the status/payment changes those actions cause.
+ */
+export interface AdminDeliveryOutcome {
+  readonly delivery: DeliveryRecordDto;
+  readonly message: string;
+}
+
+/**
+ * The admin order endpoints (`/api/v1/admin/orders`, §6.1–§6.13).
  *
  * Every method maps to exactly one documented endpoint. The API is the only
  * authority on legal transitions and on money: it rejects an illegal move with
@@ -109,6 +122,49 @@ export class AdminOrdersService {
     return this.api.get<DeliveryRecordDto>(`${this.orderUrl(orderNumber)}/delivery`);
   }
 
+  /**
+   * §6.9 — assign/reassign a courier. Creates the delivery row; reassigning
+   * clears any previous failure. The API 409s when the order is not
+   * `InProgress`, when the courier is missing, or when the courier is inactive
+   * (a missing courier is a 409, not a 404).
+   */
+  assignCourier(orderNumber: string, courierId: number): Observable<AdminDeliveryOutcome> {
+    const body: AssignCourierRequest = { courierId };
+    return this.actDelivery('POST', orderNumber, '/assign-courier', body);
+  }
+
+  /** §6.10 — mark delivered; the API transitions `InProgress → Completed`. */
+  deliver(orderNumber: string): Observable<AdminDeliveryOutcome> {
+    return this.actDelivery('POST', orderNumber, '/deliver');
+  }
+
+  /**
+   * §6.11 — cash on delivery. The API only accepts the **assigned, active**
+   * courier and an amount equal to `FinalTotal`; any mismatch is a 400 whose
+   * Arabic message is surfaced verbatim.
+   */
+  collectPayment(
+    orderNumber: string,
+    amountCollected: number,
+    collectedByCourierId: number,
+  ): Observable<AdminDeliveryOutcome> {
+    const body: CollectPaymentRequest = { amountCollected, collectedByCourierId };
+    return this.actDelivery('POST', orderNumber, '/collect-payment', body);
+  }
+
+  /**
+   * §6.12 — record a failed delivery. The reason id comes from §7.16 (never
+   * hardcoded); `note` is optional.
+   */
+  deliveryFailed(
+    orderNumber: string,
+    deliveryFailureReasonId: number,
+    note?: string | null,
+  ): Observable<AdminDeliveryOutcome> {
+    const body: DeliveryFailedRequest = { deliveryFailureReasonId, note: note || null };
+    return this.actDelivery('POST', orderNumber, '/delivery-failed', body);
+  }
+
   private orderUrl(orderNumber: string): string {
     return `${ADMIN_ORDERS_BASE}/${encodeURIComponent(orderNumber)}`;
   }
@@ -131,6 +187,29 @@ export class AdminOrdersService {
             });
           }
           return { order: envelope.data, message: envelope.message };
+        }),
+      );
+  }
+
+  /** §6.9–§6.12 all return the delivery record, not the order. */
+  private actDelivery(
+    method: ApiMethod,
+    orderNumber: string,
+    suffix: string,
+    body?: unknown,
+  ): Observable<AdminDeliveryOutcome> {
+    return this.api
+      .requestEnvelope<DeliveryRecordDto>(method, `${this.orderUrl(orderNumber)}${suffix}`, body)
+      .pipe(
+        map((envelope) => {
+          if (!envelope.data) {
+            throw createApiError({
+              status: 0,
+              kind: 'unknown',
+              message: envelope.message || 'مفيش بيانات راجعة من السيرفر.',
+            });
+          }
+          return { delivery: envelope.data, message: envelope.message };
         }),
       );
   }

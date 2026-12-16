@@ -255,6 +255,144 @@
     </section>
   }
 
+  <!-- delivery actions (§6.9–§6.12) -->
+  @if (showDeliveryActions()) {
+    <section class="panel delivery-actions">
+      <h3>إجراءات التوصيل</h3>
+
+      @if (delivery(); as d) {
+        <p class="hint">
+          المندوب الحالي: <b>{{ d.courierName }}</b> ·
+          <span dir="ltr">{{ d.courierPhone }}</span>
+        </p>
+      }
+
+      @if (canAssignCourier()) {
+        <div class="da-block">
+          <label class="da-field" for="courierPick">
+            <span>المندوب</span>
+            <select
+              id="courierPick"
+              [value]="courierDraft() ?? ''"
+              (change)="onCourierChange($event)"
+              [disabled]="busy()"
+            >
+              <option value="" disabled>اختر مندوبًا</option>
+              @for (courier of activeCouriers(); track courier.id) {
+                <option [value]="courier.id">{{ courier.name }} — {{ courier.phone }}</option>
+              }
+            </select>
+          </label>
+          <button
+            type="button"
+            class="btn btn-green sm"
+            [disabled]="busy() || !activeCouriers().length"
+            (click)="assignCourier()"
+          >
+            <lucide-icon name="user-plus" [size]="16" aria-hidden="true" />
+            تعيين مندوب
+          </button>
+        </div>
+        @if (!activeCouriers().length) {
+          <p class="hint bad">مفيش مناديب نشطين. أضف مندوبًا من صفحة المناديب الأول.</p>
+        }
+      }
+
+      @if (canDeliver() || canFailDelivery()) {
+        <div class="da-block">
+          @if (canDeliver()) {
+            <button
+              type="button"
+              class="btn btn-green sm"
+              [disabled]="busy()"
+              (click)="deliverOrder()"
+            >
+              <lucide-icon name="package-check" [size]="16" aria-hidden="true" />
+              تم التوصيل
+            </button>
+          }
+          @if (canFailDelivery()) {
+            <button
+              type="button"
+              class="btn btn-offer sm"
+              [disabled]="busy()"
+              (click)="failDelivery()"
+            >
+              <lucide-icon name="circle-x" [size]="16" aria-hidden="true" />
+              فشل التوصيل
+            </button>
+          }
+        </div>
+      }
+
+      @if (canFailDelivery()) {
+        <div class="da-fail">
+          <label class="da-field" for="failReason">
+            <span>سبب تعذر التوصيل</span>
+            <select
+              id="failReason"
+              [value]="failureReasonDraft() ?? ''"
+              (change)="onFailureReasonChange($event)"
+              [disabled]="busy()"
+            >
+              <option value="" disabled>اختر السبب</option>
+              @for (reason of failureReasons(); track reason.id) {
+                <option [value]="reason.id">{{ reason.nameAr }}</option>
+              }
+            </select>
+          </label>
+          <label class="da-field" for="failNote">
+            <span>ملاحظة (اختياري)</span>
+            <textarea
+              id="failNote"
+              rows="2"
+              [value]="failureNote()"
+              (input)="onFailureNoteInput($event)"
+              placeholder="تفاصيل إضافية عن التعذر"
+            ></textarea>
+          </label>
+        </div>
+      }
+
+      @if (canCollect()) {
+        <div class="da-block da-collect">
+          <label class="da-field" for="collectAmount">
+            <span>المبلغ المحصل</span>
+            <input
+              id="collectAmount"
+              type="number"
+              min="0"
+              step="0.01"
+              dir="ltr"
+              inputmode="decimal"
+              [value]="collectAmount()"
+              (input)="onCollectAmountInput($event)"
+              [disabled]="busy()"
+            />
+          </label>
+          <label class="da-field" for="collectorPick">
+            <span>المحصّل</span>
+            <select
+              id="collectorPick"
+              [value]="collectorDraft() ?? ''"
+              (change)="onCollectorChange($event)"
+              [disabled]="busy()"
+            >
+              <option value="" disabled>اختر المحصّل</option>
+              @for (courier of activeCouriers(); track courier.id) {
+                <option [value]="courier.id">{{ courier.name }} — {{ courier.phone }}</option>
+              }
+            </select>
+          </label>
+          <button type="button" class="btn btn-green sm" [disabled]="busy()" (click)="collectPayment()">
+            <lucide-icon name="hand-coins" [size]="16" aria-hidden="true" />
+            تحصيل الكاش
+          </button>
+        </div>
+      }
+    </section>
+  }
+
   @if (delivery(); as d) {
     <section class="panel">
       <h3>بيانات التوصيل (للقراءة فقط)</h3>

@@ -214,6 +214,69 @@
   line-height: 1.6;
 }
 
+// --- delivery actions (§6.9–§6.12) ---
+.delivery-actions .hint {
+  margin: 4px 0 0;
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.delivery-actions .hint.bad {
+  color: var(--offer-d);
+  font-weight: 700;
+}
+
+.da-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.da-block .btn.sm {
+  inline-size: auto;
+}
+
+.da-fail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--surface2);
+}
+
+.da-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-inline-size: 190px;
+}
+
+.da-field span {
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.da-field select,
+.da-field input,
+.da-field textarea {
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px 10px 10px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.da-field textarea {
+  resize: vertical;
+}
+
 .pending {
   color: var(--amber);
   font-size: 17px;

@@ -1,0 +1,175 @@
+<div class="page-head">
+  <h1>مناطق التوصيل</h1>
+  <p>
+    كل مناطق التوصيل مع رسوم كل منطقة وحالتها. تقدر تضيف منطقة جديدة، تعدّل اسمها أو
+    رسومها، أو توقفها مؤقتًا لحد ما تجهّزها.
+  </p>
+</div>
+
+<div class="toolbar">
+  <button type="button" class="btn btn-green add" [disabled]="busy()" (click)="openCreate()">
+    <lucide-icon name="plus" [size]="18" aria-hidden="true" />
+    <span>منطقة جديدة</span>
+  </button>
+  <button type="button" class="btn btn-ghost refresh" [disabled]="loading()" (click)="reload()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    <span>تحديث</span>
+  </button>
+</div>
+
+@if (toast(); as t) {
+  <div class="toast" [class.ok]="t.kind === 'ok'" [class.bad]="t.kind === 'err'" role="status">
+    <lucide-icon
+      [name]="t.kind === 'ok' ? 'circle-check' : 'triangle-alert'"
+      [size]="18"
+      aria-hidden="true"
+    />
+    <span>{{ t.text }}</span>
+    <button type="button" class="toast-x" aria-label="إغلاق التنبيه" (click)="dismissToast()">
+      <lucide-icon name="x" [size]="16" aria-hidden="true" />
+    </button>
+  </div>
+}
+
+@if (loading() && !zones().length) {
+  <p class="state">بنحمّل مناطق التوصيل…</p>
+} @else if (errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+  <button type="button" class="btn btn-ghost retry" (click)="reload()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    حاول تاني
+  </button>
+} @else if (zones().length) {
+  <p class="count">
+    {{ formatAmount(totalCount()) }} منطقة — {{ formatAmount(activeCount()) }} نشطة
+  </p>
+
+  @for (zone of zones(); track zone.id) {
+    <div class="admin-card">
+      <div class="admin-card-head">
+        <span class="zone-thumb">
+          <lucide-icon name="map-pin" [size]="22" aria-hidden="true" />
+        </span>
+
+        <span class="names">
+          <b>{{ zone.name }}</b>
+          <small>رسوم التوصيل: {{ formatEgp(zone.deliveryFee) }}</small>
+        </span>
+
+        @if (zone.isActive) {
+          <span class="badge badge-active">نشطة</span>
+        } @else {
+          <span class="badge badge-muted">موقوفة</span>
+        }
+      </div>
+
+      <div class="row-actions">
+        <button type="button" class="btn btn-ghost sm" [disabled]="busy()" (click)="openEdit(zone)">
+          <lucide-icon name="pencil" [size]="16" aria-hidden="true" />
+          تعديل
+        </button>
+        @if (zone.isActive) {
+          <button
+            type="button"
+            class="btn btn-offer sm"
+            [disabled]="busy()"
+            (click)="requestToggleActive(zone)"
+          >
+            <lucide-icon name="power" [size]="16" aria-hidden="true" />
+            إيقاف
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-green sm"
+            [disabled]="busy()"
+            (click)="requestToggleActive(zone)"
+          >
+            <lucide-icon name="power" [size]="16" aria-hidden="true" />
+            تشغيل
+          </button>
+        }
+      </div>
+    </div>
+  }
+} @else {
+  <div class="empty">
+    <lucide-icon name="map-pin" [size]="46" [strokeWidth]="1.6" aria-hidden="true" />
+    <div class="big">لسه مفيش مناطق توصيل</div>
+    <p>ابدأ بإضافة أول منطقة عشان يظهر منها العملاء في صفحة الدفع.</p>
+  </div>
+}
+
+<!-- create / edit dialog -->
+@if (editor(); as draft) {
+  <div class="modal-scrim" role="dialog" aria-modal="true" aria-label="بيانات المنطقة">
+    <div class="modal">
+      <h3>{{ draft.mode === 'create' ? 'منطقة جديدة' : 'تعديل المنطقة' }}</h3>
+      <p>
+        @if (draft.mode === 'create') {
+          المنطقة الجديدة بتتعمل نشطة فورًا وهتظهر في صفحة الدفع عند العملاء.
+        } @else {
+          تعديل الاسم أو رسوم التوصيل. المنطقة النشطة مش هيتغيّر ظهورها من هنا.
+        }
+      </p>
+
+      <form (submit)="saveEditor($event)" novalidate>
+        <div class="field">
+          <label for="zoneName">اسم المنطقة</label>
+          <input
+            id="zoneName"
+            type="text"
+            dir="auto"
+            autocomplete="off"
+            [value]="draft.name"
+            (input)="onNameInput($event)"
+            placeholder="مثال: المعادي"
+          />
+        </div>
+
+        <div class="field">
+          <label for="zoneFee">رسوم التوصيل (ج.م)</label>
+          <input
+            id="zoneFee"
+            type="number"
+            min="0"
+            step="0.01"
+            dir="ltr"
+            inputmode="decimal"
+            [value]="draft.fee"
+            (input)="onFeeInput($event)"
+            placeholder="15"
+          />
+          <p class="hint">اكتب صفر لو التوصيل مجاني للمنطقة دي.</p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-green" [disabled]="busy()">
+            {{ draft.mode === 'create' ? 'إنشاء المنطقة' : 'حفظ التعديل' }}
+          </button>
+          <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="closeEditor()">
+            رجوع
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- confirm dialog -->
+@if (confirmState(); as c) {
+  <div class="modal-scrim" role="dialog" aria-modal="true" [attr.aria-label]="c.title">
+    <div class="modal">
+      <h3>{{ c.title }}</h3>
+      <p>{{ c.body }}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-offer" [disabled]="busy()" (click)="confirmYes()">
+          {{ c.confirmLabel }}
+        </button>
+        <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="confirmNo()">
+          رجوع
+        </button>
+      </div>
+    </div>
+  </div>
+}

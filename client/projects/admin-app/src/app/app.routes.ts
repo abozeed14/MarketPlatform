@@ -7,9 +7,8 @@ import { roleGuard } from '@shared/auth';
  * `/login` and `/forbidden` are chrome-free screens; everything else renders
  * inside the `AdminShell` and is gated by the shared `roleGuard`
  * (`Admin`/`Staff` only). The API remains the real security boundary — the
- * guard only shapes navigation. Catalog is live; delivery, store settings and
- * notifications are still to be built, so the shell lists those as disabled
- * "قريبًا" items rather than dead links.
+ * guard only shapes navigation. Orders, catalog, delivery, store settings and
+ * notifications are all live.
  */
 export const routes: Routes = [
   {
@@ -69,6 +68,40 @@ export const routes: Routes = [
               import('./catalog/categories-page').then((m) => m.CategoriesPage),
           },
         ],
+      },
+      {
+        path: 'delivery',
+        title: 'التوصيل — لوحة تحكم ماركت الاقصي',
+        loadComponent: () => import('./delivery/delivery-shell').then((m) => m.DeliveryShell),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'zones' },
+          {
+            path: 'zones',
+            title: 'مناطق التوصيل — لوحة تحكم ماركت الاقصي',
+            loadComponent: () => import('./delivery/zones-page').then((m) => m.ZonesPage),
+          },
+          {
+            path: 'slots',
+            title: 'مواعيد التوصيل — لوحة تحكم ماركت الاقصي',
+            loadComponent: () => import('./delivery/slots-page').then((m) => m.SlotsPage),
+          },
+          {
+            path: 'couriers',
+            title: 'المناديب — لوحة تحكم ماركت الاقصي',
+            loadComponent: () => import('./delivery/couriers-page').then((m) => m.CouriersPage),
+          },
+        ],
+      },
+      {
+        path: 'settings',
+        title: 'إعدادات المتجر — لوحة تحكم ماركت الاقصي',
+        loadComponent: () => import('./settings/settings-page').then((m) => m.SettingsPage),
+      },
+      {
+        path: 'notifications',
+        title: 'الإشعارات — لوحة تحكم ماركت الاقصي',
+        loadComponent: () =>
+          import('./notifications/notifications-page').then((m) => m.NotificationsPage),
       },
     ],
   },

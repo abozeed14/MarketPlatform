@@ -1,0 +1,98 @@
+<div class="page-head">
+  <h1>إعدادات المتجر</h1>
+  <p>
+    إعدادات التوصيل المجاني لمتجرك. لما يكون مفعّل، رسوم التوصيل بتبقى صفر أوتوماتيك في
+    صفحة الدفع لو إجمالي سلة العميل وصل الحد اللي تحدّده.
+  </p>
+</div>
+
+@if (toast(); as t) {
+  <div class="toast" [class.ok]="t.kind === 'ok'" [class.bad]="t.kind === 'err'" role="status">
+    <lucide-icon
+      [name]="t.kind === 'ok' ? 'circle-check' : 'triangle-alert'"
+      [size]="18"
+      aria-hidden="true"
+    />
+    <span>{{ t.text }}</span>
+    <button type="button" class="toast-x" aria-label="إغلاق التنبيه" (click)="dismissToast()">
+      <lucide-icon name="x" [size]="16" aria-hidden="true" />
+    </button>
+  </div>
+}
+
+@if (loading() && !loaded()) {
+  <p class="state">بنحمّل الإعدادات…</p>
+} @else if (errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+  <button type="button" class="btn btn-ghost retry" (click)="reload()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    حاول تاني
+  </button>
+} @else {
+  <section class="panel">
+    <h3>التوصيل المجاني</h3>
+    <p class="hint">
+      لما تفعّلها، التوصيل بيبقى مجاني في صفحة الدفع لو إجمالي السلة وصل الحد أو زاد عنه.
+    </p>
+
+    <button
+      type="button"
+      class="switch switch-lg"
+      [class.on]="enabled()"
+      [attr.aria-pressed]="enabled()"
+      (click)="toggleEnabled()"
+    >
+      <span class="switch-label">
+        التوصيل المجاني {{ enabled() ? 'مفعّل' : 'مقفول' }}
+      </span>
+      <span class="switch-track"><span class="switch-thumb"></span></span>
+    </button>
+
+    <form (submit)="save($event)" novalidate>
+      <div class="field">
+        <label for="freeThreshold">حد التوصيل المجاني (ج.م)</label>
+        <input
+          id="freeThreshold"
+          type="number"
+          min="0"
+          step="0.01"
+          dir="ltr"
+          inputmode="decimal"
+          [value]="threshold()"
+          (input)="onThresholdInput($event)"
+          placeholder="500"
+        />
+        <p class="hint">
+          @if (enabled()) {
+            لازم يكون أكبر من صفر، ويحسب بالجنيه المصري.
+          } @else {
+            مش مستخدم لحد ما تفعّل التوصيل المجاني. سيب القيمة زي ما تحب وهي محفوظة.
+          }
+        </p>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-green" [disabled]="busy()">
+          <lucide-icon name="store" [size]="18" aria-hidden="true" />
+          حفظ الإعدادات
+        </button>
+        <button type="button" class="btn btn-ghost" [disabled]="busy() || loading()" (click)="reload()">
+          <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+          استرجاع القيم الحالية
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>القيم الحالية على السيرفر</h3>
+    <div class="kv">
+      <span>حالة التوصيل المجاني</span>
+      <b>{{ enabled() ? 'مفعّل' : 'مقفول' }}</b>
+    </div>
+    <div class="kv">
+      <span>حد التوصيل المجاني</span>
+      <b>{{ enabled() ? formatEgp(thresholdNumber()) : '—' }}</b>
+    </div>
+  </section>
+}

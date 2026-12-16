@@ -1,0 +1,192 @@
+<div class="page-head">
+  <h1>المناديب</h1>
+  <p>
+    كل مناديب التوصيل مع أرقام تليفوناتهم وحالتهم. تقدر تضيف مندوب، تعدّل بياناته، أو
+    توقف مندوب مش متاح مؤقتًا — المندوب الموقوف مش بيتعيّن لطلبات جديدة.
+  </p>
+</div>
+
+<div class="toolbar">
+  <button type="button" class="btn btn-green add" [disabled]="busy()" (click)="openCreate()">
+    <lucide-icon name="plus" [size]="18" aria-hidden="true" />
+    <span>مندوب جديد</span>
+  </button>
+  <button type="button" class="btn btn-ghost refresh" [disabled]="loading()" (click)="reload()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    <span>تحديث</span>
+  </button>
+</div>
+
+@if (toast(); as t) {
+  <div class="toast" [class.ok]="t.kind === 'ok'" [class.bad]="t.kind === 'err'" role="status">
+    <lucide-icon
+      [name]="t.kind === 'ok' ? 'circle-check' : 'triangle-alert'"
+      [size]="18"
+      aria-hidden="true"
+    />
+    <span>{{ t.text }}</span>
+    <button type="button" class="toast-x" aria-label="إغلاق التنبيه" (click)="dismissToast()">
+      <lucide-icon name="x" [size]="16" aria-hidden="true" />
+    </button>
+  </div>
+}
+
+@if (loading() && !couriers().length) {
+  <p class="state">بنحمّل المناديب…</p>
+} @else if (errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+  <button type="button" class="btn btn-ghost retry" (click)="reload()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    حاول تاني
+  </button>
+} @else if (couriers().length) {
+  <p class="count">
+    {{ formatAmount(totalCount()) }} مندوب — {{ formatAmount(activeCount()) }} متاح
+  </p>
+
+  @for (courier of couriers(); track courier.id) {
+    <div class="admin-card">
+      <div class="admin-card-head">
+        <span class="courier-thumb">
+          <lucide-icon name="bike" [size]="22" aria-hidden="true" />
+        </span>
+
+        <span class="names">
+          <b>{{ courier.name }}</b>
+          <small class="phone" dir="ltr">
+            <lucide-icon name="phone" [size]="13" aria-hidden="true" />
+            {{ courier.phone }}
+          </small>
+        </span>
+
+        @if (courier.isActive) {
+          <span class="badge badge-active">متاح</span>
+        } @else {
+          <span class="badge badge-muted">موقوف</span>
+        }
+      </div>
+
+      @if (courier.notes) {
+        <p class="notes">{{ courier.notes }}</p>
+      }
+
+      <div class="row-actions">
+        <button type="button" class="btn btn-ghost sm" [disabled]="busy()" (click)="openEdit(courier)">
+          <lucide-icon name="pencil" [size]="16" aria-hidden="true" />
+          تعديل
+        </button>
+        @if (courier.isActive) {
+          <button
+            type="button"
+            class="btn btn-offer sm"
+            [disabled]="busy()"
+            (click)="requestToggleActive(courier)"
+          >
+            <lucide-icon name="power" [size]="16" aria-hidden="true" />
+            إيقاف
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-green sm"
+            [disabled]="busy()"
+            (click)="requestToggleActive(courier)"
+          >
+            <lucide-icon name="power" [size]="16" aria-hidden="true" />
+            تشغيل
+          </button>
+        }
+      </div>
+    </div>
+  }
+} @else {
+  <div class="empty">
+    <lucide-icon name="bike" [size]="46" [strokeWidth]="1.6" aria-hidden="true" />
+    <div class="big">لسه مفيش مناديب</div>
+    <p>ابدأ بإضافة أول مندوب عشان تعيّنه على الطلبات وقت التنفيذ.</p>
+  </div>
+}
+
+<!-- create / edit dialog -->
+@if (editor(); as draft) {
+  <div class="modal-scrim" role="dialog" aria-modal="true" aria-label="بيانات المندوب">
+    <div class="modal">
+      <h3>{{ draft.mode === 'create' ? 'مندوب جديد' : 'تعديل المندوب' }}</h3>
+      <p>
+        @if (draft.mode === 'create') {
+          المندوب الجديد بيتعمل متاح فورًا للتعيين على الطلبات.
+        } @else {
+          تعديل الاسم أو التليفون أو الملاحظات.
+        }
+      </p>
+
+      <form (submit)="saveEditor($event)" novalidate>
+        <div class="field">
+          <label for="courierName">اسم المندوب</label>
+          <input
+            id="courierName"
+            type="text"
+            dir="auto"
+            autocomplete="off"
+            [value]="draft.name"
+            (input)="onNameInput($event)"
+            placeholder="مثال: أحمد محمد"
+          />
+        </div>
+
+        <div class="field">
+          <label for="courierPhone">رقم التليفون</label>
+          <input
+            id="courierPhone"
+            type="tel"
+            dir="ltr"
+            inputmode="tel"
+            autocomplete="off"
+            [value]="draft.phone"
+            (input)="onPhoneInput($event)"
+            placeholder="01xxxxxxxxx"
+          />
+          <p class="hint">رقم موبايل مصري صحيح؛ السيرفر بيحفظه بصيغة موحّدة.</p>
+        </div>
+
+        <div class="field">
+          <label for="courierNotes">ملاحظات (اختياري)</label>
+          <textarea
+            id="courierNotes"
+            rows="2"
+            [value]="draft.notes"
+            (input)="onNotesInput($event)"
+            placeholder="أي ملاحظات عن المندوب أو المنطقة اللي بيغطيها"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-green" [disabled]="busy()">
+            {{ draft.mode === 'create' ? 'إنشاء المندوب' : 'حفظ التعديل' }}
+          </button>
+          <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="closeEditor()">
+            رجوع
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- confirm dialog -->
+@if (confirmState(); as c) {
+  <div class="modal-scrim" role="dialog" aria-modal="true" [attr.aria-label]="c.title">
+    <div class="modal">
+      <h3>{{ c.title }}</h3>
+      <p>{{ c.body }}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-offer" [disabled]="busy()" (click)="confirmYes()">
+          {{ c.confirmLabel }}
+        </button>
+        <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="confirmNo()">
+          رجوع
+        </button>
+      </div>
+    </div>
+  </div>
+}

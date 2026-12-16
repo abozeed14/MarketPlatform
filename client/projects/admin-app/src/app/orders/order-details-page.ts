@@ -13,20 +13,28 @@ import {
   Ban,
   Check,
   CircleCheck,
+  CircleX,
+  HandCoins,
   LoaderCircle,
   LucideAngularModule,
   MapPin,
+  PackageCheck,
   Pencil,
   RefreshCw,
   Scale,
   Trash2,
   TriangleAlert,
+  UserPlus,
   X,
 } from 'lucide-angular';
 import { Observable, catchError, map, of } from 'rxjs';
 import {
+  AdminDeliveryOutcome,
+  AdminDeliveryService,
   AdminOrderOutcome,
   AdminOrdersService,
+  CourierDto,
+  DeliveryFailureReasonDto,
   DeliveryRecordDto,
   OrderDto,
   OrderItemDto,
@@ -69,15 +77,19 @@ const TOAST_MS = 5000;
 
 /**
  * Order details (`/orders/:orderNumber`) — `GET /api/v1/admin/orders/{n}`
- * (§6.2), plus the §6.3–§6.8 actions.
+ * (§6.2), plus the §6.3–§6.8 actions and the delivery actions
+ * assign-courier (§6.9), deliver (§6.10), collect-payment (§6.11) and
+ * delivery-failed (§6.12), with the read-only delivery record (§6.13).
  *
  * The API is the only authority here: every action's success/error copy is the
  * server's own `message`, every total and price comes from the returned
  * `OrderDto`, and the client never computes money. Buttons for transitions the
  * API would reject out of hand (confirm on a non-pending order, editing items
- * on a closed order) are hidden; anything subtler is left to the API, whose
- * error is shown verbatim. Courier/delivery actions (§6.9–§6.12) belong to the
- * delivery step; only the read-only delivery record (§6.13) is shown.
+ * on a closed order, collecting before delivery) are hidden; anything subtler
+ * is left to the API, whose error is shown verbatim — including the
+ * collect-payment rules (only the assigned, active courier may collect, and
+ * only the exact final total). Courier options come from §7.12 filtered to
+ * active rows, and the failure reason from §7.16 — never hardcoded.
  */
 @Component({
   selector: 'mp-order-details-page',
@@ -88,13 +100,17 @@ const TOAST_MS = 5000;
       Ban,
       Check,
       CircleCheck,
+      CircleX,
+      HandCoins,
       LoaderCircle,
       MapPin,
+      PackageCheck,
       Pencil,
       RefreshCw,
       Scale,
       Trash2,
       TriangleAlert,
+      UserPlus,
       X,
     }),
   ],
@@ -104,6 +120,7 @@ const TOAST_MS = 5000;
 })
 export class OrderDetailsPage {
   private readonly adminOrders = inject(AdminOrdersService);
+  private readonly adminDelivery = inject(AdminDeliveryService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -175,6 +192,43 @@ export class OrderDetailsPage {
 
   protected readonly isPaid = computed(() => this.order()?.paymentStatus === PaymentStatus.Paid);
 
+  // --- delivery actions (§6.9–§6.13) --------------------------------------
+
+  /** §7.12 couriers (§7.15-active only are offerable) and §7.16 failure reasons. */
+  protected readonly couriers = signal<CourierDto[]>([]);
+  protected readonly failureReasons = signal<DeliveryFailureReasonDto[]>([]);
+  protected readonly activeCouriers = computed(() => this.couriers().filter((c) => c.isActive));
+
+  /** §6.9 assign-courier picker. */
+  protected readonly courierDraft = signal<number | null>(null);
+  /** §6.11 collect-payment: the amount and the collector (defaults to the assigned courier). */
+  protected readonly collectAmount = signal('');
+  protected readonly collectorDraft = signal<number | null>(null);
+  /** §6.12 delivery-failed: a required reason id from §7.16 plus an optional note. */
+  protected readonly failureReasonDraft = signal<number | null>(null);
+  protected readonly failureNote = signal('');
+
+  /** §6.9/§6.10/§6.12 all require the order to be `InProgress`. */
+  protected readonly isInProgress = computed(() => this.order()?.status === OrderStatus.InProgress);
+  protected readonly canAssignCourier = computed(() => this.isInProgress());
+  protected readonly hasDelivery = computed(() => this.delivery() !== null);
+  protected readonly canDeliver = computed(() => this.isInProgress() && this.hasDelivery());
+  protected readonly canFailDelivery = computed(() => this.isInProgress() && this.hasDelivery());
+  /** §6.11 — only a delivered, still-unpaid order can have cash collected. */
+  protected readonly canCollect = computed(() => {
+    const delivery = this.delivery();
+    return (
+      this.order()?.status === OrderStatus.Completed &&
+      delivery !== null &&
+      delivery.deliveredAt !== null &&
+      delivery.paymentStatus !== PaymentStatus.Paid
+    );
+  });
+  /** The delivery actions panel is relevant while in progress or awaiting collection. */
+  protected readonly showDeliveryActions = computed(
+    () => this.canAssignCourier() || this.canCollect(),
+  );
+
   constructor() {
     this.route.paramMap
       .pipe(
@@ -190,6 +244,9 @@ export class OrderDetailsPage {
       });
 
     this.destroyRef.onDestroy(() => clearTimeout(this.toastTimer));
+
+    this.loadCouriers();
+    this.loadFailureReasons();
   }
 
   protected retry(): void {
@@ -323,6 +380,119 @@ export class OrderDetailsPage {
     this.toast.set(null);
   }
 
+  // --- delivery actions (§6.9–§6.12) --------------------------------------
+
+  protected onCourierChange(event: Event): void {
+    const value = Number.parseInt((event.target as HTMLSelectElement).value, 10);
+    this.courierDraft.set(Number.isInteger(value) ? value : null);
+  }
+
+  /** §6.9 — assign (or reassign) a courier; the API only accepts an active one. */
+  protected assignCourier(): void {
+    const order = this.order();
+    if (!order || this.busy()) return;
+    const courierId = this.courierDraft();
+    if (!courierId) {
+      this.showToast('err', 'اختر مندوبًا أولًا.');
+      return;
+    }
+    const courier = this.activeCouriers().find((c) => c.id === courierId);
+    this.confirmState.set({
+      title: 'تعيين مندوب',
+      body: `هيتم تعيين "${courier?.name ?? 'المندوب'}" مندوبًا للطلب ${order.orderNumber}. متأكد؟`,
+      confirmLabel: 'تعيين المندوب',
+      onConfirm: () =>
+        this.runDelivery(() => this.adminOrders.assignCourier(order.orderNumber, courierId), () =>
+          this.courierDraft.set(null),
+        ),
+    });
+  }
+
+  /** §6.10 — mark delivered; the API moves the order to `Completed`. */
+  protected deliverOrder(): void {
+    const order = this.order();
+    if (!order || this.busy()) return;
+    this.confirmState.set({
+      title: 'تأكيد التوصيل',
+      body: `هيتم تسجيل الطلب ${order.orderNumber} كمُوصَّل، وحالته هتتحول إلى "تم التسليم". متأكد؟`,
+      confirmLabel: 'تم التوصيل',
+      onConfirm: () => this.runDelivery(() => this.adminOrders.deliver(order.orderNumber)),
+    });
+  }
+
+  protected onCollectAmountInput(event: Event): void {
+    this.collectAmount.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onCollectorChange(event: Event): void {
+    const value = Number.parseInt((event.target as HTMLSelectElement).value, 10);
+    this.collectorDraft.set(Number.isInteger(value) ? value : null);
+  }
+
+  /**
+   * §6.11 — cash on delivery. The API only accepts the assigned, active courier
+   * and an amount equal to `FinalTotal`; any mismatch is surfaced verbatim.
+   */
+  protected collectPayment(): void {
+    const order = this.order();
+    if (!order || this.busy()) return;
+    const amount = Number.parseFloat(this.collectAmount());
+    if (!Number.isFinite(amount) || amount < 0) {
+      this.showToast('err', 'أدخل مبلغًا صحيحًا للتحصيل.');
+      return;
+    }
+    const collectorId = this.collectorDraft();
+    if (!collectorId) {
+      this.showToast('err', 'اختر المحصّل (لازم يكون المندوب المعين للطلب).');
+      return;
+    }
+    const courier = this.activeCouriers().find((c) => c.id === collectorId);
+    this.confirmState.set({
+      title: 'تحصيل الكاش',
+      body: `هيتم تسجيل تحصيل ${formatEgp(amount)} من الطلب ${order.orderNumber} باسم "${courier?.name ?? 'المندوب'}". متأكد؟`,
+      confirmLabel: 'تأكيد التحصيل',
+      onConfirm: () =>
+        this.runDelivery(() =>
+          this.adminOrders.collectPayment(order.orderNumber, amount, collectorId),
+        ),
+    });
+  }
+
+  protected onFailureReasonChange(event: Event): void {
+    const value = Number.parseInt((event.target as HTMLSelectElement).value, 10);
+    this.failureReasonDraft.set(Number.isInteger(value) ? value : null);
+  }
+
+  protected onFailureNoteInput(event: Event): void {
+    this.failureNote.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  /** §6.12 — record a failed delivery; the reason id comes from §7.16. */
+  protected failDelivery(): void {
+    const order = this.order();
+    if (!order || this.busy()) return;
+    const reasonId = this.failureReasonDraft();
+    if (!reasonId) {
+      this.showToast('err', 'سبب تعذر التوصيل مطلوب.');
+      return;
+    }
+    const reason = this.failureReasons().find((r) => r.id === reasonId);
+    const note = this.failureNote().trim();
+    this.confirmState.set({
+      title: 'فشل التوصيل',
+      body: `هيتم تسجيل تعذر توصيل الطلب ${order.orderNumber} بسبب "${reason?.nameAr ?? 'السبب المحدد'}". متأكد؟`,
+      confirmLabel: 'تسجيل التعذر',
+      onConfirm: () =>
+        this.runDelivery(
+          () => this.adminOrders.deliveryFailed(order.orderNumber, reasonId, note || null),
+          () => {
+            this.failureReasonDraft.set(null);
+            this.failureNote.set('');
+          },
+        ),
+    });
+  }
+
   // --- internals -----------------------------------------------------------
 
   private load(orderNumber: string): void {
@@ -355,7 +525,10 @@ export class OrderDetailsPage {
         catchError(() => of(null)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((record) => this.delivery.set(record));
+      .subscribe((record) => {
+        this.delivery.set(record);
+        this.primeCollectDefaults();
+      });
   }
 
   /**
@@ -382,6 +555,88 @@ export class OrderDetailsPage {
           this.showToast('err', this.describe(error));
         },
       });
+  }
+
+  /**
+   * Runs one delivery action (§6.9–§6.12): the API returns the refreshed
+   * delivery record, not the order, so the record is applied directly and the
+   * order is re-read to pick up the status/payment changes those actions cause.
+   */
+  private runDelivery(factory: () => Observable<AdminDeliveryOutcome>, after?: () => void): void {
+    const order = this.order();
+    if (!order) return;
+    this.busy.set(true);
+    factory()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (outcome) => {
+          this.busy.set(false);
+          this.delivery.set(outcome.delivery);
+          this.showToast('ok', outcome.message);
+          after?.();
+          this.refreshOrder(order.orderNumber);
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          after?.();
+          this.showToast('err', this.describe(error));
+        },
+      });
+  }
+
+  /** Re-reads the order after a delivery action changed its status or payment. */
+  private refreshOrder(orderNumber: string): void {
+    this.adminOrders
+      .get(orderNumber)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (order) => {
+          this.order.set(order);
+          this.loadDelivery(order.orderNumber);
+        },
+        error: () => {
+          /* keep the current snapshot — the toast already reported the outcome */
+        },
+      });
+  }
+
+  /** §7.12 — every courier; the picker only offers the active ones. */
+  private loadCouriers(): void {
+    this.adminDelivery
+      .listCouriers({ pageSize: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => this.couriers.set(page?.items ?? []),
+        error: () => this.couriers.set([]),
+      });
+  }
+
+  /** §7.16 — the failure reasons; ids are never hardcoded on the client. */
+  private loadFailureReasons(): void {
+    this.adminDelivery
+      .listFailureReasons()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (reasons) => this.failureReasons.set(reasons),
+        error: () => this.failureReasons.set([]),
+      });
+  }
+
+  /**
+   * Pre-fills the collect form the way the API demands it: the collector is the
+   * assigned courier, and the amount is the order's exact `FinalTotal`.
+   */
+  private primeCollectDefaults(): void {
+    if (this.collectorDraft() === null) {
+      const courierId = this.delivery()?.courierId;
+      if (courierId) this.collectorDraft.set(courierId);
+    }
+    if (!this.collectAmount()) {
+      const finalTotal = this.order()?.finalTotal;
+      if (finalTotal !== null && finalTotal !== undefined) {
+        this.collectAmount.set(String(finalTotal));
+      }
+    }
   }
 
   private closeEditors(): void {

@@ -1,0 +1,58 @@
+// Delivery zones. Shared vocabulary (.page-head, .admin-card, .badge, .modal*,
+// .toast, .btn, .field, .hint, .state, .err, .empty, .count, .row-actions) comes
+// from the shared stylesheets; only the thumb and toolbar specifics live here.
+:host {
+  display: block;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.add,
+.refresh {
+  gap: 8px;
+}
+
+.retry {
+  inline-size: auto;
+  margin-top: 12px;
+}
+
+.zone-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+
+.names b {
+  font-size: 16px;
+}
+
+.names small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .zone-thumb {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}

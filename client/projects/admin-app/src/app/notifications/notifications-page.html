@@ -1,0 +1,175 @@
+<div class="page-head">
+  <h1>الإشعارات</h1>
+  <p>
+    إشعارات تليجرام اللي بتتبعت للطلبات. فشل إرسال الإشعار مش بيوقف الطلب — الطلب بيكمل عادي،
+    وتقدر تعيد المحاولة للإشعار اللي فشل.
+  </p>
+</div>
+
+<div class="notice">
+  <lucide-icon name="bell" [size]="18" aria-hidden="true" />
+  <span>الإشعار بيتعاد إرساله في الخلفية. لو فشل، ده فشل إرسال تنبيه بس ومش بيأثر على الطلب.</span>
+</div>
+
+<div class="toolbar">
+  <form class="search" (submit)="onSearchSubmit($event)">
+    <lucide-icon name="search" [size]="18" aria-hidden="true" />
+    <input
+      type="search"
+      dir="ltr"
+      inputmode="text"
+      autocomplete="off"
+      aria-label="بحث برقم الطلب"
+      placeholder="ابحث برقم الطلب"
+      [value]="searchBox()"
+      (input)="onSearchInput($event)"
+    />
+    @if (searchBox()) {
+      <button type="button" class="search-clear" aria-label="مسح البحث" (click)="clearSearch()">
+        <lucide-icon name="x" [size]="16" aria-hidden="true" />
+      </button>
+    }
+  </form>
+  <button type="button" class="btn btn-ghost refresh" [disabled]="loading()" (click)="reload()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    <span>تحديث</span>
+  </button>
+</div>
+
+<div class="filters" role="group" aria-label="تصفية بالحالة">
+  @for (filter of filters; track filter.label) {
+    <button
+      type="button"
+      class="chip"
+      [class.on]="statusFilter() === filter.value"
+      [attr.aria-pressed]="statusFilter() === filter.value"
+      (click)="setFilter(filter.value)"
+    >
+      {{ filter.label }}
+    </button>
+  }
+</div>
+
+@if (toast(); as t) {
+  <div class="toast" [class.ok]="t.kind === 'ok'" [class.bad]="t.kind === 'err'" role="status">
+    <lucide-icon
+      [name]="t.kind === 'ok' ? 'circle-check' : 'triangle-alert'"
+      [size]="18"
+      aria-hidden="true"
+    />
+    <span>{{ t.text }}</span>
+    <button type="button" class="toast-x" aria-label="إغلاق التنبيه" (click)="dismissToast()">
+      <lucide-icon name="x" [size]="16" aria-hidden="true" />
+    </button>
+  </div>
+}
+
+@if (loading() && !items().length) {
+  <p class="state">بنحمّل الإشعارات…</p>
+} @else if (errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+  <button type="button" class="btn btn-ghost retry" (click)="reload()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    حاول تاني
+  </button>
+} @else if (items().length) {
+  <p class="count">{{ formatAmount(totalCount()) }} إشعار</p>
+
+  @for (notification of items(); track notification.id) {
+    <div class="admin-card">
+      <div class="admin-card-head">
+        <span class="notif-thumb">
+          <lucide-icon name="bell" [size]="20" aria-hidden="true" />
+        </span>
+
+        <span class="names">
+          <b dir="ltr">طلب {{ notification.orderNumber }}</b>
+          <small>
+            محاولات الإرسال: {{ formatAmount(notification.retryCount) }}
+          </small>
+        </span>
+
+        <span class="spacer"></span>
+
+        <span class="status" [class]="statusClass[notification.status]">
+          {{ statusLabel[notification.status] }}
+        </span>
+      </div>
+
+      <div class="notif-meta">
+        <span>
+          آخر إرسال:
+          <b>
+            @if (notification.sentAt) {
+              {{ formatDateTime(notification.sentAt) }}
+            } @else {
+              —
+            }
+          </b>
+        </span>
+        @if (notification.nextRetryAt) {
+          <span>
+            المحاولة الجاية:
+            <b>{{ formatDateTime(notification.nextRetryAt) }}</b>
+          </span>
+        }
+      </div>
+
+      @if (isFailed(notification)) {
+        <div class="row-actions">
+          <button
+            type="button"
+            class="btn btn-green sm"
+            [disabled]="retryingId() !== null"
+            (click)="retry(notification)"
+          >
+            <lucide-icon name="rotate-ccw" [size]="16" aria-hidden="true" />
+            إعادة المحاولة
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (totalPages() > 1) {
+    <div class="pager">
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="loading() || page() <= 1"
+        (click)="goToPage(page() - 1)"
+      >
+        السابق
+      </button>
+      <span class="pager-info">
+        صفحة {{ formatAmount(page()) }} من {{ formatAmount(totalPages()) }}
+      </span>
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="loading() || page() >= totalPages()"
+        (click)="goToPage(page() + 1)"
+      >
+        التالي
+      </button>
+    </div>
+  }
+} @else {
+  <div class="empty">
+    <lucide-icon name="bell" [size]="46" [strokeWidth]="1.6" aria-hidden="true" />
+    <div class="big">
+      @if (hasFilters()) {
+        مفيش إشعارات مطابقة
+      } @else {
+        لسه مفيش إشعارات
+      }
+    </div>
+    <p>
+      @if (hasFilters()) {
+        جرّب تغيّر التصفية أو تمسح البحث.
+      } @else {
+        الإشعارات بتظهر هنا أول ما يتم إنشاء طلب جديد.
+      }
+    </p>
+  </div>
+}

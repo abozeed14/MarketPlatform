@@ -22,8 +22,8 @@ import { AdminSessionService } from '../core/admin-session.service';
  *
  * Desktop-first: the sidebar is docked at ≥901px and becomes an off-canvas
  * drawer (opened from the topbar) below that, so the panel stays usable on a
- * phone. Catalog is live; delivery, store settings and notifications are later
- * steps, so their nav entries are disabled "قريبًا" labels — no dead links.
+ * phone. Every nav entry points at a real route — orders, catalog, delivery,
+ * store settings and notifications all ship now, so there are no dead links.
  */
 @Component({
   selector: 'mp-admin-shell',
