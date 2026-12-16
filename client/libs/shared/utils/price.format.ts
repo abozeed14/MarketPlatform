@@ -7,6 +7,8 @@
  * prices (no totals, no delivery fees) — it only renders a number it is given.
  */
 
+import type { ProductUnit } from '@shared/data-access';
+
 const EGP_MARK = 'ج.م';
 
 /** Locale used for money in the customer-facing UI (Arabic-Indic digits). */
@@ -94,34 +96,28 @@ export function formatApproxWeightKg(weightKg: number): string {
 }
 
 /**
- * Arabic display labels for the unit strings the API stores (`Piece` / `Kg` /
- * `Liter`, per the domain). The app is Arabic-only, so a product's real unit is
- * shown in Arabic; an unexpected unit falls through unchanged so it is still
- * readable.
+ * Arabic display labels for a product's selling unit, keyed by the numeric
+ * `ProductUnit` wire values. `ProductUnit` is imported as a *type only* to keep
+ * this module free of a runtime import cycle with the `data-access` barrel
+ * (Piece=0, Kg=1, Liter=2, Pack=3).
  */
-const UNIT_LABELS = new Map<string, string>([
-  ['piece', 'قطعة'],
-  ['kg', 'كجم'],
-  ['kilo', 'كجم'],
-  ['kilogram', 'كجم'],
-  ['gram', 'جرام'],
-  ['liter', 'لتر'],
-  ['litre', 'لتر'],
-  ['pack', 'عبوة'],
-]);
+const UNIT_LABELS: Record<ProductUnit, string> = {
+  0: 'قطعة',
+  1: 'كجم',
+  2: 'لتر',
+  3: 'عبوة',
+};
 
-/** Arabic display label for an API unit string, e.g. `Kg` → `كجم`. */
-export function formatUnitLabel(unit?: string | null): string {
-  const trimmed = unit?.trim() ?? '';
-  if (!trimmed) return '';
-  return UNIT_LABELS.get(trimmed.toLowerCase()) ?? trimmed;
+/** Arabic display label for a product unit, e.g. `Kg` → `كجم`. */
+export function formatUnitLabel(unit?: ProductUnit | null): string {
+  return unit == null ? '' : (UNIT_LABELS[unit] ?? '');
 }
 
 /**
  * Formats a per-unit price, appending the product's unit in Arabic (e.g.
  * `٢٥ ج.م / كجم`). The unit always comes from the API — never hardcoded here.
  */
-export function formatPricePerUnit(value: number, unit?: string | null): string {
+export function formatPricePerUnit(value: number, unit?: ProductUnit | null): string {
   const amount = formatAmount(value);
   if (!amount) return '';
   const label = formatUnitLabel(unit);

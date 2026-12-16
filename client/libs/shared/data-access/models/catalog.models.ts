@@ -1,5 +1,5 @@
 import { PagedQuery } from './api-response.models';
-import { PricingType } from './enums';
+import { PricingType, ProductUnit } from './enums';
 
 /** Preset weighed packs only: 0.25 / 0.5 / 1 / 2 kg. */
 export interface ProductWeightOptionDto {
@@ -18,7 +18,7 @@ export interface ProductDto {
   description: string | null;
   imageUrl: string | null;
   pricingType: PricingType;
-  unit: string;
+  unit: ProductUnit;
   pricePerUnit: number;
   isActive: boolean;
   isAvailable: boolean;
@@ -85,7 +85,7 @@ export interface CreateProductRequest {
   description?: string | null;
   imageUrl?: string | null;
   pricingType: PricingType;
-  unit: string;
+  unit: ProductUnit;
   pricePerUnit: number;
   /** Only used when `pricingType` is `Weighed`. */
   weightKgOptions: number[];
@@ -97,7 +97,7 @@ export interface UpdateProductRequest {
   nameEn?: string | null;
   description?: string | null;
   imageUrl?: string | null;
-  unit: string;
+  unit: ProductUnit;
   pricePerUnit: number;
   isActive: boolean;
   /** Custom-amount bounds for a weighed product, in kg (`null` = server default). */

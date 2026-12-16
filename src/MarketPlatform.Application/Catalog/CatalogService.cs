@@ -262,7 +262,7 @@ public class CatalogService : ICatalogService
             Description = request.Description,
             ImageUrl = request.ImageUrl,
             PricingType = request.PricingType,
-            Unit = request.Unit.Trim(),
+            Unit = request.Unit,
             PricePerUnit = request.PricePerUnit,
             IsActive = true,
             IsAvailable = true
@@ -308,7 +308,7 @@ public class CatalogService : ICatalogService
         product.NameEn = string.IsNullOrWhiteSpace(request.NameEn) ? null : request.NameEn.Trim();
         product.Description = request.Description;
         product.ImageUrl = request.ImageUrl;
-        product.Unit = request.Unit.Trim();
+        product.Unit = request.Unit;
         product.PricePerUnit = request.PricePerUnit;
         product.IsActive = request.IsActive;
         product.MinWeightKg = request.MinWeightKg;
@@ -504,13 +504,13 @@ public class CatalogService : ICatalogService
         Result<T>.Failure("NOT_FOUND", "العنصر غير موجود", ["NOT_FOUND"]);
 
     private static string? ValidateProductInput(
-        string nameAr, string unit, decimal pricePerUnit,
+        string nameAr, ProductUnit unit, decimal pricePerUnit,
         PricingType pricingType, IReadOnlyList<decimal> weightKgOptions)
     {
         if (string.IsNullOrWhiteSpace(nameAr))
             return "Product name (Arabic) is required.";
-        if (string.IsNullOrWhiteSpace(unit))
-            return "Unit is required.";
+        if (!Enum.IsDefined(unit))
+            return "Unit value is invalid.";
         if (pricePerUnit <= 0)
             return "Price must be greater than zero.";
         if (pricingType == PricingType.Weighed)

@@ -1,6 +1,6 @@
 import { PagedQuery } from './api-response.models';
 import { CartItemRequest } from './cart.models';
-import { DeliveryType, OrderStatus, PaymentStatus, PricingType } from './enums';
+import { ActorType, DeliveryType, OrderStatus, PaymentMethod, PaymentStatus, PricingType } from './enums';
 
 export interface ZoneDto {
   id: number;
@@ -39,6 +39,10 @@ export interface OrderDto {
   customerPhone: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  /** The MVP always delivers cash on delivery; the wire value is numeric. */
+  paymentMethod: PaymentMethod;
+  /** `null` until the order is cancelled; otherwise who cancelled it. */
+  cancelledBy: ActorType | null;
   deliveryType: DeliveryType;
   items: OrderItemDto[];
   estimatedSubtotal: number;

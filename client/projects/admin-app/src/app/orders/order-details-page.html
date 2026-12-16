@@ -231,6 +231,10 @@
       <div class="kv"><span>الاسم</span><b>{{ o.customerName }}</b></div>
       <div class="kv"><span>التليفون</span><b dir="ltr">{{ o.customerPhone }}</b></div>
       <div class="kv"><span>حالة الدفع</span><b>{{ paymentLabel[o.paymentStatus] }}</b></div>
+      <div class="kv"><span>طريقة الدفع</span><b>{{ formatPaymentMethodLabel(o.paymentMethod) }}</b></div>
+      @if (o.cancelledBy !== null) {
+        <div class="kv"><span>أُلغِي بواسطة</span><b>{{ formatActorLabel(o.cancelledBy) }}</b></div>
+      }
     </section>
 
     <section class="panel">

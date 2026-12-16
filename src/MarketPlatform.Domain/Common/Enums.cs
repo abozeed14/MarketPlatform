@@ -12,6 +12,12 @@ public enum OrderStatus
 public enum PaymentStatus { Pending, Paid, Failed } // Paid only after cash is actually collected
 public enum DeliveryType { Asap, Scheduled }
 public enum PricingType { Fixed, Weighed }
+
+/// <summary>How an order is paid. Only cash on delivery exists in the MVP.</summary>
+public enum PaymentMethod { CashOnDelivery = 0 }
+
+/// <summary>Who performed an order action (status change, edit, cancellation).</summary>
+public enum ActorType { System = 0, Customer = 1, Staff = 2, Courier = 3 }
 public enum TelegramNotificationStatus
 {
     Sent = 0,

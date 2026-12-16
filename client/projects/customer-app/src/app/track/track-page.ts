@@ -21,8 +21,10 @@ import {
 import { provideIcons } from '@shared/ui';
 import {
   OrderStatusStep,
+  formatActorLabel,
   formatAmount,
   formatEgp,
+  formatPaymentMethodLabel,
   isEgyptianMobile,
   timelineClass,
   timelineSteps,
@@ -92,6 +94,15 @@ export class TrackPage {
     if (!order) return '';
     return formatEgp(order.finalTotal ?? order.currentTotal);
   });
+
+  /** The order's payment method, labelled from the shared helper (no hardcoded copy). */
+  protected readonly paymentMethodLabel = computed(() => {
+    const order = this.order();
+    return order ? formatPaymentMethodLabel(order.paymentMethod) : '';
+  });
+
+  /** Who cancelled the order, labelled in Arabic; empty while it is not cancelled. */
+  protected readonly cancelledByLabel = computed(() => formatActorLabel(this.order()?.cancelledBy));
 
   /** `finalTotal === null` means a weighed line's price is not yet fixed. */
   protected readonly isEstimate = computed(() => this.order()?.finalTotal === null);

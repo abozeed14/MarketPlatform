@@ -41,26 +41,26 @@ public interface IOrderingService
         string orderNumber, CancellationToken cancellationToken = default);
 
     Task<Result<OrderDto>> ConfirmOrderAsync(
-        string orderNumber, string actor, CancellationToken cancellationToken = default);
+        string orderNumber, ActorType actor, CancellationToken cancellationToken = default);
 
     Task<Result<OrderDto>> TransitionOrderStatusAsync(
-        string orderNumber, OrderStatus status, string actor,
+        string orderNumber, OrderStatus status, ActorType actor,
         CancellationToken cancellationToken = default);
 
     Task<Result<OrderDto>> UpdateOrderItemQuantityAsync(
-        string orderNumber, int itemId, int quantity, string actor,
+        string orderNumber, int itemId, int quantity, ActorType actor,
         CancellationToken cancellationToken = default);
 
     Task<Result<OrderDto>> ChangeOrderItemAsync(
-        string orderNumber, int itemId, OrderItemDecisionRequest request, string actor,
+        string orderNumber, int itemId, OrderItemDecisionRequest request, ActorType actor,
         CancellationToken cancellationToken = default);
 
     Task<Result<OrderDto>> FixOrderWeightAsync(
-        string orderNumber, FixOrderWeightRequest request, string actor,
+        string orderNumber, FixOrderWeightRequest request, ActorType actor,
         CancellationToken cancellationToken = default);
 
     Task<Result<OrderDto>> CancelAdminOrderAsync(
-        string orderNumber, string reason, string actor, CancellationToken cancellationToken = default);
+        string orderNumber, string reason, ActorType actor, CancellationToken cancellationToken = default);
 
     Task<Result<OrderDto>> CancelCustomerOrderAsync(
         string orderNumber, string phone, CancellationToken cancellationToken = default);

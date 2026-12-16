@@ -30,7 +30,7 @@
 
   <div class="pdetail">
     <h1>{{ item.nameAr }}</h1>
-    <span class="pmeta">{{ item.unit }} · {{ item.categoryNameAr }}</span>
+    <span class="pmeta">{{ formatUnitLabel(item.unit) }} · {{ item.categoryNameAr }}</span>
 
     <div class="prow-price">
       <span class="pprice">{{ priceText() }}</span>

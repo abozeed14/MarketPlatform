@@ -1,4 +1,4 @@
-import type { DeliveryType, OrderStatus } from '@shared/data-access';
+import type { ActorType, DeliveryType, OrderStatus, PaymentMethod } from '@shared/data-access';
 
 /**
  * Customer-facing copy for the five order statuses, reproduced from the
@@ -69,4 +69,34 @@ export function timelineClass(
   if (index > currentIndex) return 'dim';
   if (index < currentIndex) return 'done';
   return status === 3 ? 'done' : 'now';
+}
+
+/**
+ * Arabic copy for the order's payment method. The MVP has a single method (cash
+ * on delivery); the map is keyed by the numeric wire value so this module stays
+ * free of a runtime import cycle with the `data-access` barrel.
+ */
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  0: 'الدفع عند الاستلام',
+};
+
+/** Arabic display label for a payment method, e.g. `CashOnDelivery` → `الدفع عند الاستلام`. */
+export function formatPaymentMethodLabel(method: PaymentMethod): string {
+  return PAYMENT_METHOD_LABEL[method] ?? '';
+}
+
+/**
+ * Arabic copy for whoever performed an order action (cancellation, edit). Shared
+ * by the admin details and the customer tracking so the two read the same.
+ */
+export const ACTOR_LABEL: Record<ActorType, string> = {
+  0: 'النظام',
+  1: 'العميل',
+  2: 'فريق المتجر',
+  3: 'المندوب',
+};
+
+/** Arabic display label for an actor, e.g. `Staff` → `فريق المتجر`. Empty when unset. */
+export function formatActorLabel(actor: ActorType | null | undefined): string {
+  return actor == null ? '' : (ACTOR_LABEL[actor] ?? '');
 }

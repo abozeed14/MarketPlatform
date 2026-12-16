@@ -1,4 +1,4 @@
-import { PricingType } from '@shared/data-access';
+import { PricingType, ProductUnit } from '@shared/data-access';
 
 /**
  * Admin-only Arabic vocabulary for the catalog screens.
@@ -15,8 +15,13 @@ export const PRICING_TYPE_LABEL: Record<PricingType, string> = {
 /** The preset weighed packs the API accepts (contract §2.8) — 0.25 / 0.5 / 1 / 2 kg. */
 export const PRESET_PACKS: readonly number[] = [0.25, 0.5, 1, 2];
 
-/** Unit strings the contract names (§2.5: e.g. `Piece`/`Kg`/`Liter`); free text stays allowed. */
-export const COMMON_UNITS: readonly string[] = ['Piece', 'Kg', 'Liter'];
+/** The four selling units staff pick from (§2.5); labels come from `formatUnitLabel`. */
+export const PRODUCT_UNITS: readonly ProductUnit[] = [
+  ProductUnit.Piece,
+  ProductUnit.Kg,
+  ProductUnit.Liter,
+  ProductUnit.Pack,
+];
 
 /** The server's effective custom-weight bounds when a product leaves them null (§2.6). */
 export const DEFAULT_MIN_WEIGHT_KG = 0.1;

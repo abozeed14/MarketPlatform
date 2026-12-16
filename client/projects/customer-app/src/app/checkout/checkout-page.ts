@@ -18,13 +18,19 @@ import {
   IdentityService,
   OrderAddressRequest,
   OrdersService,
+  PaymentMethod,
   ZoneDto,
   apiErrorDetail,
   toApiError,
   toUserMessage,
 } from '@shared/data-access';
 import { provideIcons } from '@shared/ui';
-import { formatEgp, formatTime, isEgyptianMobile } from '@shared/utils';
+import {
+  formatEgp,
+  formatPaymentMethodLabel,
+  formatTime,
+  isEgyptianMobile,
+} from '@shared/utils';
 import { CreditCard, LucideAngularModule, ShoppingCart, Zap } from 'lucide-angular';
 
 type AddressMode = 'saved' | 'new';
@@ -59,6 +65,9 @@ export class CheckoutPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly DeliveryType = DeliveryType;
+
+  /** The MVP's only payment method, labelled from the shared helper (no hardcoded copy). */
+  protected readonly paymentMethodLabel = formatPaymentMethodLabel(PaymentMethod.CashOnDelivery);
 
   protected readonly cart = this.cartService.cart;
   protected readonly loading = this.cartService.loading;

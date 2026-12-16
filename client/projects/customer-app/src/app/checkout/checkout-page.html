@@ -177,7 +177,7 @@
       <div class="paybox">
         <lucide-icon name="credit-card" [size]="30" [strokeWidth]="1.8" />
         <div>
-          <b>الدفع عند الاستلام — كاش بس</b
+          <b>{{ paymentMethodLabel }}</b
           ><span
             >ادفع للمندوب لما الطلب يوصلك، بعد ما تتأكد من الوزن الفعلي للمنتجات الموزونة.</span
           >
@@ -232,7 +232,7 @@
 
     <div class="sticky-cta">
       <button class="btn btn-green" type="submit" [disabled]="submitting()">
-        {{ submitting() ? 'بنأكد الطلب…' : 'أكّد الطلب — الدفع كاش عند الاستلام' }}
+        {{ submitting() ? 'بنأكد الطلب…' : 'أكّد الطلب — ' + paymentMethodLabel }}
       </button>
     </div>
   </form>

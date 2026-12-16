@@ -31,6 +31,7 @@ import {
   CreateProductRequest,
   PricingType,
   ProductDto,
+  ProductUnit,
   UpdateProductRequest,
   apiErrorDetail,
   toApiError,
@@ -42,16 +43,17 @@ import {
   formatEgp,
   formatPackLabel,
   formatPricePerUnit,
+  formatUnitLabel,
   isAbsoluteHttpUrl,
 } from '@shared/utils';
 import {
-  COMMON_UNITS,
   DEFAULT_MAX_WEIGHT_KG,
   DEFAULT_MIN_WEIGHT_KG,
   FEATURED_RAIL_LIMIT,
   MOST_REQUESTED_RAIL_LIMIT,
   PRESET_PACKS,
   PRICING_TYPE_LABEL,
+  PRODUCT_UNITS,
 } from './admin-catalog-labels';
 
 type Mode = 'new' | 'edit';
@@ -113,7 +115,7 @@ export class ProductFormPage {
   protected readonly PricingType = PricingType;
   protected readonly pricingTypeLabel = PRICING_TYPE_LABEL;
   protected readonly presetPacks = PRESET_PACKS;
-  protected readonly commonUnits = COMMON_UNITS;
+  protected readonly productUnits = PRODUCT_UNITS;
   protected readonly defaultMin = DEFAULT_MIN_WEIGHT_KG;
   protected readonly defaultMax = DEFAULT_MAX_WEIGHT_KG;
   protected readonly featuredLimit = FEATURED_RAIL_LIMIT;
@@ -124,6 +126,7 @@ export class ProductFormPage {
   protected readonly formatEgp = formatEgp;
   protected readonly formatPackLabel = formatPackLabel;
   protected readonly formatPricePerUnit = formatPricePerUnit;
+  protected readonly formatUnitLabel = formatUnitLabel;
   protected readonly isValidImage = isAbsoluteHttpUrl;
 
   protected readonly mode = signal<Mode>('new');
@@ -143,7 +146,7 @@ export class ProductFormPage {
   protected readonly imageUrl = signal('');
   protected readonly categoryId = signal<number | null>(null);
   protected readonly pricingType = signal<PricingType>(PricingType.Fixed);
-  protected readonly unit = signal('');
+  protected readonly unit = signal<ProductUnit>(ProductUnit.Piece);
   protected readonly pricePerUnit = signal('');
   protected readonly isActive = signal(true);
   protected readonly minWeightKg = signal('');
@@ -211,8 +214,9 @@ export class ProductFormPage {
     if (type === PricingType.Fixed) this.packs.set([]);
   }
 
-  protected onUnitInput(event: Event): void {
-    this.unit.set((event.target as HTMLInputElement).value);
+  protected onUnitChange(event: Event): void {
+    const value = Number.parseInt((event.target as HTMLSelectElement).value, 10);
+    if (Number.isInteger(value)) this.unit.set(value as ProductUnit);
   }
 
   protected onPriceInput(event: Event): void {
@@ -285,7 +289,7 @@ export class ProductFormPage {
       description: this.description().trim() || null,
       imageUrl: this.imageUrl().trim() || null,
       pricingType: this.pricingType(),
-      unit: this.unit().trim(),
+      unit: this.unit(),
       pricePerUnit: Number.parseFloat(this.pricePerUnit()),
       weightKgOptions: this.isWeighed() ? [...this.packs()] : [],
     };
@@ -330,7 +334,7 @@ export class ProductFormPage {
       nameEn: this.nameEn().trim() || null,
       description: this.description().trim() || null,
       imageUrl: this.imageUrl().trim() || null,
-      unit: this.unit().trim(),
+      unit: this.unit(),
       pricePerUnit: Number.parseFloat(this.pricePerUnit()),
       isActive: this.isActive(),
       minWeightKg: this.isWeighed() ? this.parseOptional(this.minWeightKg()) : null,
@@ -357,7 +361,6 @@ export class ProductFormPage {
   private validateCommon(): string | null {
     if (this.isNew() && this.categoryId() === null) return 'اختر قسم للمنتج.';
     if (!this.nameAr().trim()) return 'اسم المنتج بالعربي مطلوب.';
-    if (!this.unit().trim()) return 'وحدة البيع مطلوبة (مثال: Kg أو Piece).';
     const price = Number.parseFloat(this.pricePerUnit());
     if (!Number.isFinite(price) || price <= 0) return 'سعر الوحدة لازم يكون رقم أكبر من صفر.';
     const imageUrl = this.imageUrl().trim();

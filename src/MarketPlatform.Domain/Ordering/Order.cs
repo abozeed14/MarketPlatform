@@ -21,11 +21,11 @@ public class Order : BaseEntity<int>
     public decimal? FinalTotal { get; set; }         // null until packing fixes the actual weights
     public OrderStatus Status { get; set; } = OrderStatus.PendingConfirmation;
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
-    public string PaymentMethod { get; set; } = "CashOnDelivery"; // the only MVP method
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.CashOnDelivery; // the only MVP method
     public int? CourierId { get; set; }
     public string? CustomerNotes { get; set; }      // one general note per order
     public string? CancellationReason { get; set; }
-    public string? CancelledBy { get; set; }        // Customer / Staff / System
+    public ActorType? CancelledBy { get; set; }     // Customer / Staff / System
     public DateTime? ConfirmedAt { get; set; }
     public DateTime? ScheduledFor { get; set; }
     public Customer? Customer { get; set; }

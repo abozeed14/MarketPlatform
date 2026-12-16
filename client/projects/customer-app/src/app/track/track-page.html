@@ -56,7 +56,7 @@
     }
 
     <div class="trow">
-      <span>الإجمالي (كاش عند الاستلام)</span>
+      <span>الإجمالي ({{ paymentMethodLabel() }})</span>
       <b>
         {{ totalText() }}
         @if (isEstimate()) {
@@ -64,6 +64,10 @@
         }
       </b>
     </div>
+
+    @if (cancelledByLabel()) {
+      <div class="hist-items">اتلغى بواسطة: {{ cancelledByLabel() }}</div>
+    }
 
     <div class="tl">
       @for (entry of timeline(); track entry.step.status) {

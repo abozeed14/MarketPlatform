@@ -36,3 +36,24 @@ export enum TelegramNotificationStatus {
   Retried = 2,
   Pending = 3,
 }
+
+/** Selling unit of a product. Mirrors `MarketPlatform.Domain.Catalog.ProductUnit`. */
+export enum ProductUnit {
+  Piece = 0,
+  Kg = 1,
+  Liter = 2,
+  Pack = 3,
+}
+
+/** How an order is paid. Only cash on delivery exists in the MVP. */
+export enum PaymentMethod {
+  CashOnDelivery = 0,
+}
+
+/** Who performed an order action (status change, edit, cancellation). */
+export enum ActorType {
+  System = 0,
+  Customer = 1,
+  Staff = 2,
+  Courier = 3,
+}

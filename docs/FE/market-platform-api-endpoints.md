@@ -70,7 +70,9 @@ Format **`MP-2026-000123`** — `MP-` + year + zero-padded 6-digit sequence (per
 - ASAP: `PendingConfirmation → InProgress → Completed`.
 - Scheduled: `PendingConfirmation → Scheduled → InProgress → Completed`.
 - `PaymentStatus`: `Pending`, `Paid`, `Failed`. **Cash on delivery only** — `Paid` only after cash is actually collected.
+- `PaymentMethod`: numeric enum (`PaymentMethod`). **`0 = CashOnDelivery`** is the only value in the MVP. Exposed as a number on the wire (no `JsonStringEnumConverter`); the enum exists so an electronic method is later added as a new value, not a refactor.
 - `DeliveryType`: `Asap`, `Scheduled`. `PricingType`: `Fixed`, `Weighed`.
+- `ProductUnit` / `ActorType`: numeric enums, same rule — see the Catalog (§2) and Orders (§4/§6) sections.
 
 ---
 
@@ -176,7 +178,8 @@ Lists the caller's own order history (newest first, same ordering as the admin l
 ## 2. Catalog — `api/v1/catalog` + `api/v1/admin/catalog/products` (15 endpoints)
 
 `PricingType` enum: `Fixed`, `Weighed`. **Preset weighed packs:** 0.25 / 0.5 / 1 / 2 kg; a weighed product **also** accepts a customer-requested custom amount within `MinWeightKg`–`MaxWeightKg` (see §3.2).
-`ProductDto { Id: int, CategoryId: int, CategoryNameAr: string, NameAr: string, NameEn: string?, Description: string?, ImageUrl: string?, PricingType: PricingType, Unit: string, PricePerUnit: decimal, IsActive: bool, IsAvailable: bool, IsFeatured: bool, DiscountPercent: decimal?, DiscountedPrice: decimal?, WeightOptions: ProductWeightOptionDto[], MinWeightKg: decimal?, MaxWeightKg: decimal? }`, where `ProductWeightOptionDto = { WeightKg: decimal, IsActive: bool, EstimatedPrice: decimal }` (`EstimatedPrice = effective per-kg price × WeightKg`, computed server-side; final price is fixed at packing on actual weight). Only active weight options are returned, ordered by weight ascending. **Prices are calculated in the backend only — the frontend must never compute prices itself.**
+`ProductUnit` enum (numeric on the wire, no `JsonStringEnumConverter`): **`0 = Piece`, `1 = Kg`, `2 = Liter`, `3 = Pack`**. The Arabic labels are rendered by the frontend (`Piece → قطعة`, `Kg → كجم`, `Liter → لتر`, `Pack → عبوة`); the wire value is always the number. Undefined numeric values are rejected with `VALIDATION_ERROR`.
+`ProductDto { Id: int, CategoryId: int, CategoryNameAr: string, NameAr: string, NameEn: string?, Description: string?, ImageUrl: string?, PricingType: PricingType, Unit: ProductUnit, PricePerUnit: decimal, IsActive: bool, IsAvailable: bool, IsFeatured: bool, DiscountPercent: decimal?, DiscountedPrice: decimal?, WeightOptions: ProductWeightOptionDto[], MinWeightKg: decimal?, MaxWeightKg: decimal? }`, where `ProductWeightOptionDto = { WeightKg: decimal, IsActive: bool, EstimatedPrice: decimal }` (`EstimatedPrice = effective per-kg price × WeightKg`, computed server-side; final price is fixed at packing on actual weight). Only active weight options are returned, ordered by weight ascending. **Prices are calculated in the backend only — the frontend must never compute prices itself.**
 `IsFeatured` / `DiscountPercent` / `DiscountedPrice` were added by PR #5. `DiscountedPrice` is the server-computed discounted **per-unit** price — `round(PricePerUnit × (100 − DiscountPercent) / 100, 2, AwayFromZero)` — and is `null` when the product has no discount. The customer app must display `DiscountedPrice` as returned and never recompute it. **Discount consistency (fixed in `feature/categories-and-ui`):** `WeightOptions[].EstimatedPrice` and the cart/order estimate were previously built from the **undiscounted** `PricePerUnit`; both now use the discounted per-kg price (`DiscountedPrice ?? PricePerUnit`), so a weighed product's pack estimate and its cart line total agree with `DiscountedPrice`. The order snapshot's `UnitPriceSnapshot` also stores the discounted unit price.
 `MinWeightKg` / `MaxWeightKg` (added in `feature/categories-and-ui`) are the bounds for a **customer-requested custom weight** (weighed products). Either may be `null`; the effective default is **0.1 kg min / 10 kg max** (see `CatalogRules.DefaultMinWeightKg` / `DefaultMaxWeightKg`). They are writable via §2.6.
 `CategoryDto { Id: int, NameAr: string, NameEn: string?, ImageUrl: string?, ParentId: int?, SortOrder: int, IsActive: bool, ProductCount: int }`. `ImageUrl` is optional (nullable) and, when present, is an absolute http/https URL. `ProductCount` is the number of **active** products in the category (`Product.IsActive`), computed in the query — it is `0` for a category with no active products and is unaffected by product availability. `ProductCount`/`ImageUrl` were added by the categories-page work (PR: `feature/categories-and-ui`).
@@ -209,16 +212,16 @@ Gets one product by id. Path `id: int`. Query `includeUnavailable: bool` (defaul
 
 ### 2.5 POST `/api/v1/catalog/products` — `[Authorize(Roles = "Admin,Staff")]`
 Creates a product. New products are created `IsActive = true`, `IsAvailable = true`.
-- **Request body — `CreateProductRequest`:** `CategoryId: int`, `NameAr: string`, `NameEn: string?`, `Description: string?`, `ImageUrl: string?`, `PricingType: PricingType` (`Fixed`/`Weighed`), `Unit: string` (e.g. `Piece`/`Kg`/`Liter`), `PricePerUnit: decimal`, `WeightKgOptions: decimal[]` (list of preset weights; only used when `PricingType = Weighed`).
-- **Validation (inline in service, all → 400 `VALIDATION_ERROR`, `Message: "بيانات الطلب غير صحيحة"`):** `NameAr` non-empty; `Unit` non-empty; `PricePerUnit > 0`; if `Weighed`: at least one weight option, no duplicates, every weight must be one of 0.25/0.5/1/2; if `Fixed`: `WeightKgOptions` must be empty ("Fixed-price products do not have weight options.").
+- **Request body — `CreateProductRequest`:** `CategoryId: int`, `NameAr: string`, `NameEn: string?`, `Description: string?`, `ImageUrl: string?`, `PricingType: PricingType` (`Fixed`/`Weighed`), `Unit: ProductUnit` (numeric: `0`=Piece / `1`=Kg / `2`=Liter / `3`=Pack), `PricePerUnit: decimal`, `WeightKgOptions: decimal[]` (list of preset weights; only used when `PricingType = Weighed`).
+- **Validation (inline in service, all → 400 `VALIDATION_ERROR`, `Message: "بيانات الطلب غير صحيحة"`):** `NameAr` non-empty; `Unit` must be a defined `ProductUnit` value ("Unit value is invalid."); `PricePerUnit > 0`; if `Weighed`: at least one weight option, no duplicates, every weight must be one of 0.25/0.5/1/2; if `Fixed`: `WeightKgOptions` must be empty ("Fixed-price products do not have weight options.").
 - **Rules:** category must exist and be active. Weight options are only stored for weighed products (duplicates are de-duplicated server-side).
 - **Response:** **201**, `Data = ProductDto`, `Message: "تم إنشاء المنتج بنجاح"`.
 - **Errors:** 400 `VALIDATION_ERROR` (see validation list above); 404 `NOT_FOUND` ("التصنيف غير موجود"); 409 `CONFLICT` ("لا يمكن إضافة المنتج إلى تصنيف غير نشط").
 
 ### 2.6 PUT `/api/v1/catalog/products/{id:int}` — `[Authorize(Roles = "Admin,Staff")]`
 Updates a product. **Does not change** pricing type, weight options, category, or availability — use the dedicated endpoints for those.
-- **Request body — `UpdateProductRequest`:** `NameAr: string`, `NameEn: string?`, `Description: string?`, `ImageUrl: string?`, `Unit: string`, `PricePerUnit: decimal`, `IsActive: bool`, `MinWeightKg: decimal? = null`, `MaxWeightKg: decimal? = null`. (No `CategoryId`, no `PricingType`, no `IsAvailable`.)
-- **Validation (inline, → 400 `VALIDATION_ERROR`):** `NameAr` non-empty; `Unit` non-empty; `PricePerUnit > 0`; if provided, `MinWeightKg`/`MaxWeightKg` must be `> 0` and `MinWeightKg ≤ MaxWeightKg`. Null keeps the default custom-weight bounds (0.1 / 10 kg).
+- **Request body — `UpdateProductRequest`:** `NameAr: string`, `NameEn: string?`, `Description: string?`, `ImageUrl: string?`, `Unit: ProductUnit` (numeric `ProductUnit`), `PricePerUnit: decimal`, `IsActive: bool`, `MinWeightKg: decimal? = null`, `MaxWeightKg: decimal? = null`. (No `CategoryId`, no `PricingType`, no `IsAvailable`.)
+- **Validation (inline, → 400 `VALIDATION_ERROR`):** `NameAr` non-empty; `Unit` must be a defined `ProductUnit` value ("Unit value is invalid."); `PricePerUnit > 0`; if provided, `MinWeightKg`/`MaxWeightKg` must be `> 0` and `MinWeightKg ≤ MaxWeightKg`. Null keeps the default custom-weight bounds (0.1 / 10 kg).
 - **Response:** **200**, `Data = ProductDto`, `Message: "تم تحديث المنتج بنجاح"`.
 - **Errors:** 400 `VALIDATION_ERROR`; 404 `NOT_FOUND` ("المنتج غير موجود").
 
@@ -334,7 +337,8 @@ Clears the whole cart. No body.
 
 ## 4. Orders — customer — `api/v1/orders` (5 endpoints)
 
-`OrderDto { OrderNumber, CustomerName, CustomerPhone, Status, PaymentStatus, DeliveryType, Items: OrderItemDto[], EstimatedSubtotal, DeliveryFee, EstimatedTotal, CurrentTotal, FinalTotal: decimal?, Address: { AddressId: int?, ZoneId, ZoneName, Details }, SlotId: int?, ScheduledFor: DateTime? (UTC), OrderNote: string?, CreatedAt: DateTime }`. `OrderItemDto { Id, ProductId, ProductName, Quantity, RequestedWeightKg, ActualWeightKg (null at creation), UnitPrice, EstimatedLineTotal, FinalLineTotal (= estimate at creation), ItemNote, IsSubstituted (false) }`.
+`OrderDto { OrderNumber, CustomerName, CustomerPhone, Status, PaymentStatus, PaymentMethod: PaymentMethod, CancelledBy: ActorType?, DeliveryType, Items: OrderItemDto[], EstimatedSubtotal, DeliveryFee, EstimatedTotal, CurrentTotal, FinalTotal: decimal?, Address: { AddressId: int?, ZoneId, ZoneName, Details }, SlotId: int?, ScheduledFor: DateTime? (UTC), OrderNote: string?, CreatedAt: DateTime }`. `OrderItemDto { Id, ProductId, ProductName, Quantity, RequestedWeightKg, ActualWeightKg (null at creation), UnitPrice, EstimatedLineTotal, FinalLineTotal (= estimate at creation), ItemNote, IsSubstituted (false) }`.
+`PaymentMethod` is a numeric enum — `0 = CashOnDelivery` (the only MVP value). `CancelledBy` is `null` until the order is cancelled, then a numeric `ActorType` (`0 = System`, `1 = Customer`, `2 = Staff`, `3 = Courier`). Both are serialized as numbers; the frontend renders the Arabic labels (payment: `الدفع عند الاستلام`; actor: `النظام` / `العميل` / `فريق المتجر` / `المندوب`). The same numeric `ActorType` is stored on `OrderStatusHistory.ChangedBy` and `OrderChangeLog.ChangedBy`.
 **Weighed products:** all prices are estimates until packing; `FinalTotal` is `null` while any item's actual weight is unfixed.
 
 ### 4.1 GET `/api/v1/orders/zones?page=&pageSize=` — Public
@@ -383,7 +387,7 @@ Track order. **Order number alone never opens details** — `phone` is required 
 ### 4.5 POST `/api/v1/orders/{orderNumber}/cancel?phone={phone}` — Public, phone-based
 Customer cancel order. No body.
 - **Request:** path `orderNumber: string`; query `phone: string` (required).
-- **Rules:** same phone matching as tracking (invalid/mismatched phone or missing order → 404 `NOT_FOUND`). Customer cancellation is allowed **only from `PendingConfirmation`** → otherwise 409 `CONFLICT`. On success the order becomes `Cancelled` with fixed reason `"إلغاء من العميل"` (`CancellationReason` / `CancelledBy = "Customer"`), and a reserved slot is released (`ReleaseSlotReservationAsync`).
+- **Rules:** same phone matching as tracking (invalid/mismatched phone or missing order → 404 `NOT_FOUND`). Customer cancellation is allowed **only from `PendingConfirmation`** → otherwise 409 `CONFLICT`. On success the order becomes `Cancelled` with fixed reason `"إلغاء من العميل"` (`CancellationReason` / `CancelledBy = ActorType.Customer` — numeric `1`), and a reserved slot is released (`ReleaseSlotReservationAsync`).
 - **Response:** **200**, `Data = OrderDto` (`Status: Cancelled`).
 - **Errors:** 404 `NOT_FOUND`; 409 `CONFLICT` (order no longer in `PendingConfirmation`).
 
@@ -445,7 +449,7 @@ Records the packed actual weight and sets `FinalPrice = UnitPrice × ActualWeigh
 - **Errors:** 400 `VALIDATION_ERROR` (weight ≤ 0; item is not a weighed item — "تسجيل الوزن الفعلي متاح للمنتجات الموزونة فقط"); 404 `NOT_FOUND` (order or item); 409 `CONFLICT` (order `Completed` or `Cancelled`).
 
 ### 6.8 POST `/api/v1/admin/orders/{orderNumber}/cancel` — `[Authorize(Roles = "Admin,Staff")]`
-Staff cancel with a mandatory reason. Sets `CancellationReason`, `CancelledBy = "Staff"`, releases the slot reservation if one existed. **Blocked once a courier is assigned:** if any `Delivery` row exists for the order → 409 (the delivery row is created at courier assignment).
+Staff cancel with a mandatory reason. Sets `CancellationReason`, `CancelledBy = ActorType.Staff` (numeric `2`), releases the slot reservation if one existed. **Blocked once a courier is assigned:** if any `Delivery` row exists for the order → 409 (the delivery row is created at courier assignment).
 - **Request body — `CancelOrderRequest`:** `Reason: string`. Validator: `Reason` not empty ("سبب الإلغاء مطلوب"), else 400 `VALIDATION_ERROR`.
 - **Response:** **200**, `Data = OrderDto`.
 - **Errors:** 400 `VALIDATION_ERROR` (blank reason); 404 `NOT_FOUND`; 409 `CONFLICT` (courier already assigned / delivery row exists; or status not cancellable — `Completed`/`Cancelled`).

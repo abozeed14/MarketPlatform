@@ -1,4 +1,4 @@
-import { PricingType, ProductDto } from '@shared/data-access';
+import { PricingType, ProductDto, ProductUnit } from '@shared/data-access';
 import {
   DEFAULT_MAX_WEIGHT_KG,
   DEFAULT_MIN_WEIGHT_KG,
@@ -26,7 +26,7 @@ function product(overrides: Partial<ProductDto> = {}): ProductDto {
     description: null,
     imageUrl: null,
     pricingType: PricingType.Weighed,
-    unit: 'Kg',
+    unit: ProductUnit.Kg,
     pricePerUnit: 180,
     isActive: true,
     isAvailable: true,

@@ -129,6 +129,8 @@ public sealed partial class OrderingService : IOrderingService
             order.CustomerPhoneSnapshot,
             order.Status,
             order.PaymentStatus,
+            order.PaymentMethod,
+            order.CancelledBy,
             order.DeliveryType,
             order.Items.OrderBy(item => item.Id).Select(item => new OrderItemDto(
                 item.Id,
@@ -169,7 +171,7 @@ public sealed partial class OrderingService : IOrderingService
     private Result<OrderDto>? TransitionOrderStatusAsync(
         Order order,
         OrderStatus target,
-        string actor,
+        ActorType actor,
         bool staffActor,
         string? reason = null)
     {

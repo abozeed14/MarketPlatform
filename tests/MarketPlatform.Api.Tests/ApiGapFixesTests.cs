@@ -105,7 +105,7 @@ public sealed class ApiGapFixesTests
                 Category = category,
                 NameAr = $"منتج إعدادات {Guid.NewGuid():N}",
                 PricingType = PricingType.Fixed,
-                Unit = "Piece",
+                Unit = ProductUnit.Piece,
                 PricePerUnit = 40m,
                 IsActive = true,
                 IsAvailable = true
@@ -253,7 +253,7 @@ public sealed class ApiGapFixesTests
                 Category = category,
                 NameAr = $"منتج تصنيف {Guid.NewGuid():N}",
                 PricingType = PricingType.Fixed,
-                Unit = "Piece",
+                Unit = ProductUnit.Piece,
                 PricePerUnit = 10m
             };
             database.Products.Add(product);
@@ -543,7 +543,7 @@ public sealed class ApiGapFixesTests
             Category = category,
             NameAr = $"منتج {suffix} {Guid.NewGuid():N}",
             PricingType = PricingType.Fixed,
-            Unit = "Piece",
+            Unit = ProductUnit.Piece,
             PricePerUnit = price,
             IsActive = true,
             IsAvailable = true

@@ -12,7 +12,7 @@ import {
   pickWeightKg,
   provideIcons,
 } from '@shared/ui';
-import { formatEgp, formatPricePerUnit } from '@shared/utils';
+import { formatEgp, formatPricePerUnit, formatUnitLabel } from '@shared/utils';
 import { ChevronRight, LucideAngularModule, ShoppingBag } from 'lucide-angular';
 import { AddToCartService } from '../cart/add-to-cart.service';
 
@@ -49,6 +49,9 @@ export class ProductDetailsPage {
   protected readonly product = signal<ProductDto | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  /** Exposed so the template labels the product's numeric unit in Arabic. */
+  protected readonly formatUnitLabel = formatUnitLabel;
 
   protected readonly isWeighed = computed(
     () => this.product()?.pricingType === PricingType.Weighed,

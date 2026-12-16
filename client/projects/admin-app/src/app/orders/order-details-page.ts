@@ -46,7 +46,13 @@ import {
   toUserMessage,
 } from '@shared/data-access';
 import { provideIcons } from '@shared/ui';
-import { formatAmount, formatDateTime, formatEgp } from '@shared/utils';
+import {
+  formatActorLabel,
+  formatAmount,
+  formatDateTime,
+  formatEgp,
+  formatPaymentMethodLabel,
+} from '@shared/utils';
 import {
   ADMIN_PAYMENT_LABEL,
   ADMIN_STATUS_CLASS,
@@ -135,6 +141,8 @@ export class OrderDetailsPage {
   protected readonly formatEgp = formatEgp;
   protected readonly formatAmount = formatAmount;
   protected readonly formatDateTime = formatDateTime;
+  protected readonly formatPaymentMethodLabel = formatPaymentMethodLabel;
+  protected readonly formatActorLabel = formatActorLabel;
 
   protected readonly loading = signal(false);
   protected readonly errorText = signal<string | null>(null);

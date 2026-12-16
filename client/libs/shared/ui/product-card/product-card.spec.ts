@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { PricingType, ProductDto } from '@shared/data-access';
+import { PricingType, ProductDto, ProductUnit } from '@shared/data-access';
 import { formatAmount, formatCompactPackLabel, formatEgp } from '@shared/utils';
 import { ProductCard, ProductLineSnapshot } from './product-card';
 
@@ -12,7 +12,7 @@ const fixedProduct: ProductDto = {
   description: null,
   imageUrl: null,
   pricingType: PricingType.Fixed,
-  unit: 'Piece',
+  unit: ProductUnit.Piece,
   pricePerUnit: 12.5,
   isActive: true,
   isAvailable: true,
@@ -37,7 +37,7 @@ const weighedPresets: ProductDto = {
   ...fixedProduct,
   id: 4,
   pricingType: PricingType.Weighed,
-  unit: 'Kg',
+  unit: ProductUnit.Kg,
   pricePerUnit: 180,
   weightOptions: [
     { weightKg: 0.25, isActive: true, estimatedPrice: 45 },

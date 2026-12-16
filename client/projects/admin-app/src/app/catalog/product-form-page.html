@@ -161,16 +161,13 @@
 
       <div class="field">
         <label for="pUnit">وحدة البيع</label>
-        <input
-          id="pUnit"
-          type="text"
-          dir="ltr"
-          autocomplete="off"
-          [value]="unit()"
-          (input)="onUnitInput($event)"
-          placeholder="Kg"
-        />
-        <p class="hint">المتوقع: {{ commonUnits.join(' / ') }}</p>
+        <select id="pUnit" (change)="onUnitChange($event)">
+          @for (unitOption of productUnits; track unitOption) {
+            <option [value]="unitOption" [selected]="unit() === unitOption">
+              {{ formatUnitLabel(unitOption) }}
+            </option>
+          }
+        </select>
       </div>
 
       <div class="field">

@@ -178,7 +178,7 @@ public sealed class CatalogCategoryTests
         CategoryId = categoryId,
         NameAr = nameAr,
         PricingType = PricingType.Fixed,
-        Unit = "Piece",
+        Unit = ProductUnit.Piece,
         PricePerUnit = 10m,
         IsActive = isActive,
         IsAvailable = true

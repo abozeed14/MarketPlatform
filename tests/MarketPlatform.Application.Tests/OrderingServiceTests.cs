@@ -41,7 +41,7 @@ public sealed class OrderingServiceTests
             NameAr = "منتج بصورة",
             CategoryId = 1,
             PricingType = PricingType.Fixed,
-            Unit = "Piece",
+            Unit = ProductUnit.Piece,
             PricePerUnit = 30m,
             IsActive = true,
             IsAvailable = true,
@@ -259,7 +259,7 @@ public sealed class OrderingServiceTests
         Assert.True(courier.IsSuccess);
 
         var assigned = await delivery.AssignCourierAsync(
-            order.Value!.OrderNumber, courier.Value!.Id, "Staff:1");
+            order.Value!.OrderNumber, courier.Value!.Id, ActorType.Staff);
 
         Assert.False(assigned.IsSuccess);
         Assert.Equal("CONFLICT", assigned.ErrorCode);
@@ -274,16 +274,16 @@ public sealed class OrderingServiceTests
         var ordering = CreateService(database);
         var order = await ordering.CreateOrderAsync(Request(data.Product.Id), null);
         Assert.True(order.IsSuccess);
-        await ordering.ConfirmOrderAsync(order.Value!.OrderNumber, "Staff:1");
+        await ordering.ConfirmOrderAsync(order.Value!.OrderNumber, ActorType.Staff);
         var delivery = CreateDeliveryService(database);
         var courier = await delivery.CreateCourierAsync(
             new CreateCourierRequest("Test courier", "+201012345678"));
         Assert.True(courier.IsSuccess);
         await delivery.AssignCourierAsync(
-            order.Value.OrderNumber, courier.Value!.Id, "Staff:1");
+            order.Value.OrderNumber, courier.Value!.Id, ActorType.Staff);
 
         var failed = await delivery.MarkDeliveryFailedAsync(
-            order.Value.OrderNumber, new DeliveryFailedRequest(0), "Staff:1");
+            order.Value.OrderNumber, new DeliveryFailedRequest(0), ActorType.Staff);
 
         Assert.False(failed.IsSuccess);
         Assert.Equal("VALIDATION_ERROR", failed.ErrorCode);
@@ -297,16 +297,16 @@ public sealed class OrderingServiceTests
         var ordering = CreateService(database);
         var order = await ordering.CreateOrderAsync(Request(data.Product.Id), null);
         Assert.True(order.IsSuccess);
-        await ordering.ConfirmOrderAsync(order.Value!.OrderNumber, "Staff:1");
+        await ordering.ConfirmOrderAsync(order.Value!.OrderNumber, ActorType.Staff);
         var delivery = CreateDeliveryService(database);
         var courier = await delivery.CreateCourierAsync(
             new CreateCourierRequest("Test courier", "+201012345678"));
         Assert.True(courier.IsSuccess);
         await delivery.AssignCourierAsync(
-            order.Value.OrderNumber, courier.Value!.Id, "Staff:1");
+            order.Value.OrderNumber, courier.Value!.Id, ActorType.Staff);
 
         var cancelled = await ordering.CancelAdminOrderAsync(
-            order.Value.OrderNumber, "Customer unavailable", "Staff:1");
+            order.Value.OrderNumber, "Customer unavailable", ActorType.Staff);
 
         Assert.False(cancelled.IsSuccess);
         Assert.Equal("CONFLICT", cancelled.ErrorCode);
@@ -320,21 +320,21 @@ public sealed class OrderingServiceTests
         var ordering = CreateService(database);
         var order = await ordering.CreateOrderAsync(Request(data.Product.Id), null);
         Assert.True(order.IsSuccess);
-        await ordering.ConfirmOrderAsync(order.Value!.OrderNumber, "Staff:1");
+        await ordering.ConfirmOrderAsync(order.Value!.OrderNumber, ActorType.Staff);
         var delivery = CreateDeliveryService(database);
         var courier = await delivery.CreateCourierAsync(
             new CreateCourierRequest("Test courier", "+201012345678"));
         Assert.True(courier.IsSuccess);
         await delivery.AssignCourierAsync(
-            order.Value.OrderNumber, courier.Value!.Id, "Staff:1");
-        var delivered = await delivery.DeliverOrderAsync(order.Value.OrderNumber, "Staff:1");
+            order.Value.OrderNumber, courier.Value!.Id, ActorType.Staff);
+        var delivered = await delivery.DeliverOrderAsync(order.Value.OrderNumber, ActorType.Staff);
         Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
         var finalTotal = order.Value.FinalTotal!.Value;
 
         var wrongAmount = await delivery.CollectPaymentAsync(
             order.Value.OrderNumber,
             new CollectPaymentRequest(finalTotal + 1m, courier.Value.Id),
-            "Staff:1");
+            ActorType.Staff);
 
         Assert.False(wrongAmount.IsSuccess);
         Assert.Equal("VALIDATION_ERROR", wrongAmount.ErrorCode);
@@ -347,7 +347,7 @@ public sealed class OrderingServiceTests
         var collected = await delivery.CollectPaymentAsync(
             order.Value.OrderNumber,
             new CollectPaymentRequest(finalTotal, courier.Value.Id),
-            "Staff:1");
+            ActorType.Staff);
 
         Assert.True(collected.IsSuccess, collected.ErrorMessage);
         var paidPayment = await database.Payments.SingleAsync();
@@ -372,13 +372,13 @@ public sealed class OrderingServiceTests
             new CreateCourierRequest("Other courier", "+201012345679"));
         Assert.True(otherCourier.IsSuccess, otherCourier.ErrorMessage);
         var delivered = await assigned.Service.DeliverOrderAsync(
-            assigned.OrderNumber, "Staff:1");
+            assigned.OrderNumber, ActorType.Staff);
         Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
 
         var result = await assigned.Service.CollectPaymentAsync(
             assigned.OrderNumber,
             new CollectPaymentRequest(assigned.FinalTotal, otherCourier.Value!.Id),
-            "Staff:1");
+            ActorType.Staff);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("VALIDATION_ERROR", result.ErrorCode);
@@ -398,7 +398,7 @@ public sealed class OrderingServiceTests
         await using var database = CreateDatabase();
         var assigned = await CreateAssignedInProgressOrderAsync(database);
         var delivered = await assigned.Service.DeliverOrderAsync(
-            assigned.OrderNumber, "Staff:1");
+            assigned.OrderNumber, ActorType.Staff);
         Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
         Assert.True((await assigned.Service.SetCourierActiveAsync(
             assigned.CourierId, false)).IsSuccess);
@@ -406,7 +406,7 @@ public sealed class OrderingServiceTests
         var result = await assigned.Service.CollectPaymentAsync(
             assigned.OrderNumber,
             new CollectPaymentRequest(assigned.FinalTotal, assigned.CourierId),
-            "Staff:1");
+            ActorType.Staff);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("VALIDATION_ERROR", result.ErrorCode);
@@ -427,14 +427,14 @@ public sealed class OrderingServiceTests
         var assigned = await CreateAssignedInProgressOrderAsync(database);
         var reasonId = await AddDeliveryFailureReasonAsync(database);
         var failed = await assigned.Service.MarkDeliveryFailedAsync(
-            assigned.OrderNumber, new DeliveryFailedRequest(reasonId), "Staff:1");
+            assigned.OrderNumber, new DeliveryFailedRequest(reasonId), ActorType.Staff);
         Assert.True(failed.IsSuccess, failed.ErrorMessage);
         var replacement = await assigned.Service.CreateCourierAsync(
             new CreateCourierRequest("Replacement courier", "+201012345679"));
         Assert.True(replacement.IsSuccess, replacement.ErrorMessage);
 
         var reassigned = await assigned.Service.AssignCourierAsync(
-            assigned.OrderNumber, replacement.Value!.Id, "Staff:1");
+            assigned.OrderNumber, replacement.Value!.Id, ActorType.Staff);
 
         Assert.True(reassigned.IsSuccess, reassigned.ErrorMessage);
         var delivery = await database.Deliveries.SingleAsync();
@@ -452,17 +452,17 @@ public sealed class OrderingServiceTests
         var assigned = await CreateAssignedInProgressOrderAsync(database);
         var reasonId = await AddDeliveryFailureReasonAsync(database);
         var failed = await assigned.Service.MarkDeliveryFailedAsync(
-            assigned.OrderNumber, new DeliveryFailedRequest(reasonId), "Staff:1");
+            assigned.OrderNumber, new DeliveryFailedRequest(reasonId), ActorType.Staff);
         Assert.True(failed.IsSuccess, failed.ErrorMessage);
         var replacement = await assigned.Service.CreateCourierAsync(
             new CreateCourierRequest("Replacement courier", "+201012345679"));
         Assert.True(replacement.IsSuccess, replacement.ErrorMessage);
         var reassigned = await assigned.Service.AssignCourierAsync(
-            assigned.OrderNumber, replacement.Value!.Id, "Staff:1");
+            assigned.OrderNumber, replacement.Value!.Id, ActorType.Staff);
         Assert.True(reassigned.IsSuccess, reassigned.ErrorMessage);
 
         var delivered = await assigned.Service.DeliverOrderAsync(
-            assigned.OrderNumber, "Staff:1");
+            assigned.OrderNumber, ActorType.Staff);
 
         Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
         Assert.Null(delivered.Value!.DeliveryFailureReasonId);
@@ -480,11 +480,11 @@ public sealed class OrderingServiceTests
         var assigned = await CreateAssignedInProgressOrderAsync(database);
         var reasonId = await AddDeliveryFailureReasonAsync(database);
         var failed = await assigned.Service.MarkDeliveryFailedAsync(
-            assigned.OrderNumber, new DeliveryFailedRequest(reasonId), "Staff:1");
+            assigned.OrderNumber, new DeliveryFailedRequest(reasonId), ActorType.Staff);
         Assert.True(failed.IsSuccess, failed.ErrorMessage);
 
         var delivered = await assigned.Service.DeliverOrderAsync(
-            assigned.OrderNumber, "Staff:1");
+            assigned.OrderNumber, ActorType.Staff);
 
         Assert.True(delivered.IsSuccess, delivered.ErrorMessage);
         Assert.Null(delivered.Value!.DeliveryFailureReasonId);
@@ -569,7 +569,7 @@ public sealed class OrderingServiceTests
         Assert.True(created.IsSuccess);
 
         var transition = await service.TransitionOrderStatusAsync(
-            created.Value!.OrderNumber, OrderStatus.Completed, "Staff:1");
+            created.Value!.OrderNumber, OrderStatus.Completed, ActorType.Staff);
 
         Assert.False(transition.IsSuccess);
         Assert.Equal("CONFLICT", transition.ErrorCode);
@@ -591,7 +591,7 @@ public sealed class OrderingServiceTests
         var fixedOrder = await service.FixOrderWeightAsync(
             created.Value.OrderNumber,
             new FixOrderWeightRequest(created.Value.Items[0].Id, 0.6m),
-            "Staff:1");
+            ActorType.Staff);
 
         Assert.True(fixedOrder.IsSuccess, fixedOrder.ErrorMessage);
         Assert.Equal(60m, fixedOrder.Value!.Items[0].FinalLineTotal);
@@ -618,7 +618,7 @@ public sealed class OrderingServiceTests
         var fixedOrder = await service.FixOrderWeightAsync(
             created.Value.OrderNumber,
             new FixOrderWeightRequest(created.Value.Items[0].Id, 0.6m),
-            "Staff:1");
+            ActorType.Staff);
 
         Assert.True(fixedOrder.IsSuccess, fixedOrder.ErrorMessage);
         Assert.Equal(60m * quantity, fixedOrder.Value!.Items[0].FinalLineTotal);
@@ -637,7 +637,7 @@ public sealed class OrderingServiceTests
         var created = await service.CreateOrderAsync(request, null);
         Assert.True(created.IsSuccess);
 
-        var confirmed = await service.ConfirmOrderAsync(created.Value!.OrderNumber, "Staff:1");
+        var confirmed = await service.ConfirmOrderAsync(created.Value!.OrderNumber, ActorType.Staff);
         Assert.True(confirmed.IsSuccess);
         var cancellation = await service.CancelCustomerOrderAsync(
             confirmed.Value!.OrderNumber, request.Phone);
@@ -745,6 +745,71 @@ public sealed class OrderingServiceTests
         Assert.Contains(cart.Value.Items, item => item.WeightKg == 0.3m);
     }
 
+    [Fact]
+    public async Task CancellingOrderAsStaffRecordsStaffActor()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var service = CreateService(database);
+        var created = await service.CreateOrderAsync(Request(data.Product.Id), null);
+        Assert.True(created.IsSuccess, created.ErrorMessage);
+
+        var cancelled = await service.CancelAdminOrderAsync(
+            created.Value!.OrderNumber, "المنتج خلص", ActorType.Staff);
+
+        Assert.True(cancelled.IsSuccess, cancelled.ErrorMessage);
+        Assert.Equal(ActorType.Staff, cancelled.Value!.CancelledBy);
+        Assert.Equal(ActorType.Staff, (await database.Orders.SingleAsync()).CancelledBy);
+        Assert.All(
+            await database.OrderStatusHistory.ToListAsync(),
+            history => Assert.Equal(ActorType.Staff, history.ChangedBy));
+        Assert.All(
+            await database.OrderChangeLogs.ToListAsync(),
+            log => Assert.Equal(ActorType.Staff, log.ChangedBy));
+    }
+
+    [Fact]
+    public async Task CancellingOrderAsCustomerRecordsCustomerActor()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var service = CreateService(database);
+        var request = Request(data.Product.Id);
+        var created = await service.CreateOrderAsync(request, null);
+        Assert.True(created.IsSuccess, created.ErrorMessage);
+
+        var cancelled = await service.CancelCustomerOrderAsync(
+            created.Value!.OrderNumber, request.Phone);
+
+        Assert.True(cancelled.IsSuccess, cancelled.ErrorMessage);
+        Assert.Equal(ActorType.Customer, cancelled.Value!.CancelledBy);
+        Assert.Equal(ActorType.Customer, (await database.Orders.SingleAsync()).CancelledBy);
+        Assert.All(
+            await database.OrderStatusHistory.ToListAsync(),
+            history => Assert.Equal(ActorType.Customer, history.ChangedBy));
+    }
+
+    [Fact]
+    public async Task OrderDtoRoundTripsPaymentMethodAndCancelledBy()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var service = CreateService(database);
+        var request = Request(data.Product.Id);
+        var created = await service.CreateOrderAsync(request, null);
+        Assert.True(created.IsSuccess, created.ErrorMessage);
+
+        Assert.Equal(PaymentMethod.CashOnDelivery, created.Value!.PaymentMethod);
+        Assert.Null(created.Value.CancelledBy);
+
+        var cancelled = await service.CancelCustomerOrderAsync(
+            created.Value.OrderNumber, request.Phone);
+
+        Assert.True(cancelled.IsSuccess, cancelled.ErrorMessage);
+        Assert.Equal(PaymentMethod.CashOnDelivery, cancelled.Value!.PaymentMethod);
+        Assert.Equal(ActorType.Customer, cancelled.Value.CancelledBy);
+    }
+
     private static OrderingTestDbContext CreateDatabase(string? databaseName = null)
     {
         var options = new DbContextOptionsBuilder<OrderingTestDbContext>()
@@ -784,14 +849,14 @@ public sealed class OrderingServiceTests
         var created = await ordering.CreateOrderAsync(Request(data.Product.Id), null);
         Assert.True(created.IsSuccess, created.ErrorMessage);
         var confirmed = await ordering.ConfirmOrderAsync(
-            created.Value!.OrderNumber, "Staff:1");
+            created.Value!.OrderNumber, ActorType.Staff);
         Assert.True(confirmed.IsSuccess, confirmed.ErrorMessage);
         var delivery = CreateDeliveryService(database);
         var courier = await delivery.CreateCourierAsync(
             new CreateCourierRequest("Test courier", "+201012345678"));
         Assert.True(courier.IsSuccess, courier.ErrorMessage);
         var assigned = await delivery.AssignCourierAsync(
-            created.Value.OrderNumber, courier.Value!.Id, "Staff:1");
+            created.Value.OrderNumber, courier.Value!.Id, ActorType.Staff);
         Assert.True(assigned.IsSuccess, assigned.ErrorMessage);
         var order = await database.Orders.SingleAsync(
             candidate => candidate.OrderNumber == created.Value.OrderNumber);
@@ -828,7 +893,7 @@ public sealed class OrderingServiceTests
             Category = category,
             CategoryId = 1,
             PricingType = weighed ? PricingType.Weighed : PricingType.Fixed,
-            Unit = weighed ? "Kg" : "Piece",
+            Unit = weighed ? ProductUnit.Kg : ProductUnit.Piece,
             PricePerUnit = 100m,
             IsActive = true,
             IsAvailable = productAvailable

@@ -70,6 +70,8 @@ public sealed record OrderDto(
     string CustomerPhone,
     OrderStatus Status,
     PaymentStatus PaymentStatus,
+    PaymentMethod PaymentMethod,
+    ActorType? CancelledBy,
     DeliveryType DeliveryType,
     IReadOnlyList<OrderItemDto> Items,
     decimal EstimatedSubtotal,

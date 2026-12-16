@@ -47,7 +47,7 @@ public sealed class OrderingApiTests
                 Category = category,
                 NameAr = $"منتج اختبار {Guid.NewGuid():N}",
                 PricingType = MarketPlatform.Domain.Common.PricingType.Fixed,
-                Unit = "Piece",
+                Unit = ProductUnit.Piece,
                 PricePerUnit = 40m,
                 IsActive = true,
                 IsAvailable = true
@@ -57,7 +57,7 @@ public sealed class OrderingApiTests
                 Category = category,
                 NameAr = $"منتج غير متاح {Guid.NewGuid():N}",
                 PricingType = MarketPlatform.Domain.Common.PricingType.Fixed,
-                Unit = "Piece",
+                Unit = ProductUnit.Piece,
                 PricePerUnit = 35m,
                 IsActive = true,
                 IsAvailable = false
