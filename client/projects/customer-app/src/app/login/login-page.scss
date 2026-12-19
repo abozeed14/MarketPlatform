@@ -6,13 +6,32 @@
   display: block;
 }
 
+// Back to the phone step (step 2 → step 1).
+.back {
+  display: block;
+  padding: 0 0 10px;
+  color: var(--brand-d);
+  font-size: 14px;
+}
+
+.step-title {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.step-sub {
+  margin: 0 0 14px;
+  color: var(--ink2);
+  font-size: 14.5px;
+}
+
 .login-form {
   // The first field sits flush with the panel edge, as in the prototype.
   .field:first-child {
     margin-top: 2px;
   }
 
-  // Both values are LTR (a phone/username and a password) and read right-aligned.
+  // Values (a phone and a password) are LTR and read right-aligned.
   .field input {
     text-align: end;
   }
@@ -20,6 +39,35 @@
   .btn {
     margin-top: 14px;
   }
+}
+
+// Password input with its show/hide toggle sitting beside it.
+.pass-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pass-wrap input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.pass-wrap .reveal {
+  flex: none;
+  padding: 0;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.hint {
+  margin: 10px 0 0;
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.notice {
+  margin-bottom: 14px;
 }
 
 .guest-hint {

@@ -72,9 +72,9 @@ public sealed class IdentityEndpointsTests
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(
-            guestCustomerId,
-            json.RootElement.GetProperty("data").GetProperty("id").GetInt32());
+        var data = json.RootElement.GetProperty("data");
+        Assert.False(string.IsNullOrWhiteSpace(data.GetProperty("accessToken").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(data.GetProperty("refreshToken").GetString()));
         await using var verifyScope = factory.Services.CreateAsyncScope();
         var verifyDatabase = verifyScope.ServiceProvider.GetRequiredService<MarketDbContext>();
         var converted = await verifyDatabase.Customers.SingleAsync(
@@ -172,18 +172,37 @@ public sealed class IdentityEndpointsTests
     [PostgresFact]
     public async Task CorrectOtpIsRejectedAfterFiveFailedAttempts()
     {
+        // Registration no longer sends an OTP, so the verification row is seeded
+        // directly to exercise the still-present verify-phone endpoint.
         using var factory = await CreateInitializedFactoryAsync();
-        using var client = factory.CreateClient();
         var phone = NewPhone();
+        const string correctCode = "123456";
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            var passwords = scope.ServiceProvider.GetRequiredService<IPasswordHashService>();
+            database.Customers.Add(new Customer
+            {
+                Phone = phone,
+                Name = "OTP test customer",
+                IsGuest = false,
+                IsPhoneVerified = false,
+                PasswordHash = passwords.Hash("Password123!")
+            });
+            database.PhoneVerifications.Add(new PhoneVerification
+            {
+                Phone = phone,
+                CodeHash = passwords.Hash(correctCode),
+                ExpiresAt = DateTime.UtcNow.AddMinutes(10),
+                Attempts = 0,
+                IsUsed = false,
+                Purpose = "Registration"
+            });
+            await database.SaveChangesAsync();
+        }
 
-        using var registrationResponse = await client.PostAsJsonAsync(
-            "/api/v1/identity/register",
-            new { phone, password = "Password123!", name = "OTP test customer" });
-        Assert.Equal(HttpStatusCode.Created, registrationResponse.StatusCode);
-
-        var sender = factory.Services.GetRequiredService<CapturingPhoneOtpSender>();
-        var correctCode = sender.GetCode(phone);
-        var wrongCode = correctCode == "000000" ? "000001" : "000000";
+        using var client = factory.CreateClient();
+        const string wrongCode = "000000";
 
         for (var attempt = 0; attempt < 5; attempt++)
         {
@@ -216,8 +235,10 @@ public sealed class IdentityEndpointsTests
     }
 
     [PostgresFact]
-    public async Task LoginBeforePhoneVerificationReturnsForbidden()
+    public async Task UnverifiedLegacyAccountCanLogInAfterOtpRemoval()
     {
+        // Accounts created under the old OTP regime (never verified) must still
+        // be able to log in now that the PHONE_NOT_VERIFIED gate is gone.
         using var factory = await CreateInitializedFactoryAsync();
         var customer = await SeedCustomerAsync(factory, NewPhone(), verified: false);
 
@@ -226,7 +247,186 @@ public sealed class IdentityEndpointsTests
             "/api/v1/identity/login",
             new { login = customer.Phone, password = "Password123!" });
 
-        await AssertErrorAsync(response, HttpStatusCode.Forbidden, "PHONE_NOT_VERIFIED");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.False(string.IsNullOrWhiteSpace(
+            json.RootElement.GetProperty("data").GetProperty("accessToken").GetString()));
+    }
+
+    [PostgresFact]
+    public async Task CheckPhoneReportsExistsOnlyForRegisteredAccounts()
+    {
+        using var factory = await CreateInitializedFactoryAsync();
+        var registeredPhone = NewPhone();
+        await SeedCustomerAsync(factory, registeredPhone, verified: false);
+
+        var guestOnlyPhone = NewPhone();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            database.Customers.Add(new Customer
+            {
+                Phone = guestOnlyPhone,
+                Name = "Guest only",
+                IsGuest = true
+            });
+            await database.SaveChangesAsync();
+        }
+
+        var adminPhone = NewPhone();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            var passwords = scope.ServiceProvider.GetRequiredService<IPasswordHashService>();
+            database.AdminUsers.Add(new AdminUser
+            {
+                Name = "Admin phone",
+                Role = "Admin",
+                Phone = adminPhone,
+                PasswordHash = passwords.Hash("Password123!"),
+                IsActive = true
+            });
+            await database.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+
+        using var registeredResponse = await client.PostAsJsonAsync(
+            "/api/v1/identity/check-phone", new { phone = registeredPhone });
+        Assert.Equal(HttpStatusCode.OK, registeredResponse.StatusCode);
+        using var registeredJson =
+            JsonDocument.Parse(await registeredResponse.Content.ReadAsStringAsync());
+        Assert.True(registeredJson.RootElement.GetProperty("data").GetProperty("exists").GetBoolean());
+
+        // An Admin/Staff phone counts as existing so the customer login routes it to
+        // the password step (where it is refused) instead of the register step.
+        using var adminResponse = await client.PostAsJsonAsync(
+            "/api/v1/identity/check-phone", new { phone = adminPhone });
+        using var adminJson = JsonDocument.Parse(await adminResponse.Content.ReadAsStringAsync());
+        Assert.True(adminJson.RootElement.GetProperty("data").GetProperty("exists").GetBoolean());
+
+        using var guestOnlyResponse = await client.PostAsJsonAsync(
+            "/api/v1/identity/check-phone", new { phone = guestOnlyPhone });
+        using var guestOnlyJson =
+            JsonDocument.Parse(await guestOnlyResponse.Content.ReadAsStringAsync());
+        Assert.False(
+            guestOnlyJson.RootElement.GetProperty("data").GetProperty("exists").GetBoolean());
+
+        using var brandNewResponse = await client.PostAsJsonAsync(
+            "/api/v1/identity/check-phone", new { phone = NewPhone() });
+        using var brandNewJson =
+            JsonDocument.Parse(await brandNewResponse.Content.ReadAsStringAsync());
+        Assert.False(brandNewJson.RootElement.GetProperty("data").GetProperty("exists").GetBoolean());
+
+        using var invalidResponse = await client.PostAsJsonAsync(
+            "/api/v1/identity/check-phone", new { phone = "123" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidResponse.StatusCode);
+        using var invalidJson = JsonDocument.Parse(await invalidResponse.Content.ReadAsStringAsync());
+        Assert.False(invalidJson.RootElement.GetProperty("success").GetBoolean());
+        Assert.Contains(
+            invalidJson.RootElement.GetProperty("errors").EnumerateArray()
+                .Select(error => error.GetString()),
+            error => error is not null && error.StartsWith("VALIDATION_ERROR"));
+    }
+
+    [PostgresFact]
+    public async Task RegisterNewPhoneReturnsTokensAndOpensProfileImmediately()
+    {
+        using var factory = await CreateInitializedFactoryAsync();
+        var phone = NewPhone();
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/v1/identity/register",
+            new { phone, password = "Password123!" });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var accessToken = json.RootElement.GetProperty("data").GetProperty("accessToken").GetString();
+
+        // The token from registration works at once — no separate login step.
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", accessToken);
+        using var profileResponse = await client.GetAsync("/api/v1/identity/me");
+        Assert.Equal(HttpStatusCode.OK, profileResponse.StatusCode);
+        using var profileJson = JsonDocument.Parse(await profileResponse.Content.ReadAsStringAsync());
+        Assert.Equal(
+            phone,
+            profileJson.RootElement.GetProperty("data").GetProperty("phone").GetString());
+    }
+
+    [PostgresFact]
+    public async Task RegisterRejectsPhoneOwnedByAnAdminAccount()
+    {
+        using var factory = await CreateInitializedFactoryAsync();
+        var phone = NewPhone();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            var passwords = scope.ServiceProvider.GetRequiredService<IPasswordHashService>();
+            database.AdminUsers.Add(new AdminUser
+            {
+                Name = "Admin phone",
+                Role = "Admin",
+                Phone = phone,
+                PasswordHash = passwords.Hash("Password123!"),
+                IsActive = true
+            });
+            await database.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync(
+            "/api/v1/identity/register",
+            new { phone, password = "Password123!" });
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Contains(
+            json.RootElement.GetProperty("errors").EnumerateArray()
+                .Select(error => error.GetString()),
+            error => error == "PHONE_ALREADY_REGISTERED");
+
+        // The admin can still sign in — no shadowing customer row was created.
+        using var loginResponse = await client.PostAsJsonAsync(
+            "/api/v1/identity/login",
+            new { login = phone, password = "Password123!" });
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task AdminCredentialsStillLogInThroughTheSharedEndpoint()
+    {
+        using var factory = await CreateInitializedFactoryAsync();
+        var phone = NewPhone();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+            var passwords = scope.ServiceProvider.GetRequiredService<IPasswordHashService>();
+            database.AdminUsers.Add(new AdminUser
+            {
+                Name = "Test admin",
+                Role = "Admin",
+                Phone = phone,
+                PasswordHash = passwords.Hash("Password123!"),
+                IsActive = true
+            });
+            await database.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync(
+            "/api/v1/identity/login",
+            new { login = phone, password = "Password123!" });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var accessToken = json.RootElement.GetProperty("data").GetProperty("accessToken").GetString();
+
+        // An admin token is rejected by the Customer-only profile endpoint (403).
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", accessToken);
+        using var profileResponse = await client.GetAsync("/api/v1/identity/me");
+        Assert.Equal(HttpStatusCode.Forbidden, profileResponse.StatusCode);
     }
 
     [PostgresFact]

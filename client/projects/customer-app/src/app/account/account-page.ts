@@ -56,7 +56,10 @@ export class AccountPage {
   protected readonly zones = signal<readonly ZoneDto[]>([]);
   protected readonly zonesLoading = signal(true);
 
-  protected readonly loadError = signal<string | null>(null);
+  /** A profile load failure takes over the page — no half-rendered cards. */
+  protected readonly pageError = signal<string | null>(null);
+  protected readonly addressesError = signal<string | null>(null);
+  protected readonly zonesError = signal<string | null>(null);
   protected readonly loggingOut = signal(false);
 
   // --- "add address" form ------------------------------------------------
@@ -112,6 +115,14 @@ export class AccountPage {
       .logout()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: () => void this.router.navigateByUrl('/') });
+  }
+
+  /** Re-runs every load of the page, from the clean error state. */
+  protected onRetry(): void {
+    this.pageError.set(null);
+    this.loadProfile();
+    this.loadAddresses();
+    this.loadZones();
   }
 
   // --- add form ----------------------------------------------------------
@@ -256,13 +267,13 @@ export class AccountPage {
       label: address.label,
       isDefault: true,
     };
-    this.loadError.set(null);
+    this.addressesError.set(null);
     this.identity
       .updateAddress(address.id, request)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.loadAddresses(),
-        error: (error: unknown) => this.loadError.set(this.describe(error)),
+        error: (error: unknown) => this.addressesError.set(this.describe(error)),
       });
   }
 
@@ -270,13 +281,13 @@ export class AccountPage {
     const confirmed = window.confirm('متأكد إنك عايز تمسح العنوان ده؟ مش هينفع ترجّعه بعد كده.');
     if (!confirmed) return;
 
-    this.loadError.set(null);
+    this.addressesError.set(null);
     this.identity
       .deleteAddress(address.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.loadAddresses(),
-        error: (error: unknown) => this.loadError.set(this.describe(error)),
+        error: (error: unknown) => this.addressesError.set(this.describe(error)),
       });
   }
 
@@ -284,6 +295,7 @@ export class AccountPage {
 
   private loadProfile(): void {
     this.profileLoading.set(true);
+    this.pageError.set(null);
     this.identity
       .getProfile()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -294,13 +306,14 @@ export class AccountPage {
         },
         error: (error: unknown) => {
           this.profileLoading.set(false);
-          this.loadError.set(this.describe(error));
+          this.pageError.set(this.describe(error));
         },
       });
   }
 
   private loadAddresses(): void {
     this.addressesLoading.set(true);
+    this.addressesError.set(null);
     this.identity
       .getAddresses()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -312,13 +325,14 @@ export class AccountPage {
         error: (error: unknown) => {
           this.addresses.set([]);
           this.addressesLoading.set(false);
-          this.loadError.set(this.describe(error));
+          this.addressesError.set(this.describe(error));
         },
       });
   }
 
   private loadZones(): void {
     this.zonesLoading.set(true);
+    this.zonesError.set(null);
     this.orders
       .getZones()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -330,7 +344,7 @@ export class AccountPage {
         error: (error: unknown) => {
           this.zones.set([]);
           this.zonesLoading.set(false);
-          this.loadError.set(this.describe(error));
+          this.zonesError.set(this.describe(error));
         },
       });
   }

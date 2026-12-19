@@ -3,8 +3,10 @@ import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, shareReplay, switchMap, throwError } from 'rxjs';
 import { ApiService } from '../data-access/api/api.service';
 import {
+  CheckPhoneResponse,
   IdentityTokenDto,
   LoginRequest,
+  RegisterRequest,
   UserRole,
 } from '../data-access/models/identity.models';
 import { TokenService } from './token.service';
@@ -48,6 +50,24 @@ export class AuthService {
   login(request: LoginRequest): Observable<IdentityTokenDto> {
     return this.api
       .post<IdentityTokenDto>(`${IDENTITY_BASE}/login`, request)
+      .pipe(map((tokens) => this.persist(tokens)));
+  }
+
+  /**
+   * Phone-first step 1: does a registered (non-guest) account exist for this
+   * phone? Anonymous and rate-limited server-side.
+   */
+  checkPhone(phone: string): Observable<CheckPhoneResponse> {
+    return this.api.post<CheckPhoneResponse>(`${IDENTITY_BASE}/check-phone`, { phone });
+  }
+
+  /**
+   * Phone-first step 2b: registers a new phone and logs in immediately — the
+   * API returns the token pair in the same 201 response (no verify step).
+   */
+  register(request: RegisterRequest): Observable<IdentityTokenDto> {
+    return this.api
+      .post<IdentityTokenDto>(`${IDENTITY_BASE}/register`, request)
       .pipe(map((tokens) => this.persist(tokens)));
   }
 

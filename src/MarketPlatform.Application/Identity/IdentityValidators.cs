@@ -14,9 +14,7 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
             .WithMessage("كلمة المرور مطلوبة")
             .MinimumLength(8)
             .WithMessage("كلمة المرور يجب ألا تقل عن 8 أحرف");
-        RuleFor(request => request.Name)
-            .NotEmpty()
-            .WithMessage("الاسم مطلوب");
+        // Name is optional now — checkout collects it when the account has none.
         RuleFor(request => request.Username)
             .Must(username => string.IsNullOrWhiteSpace(username) ||
                               username.Trim().Length is >= 3 and <= 20)
@@ -25,6 +23,14 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
 
     internal static bool IsEgyptianMobile(string? phone) =>
         PhoneNumberNormalizer.TryNormalizeEgyptianMobile(phone, out _);
+}
+
+public sealed class CheckPhoneRequestValidator : AbstractValidator<CheckPhoneRequest>
+{
+    public CheckPhoneRequestValidator() =>
+        RuleFor(request => request.Phone)
+            .Must(RegisterRequestValidator.IsEgyptianMobile)
+            .WithMessage("رقم الهاتف المصري غير صحيح");
 }
 
 public sealed class VerifyPhoneRequestValidator : AbstractValidator<VerifyPhoneRequest>

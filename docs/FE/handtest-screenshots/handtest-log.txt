@@ -1,0 +1,21 @@
+seed existing customer: phone=+201114026458 status=201
+admin token fetched: status=200 hasToken=true
+1) phone step heading: "الدخول"
+   no OTP/username fields present: true
+2) existing number -> password step: "أهلًا بيك تاني 👋"
+   autocomplete=current-password: current-password
+3) back button returned to phone step: true
+   new number -> register step: "أهلًا بيك 👋"
+   name optional (left empty): true
+   autocomplete=new-password: new-password
+4) after register landed on: http://localhost:4200/account
+   account profile rows: "الاسم || رقم التليفون\n+201029647599"
+   forbidden banner present?: no
+5) logout returned to: http://localhost:4200/
+6) wrong password error text: "كلمة السر مش صحيحة. راجعها وحاول تاني، أو ارجع لتغيير الرقم."
+7) admin creds refused, message: "الحساب ده حساب إدارة — استخدم لوحة التحكم. سجّل دخول بحساب عميل من هنا."
+   admin token stored?: no (correct)
+8) admin token + /account ->: http://localhost:4200/login?reason=wrong-role
+   token cleared by guard?: yes
+9) guest حسابي tab ->: http://localhost:4200/login
+10) signed-in customer حسابي tab ->: http://localhost:4200/account

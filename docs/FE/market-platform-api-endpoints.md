@@ -1,9 +1,9 @@
 # MarketPlatform — API Endpoints Reference
 
 **Source:** repo `abozeed14/MarketPlatform`, branch **`main`**, latest commit checked **`3f36ac2`** — "Merge pull request #5 from abozeed14/feature/api-gap-fixes" (2026-12-09).
-**Date generated:** 2026-12-03; **§8 Notifications added 2026-12-06**; **the 12 gap-fixes endpoints added 2026-12-10** from the merged PR #5 code (§1.13–1.14, §2.9–2.15, §7.16–7.18).
+**Date generated:** 2026-12-03; **§8 Notifications added 2026-12-06**; **the 12 gap-fixes endpoints added 2026-12-10** from the merged PR #5 code (§1.13–1.14, §2.9–2.15, §7.16–7.18); **phone-first customer auth (no OTP) documented 2026-12-19** (§1.1, §1.3, §1.15 — branch `feature/admin-dashboard`).
 **What is in main:** Phase 0 (base pieces), Phase 1 (Identity), Phase 2 (Ordering), Phase 3 (Delivery, including the two fixes: cash collection only by the assigned active courier; stale delivery-failure reason cleared on reassignment/delivery), Phase 4 (Notifications — Telegram Outbox for admin, see §8), plus **PR #5 (API gap fixes)**: delivery-failure-reasons list, store settings GET/PUT, `GET /identity/me`, `GET /identity/orders`, category update/deactivate, first-admin seeding, and the Featured / Most Requested / Today's Offers catalog endpoints.
-**Total endpoints documented: 73** (Identity 14, Catalog 15, Cart 5, Orders — customer 5, Health 1, Orders — admin 13, Delivery — admin 18, Notifications — admin 2).
+**Total endpoints documented: 74** (Identity 15, Catalog 15, Cart 5, Orders — customer 5, Health 1, Orders — admin 13, Delivery — admin 18, Notifications — admin 2).
 **How this file was made:** every controller under `src/MarketPlatform.Api/Controllers/` was read in full from GitHub, plus the DTOs and validators they use. Nothing here is guessed — where a detail could not be verified from the code read, it says so.
 
 ## Common contract (applies to every endpoint)
@@ -49,10 +49,13 @@ Query params only: `?page=1&pageSize=30`. Defaults: `page = 1` (clamped to ≥ 1
 |---|---|
 | `VALIDATION_ERROR`, `SLOT_UNAVAILABLE`, `OTP_EXPIRED`, `OTP_INVALID` | 400 |
 | `UNAUTHORIZED`, `INVALID_CREDENTIALS` | 401 |
-| `FORBIDDEN`, `PHONE_NOT_VERIFIED` | 403 |
+| `FORBIDDEN`, `PHONE_NOT_VERIFIED`* | 403 |
 | `NOT_FOUND` | 404 |
 | `CONFLICT`, `SLOT_FULL`, `PRODUCT_UNAVAILABLE`, `ADDRESS_LIMIT_REACHED`, `PHONE_ALREADY_REGISTERED` | 409 |
+| `RATE_LIMITED` | 429 |
 | `INTERNAL_ERROR` or any unlisted code | 500 |
+
+\* `PHONE_NOT_VERIFIED` is no longer produced by `login` (the block was removed 2026-12-19); the code stays mapped for any remaining producer.
 
 Controller-level FluentValidation failures: **400**, `Message = "بيانات الطلب غير صحيحة"`, `Errors = ["VALIDATION_ERROR: <Arabic message>", …]` (one entry per failed rule).
 
@@ -76,37 +79,45 @@ Format **`MP-2026-000123`** — `MP-` + year + zero-padded 6-digit sequence (per
 
 ---
 
-## 1. Identity / Auth — `api/v1/identity` (14 endpoints)
+## 1. Identity / Auth — `api/v1/identity` (15 endpoints)
+
+> **Phone-first customer auth (2026-12-19).** The customer app is phone-first and OTP-free: it
+> starts from the phone alone (§1.15 `check-phone`), then either asks for the password (§1.3
+> `login`) or registers (§1.1 `register`) and signs in in the same response. Nothing in the
+> customer UI requires an OTP. `verify-phone` (1.2), `forgot-password` (1.6) and `reset-password`
+> (1.7) stay in place for future use, but **password reset is currently staff-assisted** — there
+> is no self-service reset without an OTP; the customer UI shows "نسيت كلمة المرور؟ كلمنا" instead.
 
 ### 1.1 POST `/api/v1/identity/register` — Public
-Creates a customer account and sends a 6-digit OTP to the phone.
+Creates a customer account and **signs it in immediately** — no OTP is generated or sent.
 - **Request body — `RegisterRequest`:**
   - `Phone: string` — required, valid Egyptian mobile.
   - `Password: string` — required, min 8 chars, no other complexity rule.
-  - `Name: string` — required, non-empty.
+  - `Name: string?` — **optional**; trimmed when supplied. When omitted (or blank) the account is created without a name and checkout collects it later.
   - `Username: string?` — optional; if provided, trimmed length 3–20.
-- **Rules:** if a guest row already exists with that phone, it is converted in place (same Id, `IsGuest = false`); if a registered (non-guest) account exists → error. Username must be unique (case-insensitive). New account starts with `IsPhoneVerified = false`. OTP lifetime 10 minutes. If OTP sending fails, registration is rolled back (new customer deleted, or guest row restored) and the exception propagates.
-- **Response:** **201**, `Data = RegisteredCustomerDto { Id: int, Phone: string }`, `Message: "تم إنشاء الحساب. يرجى تأكيد رقم الهاتف"`.
-- **Errors:** 400 `VALIDATION_ERROR` (bad phone/password/name/username); 409 `PHONE_ALREADY_REGISTERED` ("رقم الهاتف مسجل بالفعل"); 409 `CONFLICT` ("اسم المستخدم مستخدم بالفعل").
+- **Rules:** if a guest row already exists with that phone, it is converted in place (same Id, `IsGuest = false`), so the guest's past orders stay linkable. If a registered (non-guest) account exists → error. A phone already owned by an **Admin/Staff** account is also rejected (`PHONE_ALREADY_REGISTERED`) — otherwise a same-phone customer row would shadow the admin on the shared login (customers are matched first) and lock the admin out. Username must be unique (case-insensitive). The new account starts with `IsPhoneVerified = false` — the column is kept for a possible future verification feature, but it gates nothing today (no verification is faked).
+- **Response:** **201**, `Data = IdentityTokenDto { AccessToken: string, RefreshToken: string, ExpiresInSeconds: int }` (same shape as login, `ExpiresInSeconds` = 3600), `Message: "تم إنشاء الحساب وتسجيل الدخول"`.
+- **Errors:** 400 `VALIDATION_ERROR` (bad phone/password/username); 409 `PHONE_ALREADY_REGISTERED` ("رقم الهاتف مسجل بالفعل"); 409 `CONFLICT` ("اسم المستخدم مستخدم بالفعل").
 
-### 1.2 POST `/api/v1/identity/verify-phone` — Public
-Confirms the phone with the registration OTP.
+### 1.2 POST `/api/v1/identity/verify-phone` — Public *(future use — not used by the customer UI)*
+Confirms the phone with the registration OTP. Kept in place for a possible future verification feature; the phone-first flow never calls it.
 - **Request body — `VerifyPhoneRequest`:** `Phone: string` (required, Egyptian mobile); `Code: string` (required, exactly 6 digits, regex `^[0-9]{6}$`).
-- **Rules:** looks up a registered (non-guest) account by phone. OTP is single-use; max 5 wrong attempts, then the code is burned. Expired OTP is a different error from wrong OTP.
+- **Rules:** looks up a registered (non-guest) account by phone. OTP is single-use; max 5 wrong attempts, then the code is burned. Expired OTP is a different error from wrong OTP. Since `register` no longer issues an OTP, there is normally no code to verify.
 - **Response:** **200**, no `Data` field, `Message: "تم تأكيد رقم الهاتف"`.
 - **Errors:** 400 `VALIDATION_ERROR` (bad phone); 404 `NOT_FOUND` ("الحساب غير موجود"); 400 `OTP_INVALID` ("رمز التحقق غير صحيح" — wrong code, no code found, or attempts exhausted); 400 `OTP_EXPIRED` ("انتهت صلاحية رمز التحقق").
 
 ### 1.3 POST `/api/v1/identity/login` — Public
 Logs in a customer (phone or username) or an admin/staff user (phone only) and issues tokens.
 - **Request body — `LoginRequest`:** `Login: string` (required — phone in any accepted Egyptian format, or username; username match is case-insensitive); `Password: string` (required, non-empty).
-- **Rules:** if `Login` parses as an Egyptian mobile, it looks up a registered customer by phone, else an admin by phone; otherwise looks up a customer by username. Admin must be `IsActive` and role `Admin` or `Staff`. Lockout: 5 failed attempts → locked 15 minutes (same error as wrong password). A customer whose phone is not verified cannot log in. Successful login clears the failed-attempt record and stores a refresh token.
+- **Rules:** if `Login` parses as an Egyptian mobile, it looks up a registered customer by phone, else an admin by phone; otherwise looks up a customer by username. Admin must be `IsActive` and role `Admin` or `Staff`. Lockout: 5 failed attempts → locked 15 minutes (same error as wrong password). The phone-verified check has been **removed** — an account created under the old OTP regime (unverified, never verified) can log in normally; `IsPhoneVerified` is kept but gates nothing. Successful login clears the failed-attempt record and stores a refresh token.
 - **Response:** **200**, `Data = IdentityTokenDto { AccessToken: string, RefreshToken: string, ExpiresInSeconds: int }` — `ExpiresInSeconds` is **3600** (1 hour). Token `role` claim is `Customer` for customers, `Admin`/`Staff` for admins. `Message: "تم تسجيل الدخول بنجاح"`.
-- **Errors:** 400 `VALIDATION_ERROR` (empty login/password); 401 `INVALID_CREDENTIALS` ("بيانات الدخول غير صحيحة" — wrong password, unknown login, inactive admin, or locked out); 403 `PHONE_NOT_VERIFIED` ("يرجى تأكيد رقم الهاتف قبل تسجيل الدخول").
+- **Errors:** 400 `VALIDATION_ERROR` (empty login/password); 401 `INVALID_CREDENTIALS` ("بيانات الدخول غير صحيحة" — wrong password, unknown login, inactive admin, or locked out).
+- **Frontend note:** this endpoint is **shared** — it also returns `Admin`/`Staff` tokens. The customer app refuses such a session client-side (drops the tokens, shows "الحساب ده حساب إدارة — استخدم لوحة التحكم") and its guards require the `Customer` role; the admin app is unaffected.
 
 ### 1.4 POST `/api/v1/identity/refresh` — Public
 Rotates a refresh token and issues a new token pair.
 - **Request body — `RefreshTokenRequest`:** `RefreshToken: string` (required, non-empty).
-- **Rules:** rotation — old refresh token is revoked and linked to the new one (`ReplacedByTokenHash`); reusing a revoked token revokes the entire token family. Expired tokens are revoked on use. The token owner must still be active/verified (customer: registered, phone verified, has password; admin: active, role `Admin`/`Staff`).
+- **Rules:** rotation — old refresh token is revoked and linked to the new one (`ReplacedByTokenHash`); reusing a revoked token revokes the entire token family. Expired tokens are revoked on use. The token owner must still be active (customer: registered, has a password; admin: active, role `Admin`/`Staff`).
 - **Response:** **200**, `Data = IdentityTokenDto { AccessToken, RefreshToken, ExpiresInSeconds: 3600 }`, `Message: "تم تجديد الجلسة بنجاح"`.
 - **Errors:** 400 `VALIDATION_ERROR` (empty token); 401 `UNAUTHORIZED` ("رمز التجديد غير صالح" — unknown, revoked, expired, or owner-inactive token).
 
@@ -115,14 +126,14 @@ Revokes all active refresh tokens for the caller. No body.
 - **Response:** **200**, no `Data` field, `Message: "تم تسجيل الخروج بنجاح"`.
 - **Errors:** 401 `UNAUTHORIZED` ("يلزم تسجيل الدخول") if the `sub`/`role` claims are missing or unparseable. Does not revoke the access token itself — it stays valid until its 1-hour expiry.
 
-### 1.6 POST `/api/v1/identity/forgot-password` — Public
+### 1.6 POST `/api/v1/identity/forgot-password` — Public *(future use — password reset is currently staff-assisted)*
 Requests a password-reset OTP. **Always returns success** to avoid leaking whether a phone is registered.
 - **Request body — `ForgotPasswordRequest`:** `Phone: string` (required, Egyptian mobile).
 - **Rules:** if the phone is invalid, or no registered customer / active admin has it, it still returns success and sends nothing. If the phone belongs to a customer, the customer gets the OTP; otherwise an active admin with that phone gets it. OTP purpose is `PasswordReset`, 10-minute lifetime. An OTP-send failure is swallowed and logged (still returns success).
 - **Response:** **200**, no `Data` field, `Message: "إذا كان الرقم مسجلاً فسيتم إرسال رمز استعادة كلمة المرور"`.
 - **Errors:** 400 `VALIDATION_ERROR` (bad phone format). No other error is surfaced.
 
-### 1.7 POST `/api/v1/identity/reset-password` — Public
+### 1.7 POST `/api/v1/identity/reset-password` — Public *(future use — password reset is currently staff-assisted)*
 Resets the password with the reset OTP. Revokes all of the user's refresh tokens (forces re-login everywhere).
 - **Request body — `ResetPasswordRequest`:** `Phone: string` (required, Egyptian mobile); `Code: string` (required, exactly 6 digits); `NewPassword: string` (required, min 8 chars).
 - **Rules:** OTP purpose is `PasswordReset` (a registration OTP will not work). Works for customers and active admins.
@@ -157,8 +168,9 @@ Deletes one of the caller's addresses. Path `id: int`.
 
 ### 1.12 POST `/api/v1/identity/link-past-orders` — `[Authorize(Roles = "Customer")]`
 Links the caller's past guest orders (placed with the same phone before registering) to the account. No body.
+- **Rules:** only a guest row is refused; a registered account no longer needs a verified phone (the check was removed with the phone-first change). In practice a guest row from the same phone is already converted in place by `register` (§1.1), so its past orders are linkable without an extra call.
 - **Response:** **200**, `Data = LinkedGuestOrdersDto { LinkedCount: int }`, `Message: "تم ربط الطلبات السابقة بنجاح"`.
-- **Errors:** 404 `NOT_FOUND` ("الحساب غير موجود"); 403 `FORBIDDEN` ("يجب تأكيد رقم الهاتف للحساب المسجل" — guest account or phone not verified).
+- **Errors:** 404 `NOT_FOUND` ("الحساب غير موجود"); 403 `FORBIDDEN` ("يجب تأكيد رقم الهاتف للحساب المسجل" — guest account).
 
 ### 1.13 GET `/api/v1/identity/me` — `[Authorize(Roles = "Customer")]`
 Returns the logged-in customer's own profile. No body, no query.
@@ -172,6 +184,14 @@ Lists the caller's own order history (newest first, same ordering as the admin l
 - **Response:** **200**, `Data = PagedResponse<OrderListItemDto>` — the **same item shape as §6.1** (`OrderNumber: string`, `CustomerName: string`, `CustomerPhone: string`, `Status: OrderStatus`, `DeliveryType: DeliveryType`, `Total: decimal`, `CreatedAt: DateTime`, `ScheduledFor: DateTime?`), `Message: "تم جلب طلباتك بنجاح"`.
 - **Errors:** 401 `UNAUTHORIZED` ("يلزم تسجيل الدخول"); 403 `FORBIDDEN` (guest account); 404 `NOT_FOUND` (the account no longer exists).
 - **Frontend note:** this closes the old A1.3 gap — order history no longer requires a new backend endpoint.
+
+### 1.15 POST `/api/v1/identity/check-phone` — Public (anonymous), rate-limited
+Phone-first auth step 1: reports whether a **registered (non-guest) account** already uses this phone, so the customer app can branch to the password step or the register step. Added 2026-12-19.
+- **Request body — `CheckPhoneRequest`:** `Phone: string` (required, valid Egyptian mobile — `01…` / `+20…` / `0020…`, normalized as elsewhere).
+- **Rules:** a guest row is **not** an account — a phone that only has a guest row answers `Exists: false` (the register step then converts that row in place). A phone owned by an **Admin/Staff** account answers `Exists: true` (it is a registered account that can sign in via §1.3), so the customer app shows the password step and then refuses the non-customer session client-side instead of letting `register` create a same-phone customer. Returns only the boolean; it never returns a name or any account data before the password is entered.
+- **Rate limiting:** throttled **per client IP — 30 requests / 1 minute** (fixed window) so it cannot be used as a phone-enumeration oracle at scale. Over the limit → **429** with `Errors = ["RATE_LIMITED: محاولات كثيرة، جرّب تاني بعد شوية"]`. This is the same mitigation family as login lockout (§1.3), not a replacement for it.
+- **Response:** **200**, `Data = CheckPhoneResponse { Exists: bool }`, `Message: "تم التحقق من رقم الهاتف"`.
+- **Errors:** 400 `VALIDATION_ERROR` ("رقم الهاتف المصري غير صحيح"); 429 `RATE_LIMITED` (throttled).
 
 ---
 

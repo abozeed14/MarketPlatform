@@ -6,6 +6,7 @@ using MarketPlatform.Application.Identity;
 using MarketPlatform.Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace MarketPlatform.Api.Controllers;
 
@@ -16,6 +17,22 @@ public sealed class IdentityController : ControllerBase
     private readonly IIdentityService _identity;
 
     public IdentityController(IIdentityService identity) => _identity = identity;
+
+    [AllowAnonymous]
+    [HttpPost("check-phone")]
+    [EnableRateLimiting(RateLimitPolicies.CheckPhone)]
+    public async Task<IActionResult> CheckPhone(
+        [FromBody] CheckPhoneRequest request,
+        [FromServices] IValidator<CheckPhoneRequest> validator,
+        CancellationToken cancellationToken)
+    {
+        var invalid = await ValidateAsync(request, validator, cancellationToken);
+        if (invalid is not null)
+            return invalid;
+
+        var result = await _identity.CheckPhoneAsync(request, cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم التحقق من رقم الهاتف");
+    }
 
     [AllowAnonymous]
     [HttpPost("register")]
@@ -30,7 +47,7 @@ public sealed class IdentityController : ControllerBase
 
         var result = await _identity.RegisterAsync(request, cancellationToken);
         return result.ToApiActionResult(
-            HttpContext, "تم إنشاء الحساب. يرجى تأكيد رقم الهاتف", StatusCodes.Status201Created);
+            HttpContext, "تم إنشاء الحساب وتسجيل الدخول", StatusCodes.Status201Created);
     }
 
     [AllowAnonymous]

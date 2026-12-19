@@ -1,46 +1,124 @@
 <div class="page-head">
-  <h1>تسجيل الدخول</h1>
+  <h1>الدخول</h1>
   <p>
-    الدخول اختياري — تقدر تطلب كضيف من غير حساب. بس لو سجّلت دخول، هتحفظ عناوينك
-    وتقدر تتابع طلباتك كلها من مكان واحد.
+    سجّل دخولك برقم تليفونك في خطوتين — من غير كود تأكيد. الدخول اختياري: تقدر تطلب
+    كضيف من غير حساب.
   </p>
 </div>
 
+@if (notice()) {
+  <div class="err notice" role="status">{{ notice() }}</div>
+}
+
 <div class="panel">
-  <form class="login-form" (submit)="onSubmit($event)" novalidate>
-    <div class="field">
-      <label for="lLogin">رقم التليفون أو اسم المستخدم</label>
-      <input
-        id="lLogin"
-        type="text"
-        dir="ltr"
-        autocomplete="username"
-        placeholder="01xxxxxxxxx"
-        [value]="loginValue()"
-        (input)="onLoginInput($event)"
-      />
-    </div>
+  @switch (step()) {
+    @case ('phone') {
+      <form class="login-form" (submit)="onPhoneSubmit($event)" novalidate>
+        <div class="field">
+          <label for="lPhone">رقم التليفون</label>
+          <input
+            id="lPhone"
+            type="tel"
+            dir="ltr"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="01xxxxxxxxx"
+            [value]="phone()"
+            (input)="onPhoneInput($event)"
+          />
+        </div>
 
-    <div class="field">
-      <label for="lPass">كلمة السر</label>
-      <input
-        id="lPass"
-        type="password"
-        dir="ltr"
-        autocomplete="current-password"
-        [value]="password()"
-        (input)="onPasswordInput($event)"
-      />
-    </div>
+        @if (errorText()) {
+          <p class="err" role="alert">{{ errorText() }}</p>
+        }
 
-    @if (errorText()) {
-      <p class="err" role="alert">{{ errorText() }}</p>
+        <button type="submit" class="btn btn-green" [disabled]="submitting()">
+          {{ submitting() ? 'بنتأكد…' : 'متابعة' }}
+        </button>
+      </form>
     }
 
-    <button type="submit" class="btn btn-green" [disabled]="submitting()">
-      {{ submitting() ? 'بندخّلك…' : 'دخول' }}
-    </button>
-  </form>
+    @case ('password') {
+      <button type="button" class="linkbtn back" (click)="onBack()">→ تغيير الرقم</button>
+      <h2 class="step-title">أهلًا بيك تاني 👋</h2>
+      <p class="step-sub"><span dir="ltr">{{ phone() }}</span> مسجّل عندنا — اكتب كلمة السر وخلاص.</p>
+
+      <form class="login-form" (submit)="onLoginSubmit($event)" novalidate>
+        <div class="field">
+          <label for="lPass">كلمة السر</label>
+          <div class="pass-wrap">
+            <input
+              id="lPass"
+              [type]="showPassword() ? 'text' : 'password'"
+              dir="ltr"
+              autocomplete="current-password"
+              [value]="password()"
+              (input)="onPasswordInput($event)"
+            />
+            <button type="button" class="linkbtn reveal" (click)="togglePassword()">
+              {{ showPassword() ? 'إخفاء' : 'إظهار' }}
+            </button>
+          </div>
+        </div>
+
+        @if (errorText()) {
+          <p class="err" role="alert">{{ errorText() }}</p>
+        }
+
+        <button type="submit" class="btn btn-green" [disabled]="submitting()">
+          {{ submitting() ? 'بندخّلك…' : 'دخول' }}
+        </button>
+      </form>
+
+      <p class="hint">نسيت كلمة المرور؟ كلمنا وإحنا نساعدك ترجّعها.</p>
+    }
+
+    @case ('register') {
+      <button type="button" class="linkbtn back" (click)="onBack()">→ تغيير الرقم</button>
+      <h2 class="step-title">أهلًا بيك 👋</h2>
+      <p class="step-sub"><span dir="ltr">{{ phone() }}</span> جديد عندنا — اعمل حسابك في ثانية.</p>
+
+      <form class="login-form" (submit)="onRegisterSubmit($event)" novalidate>
+        <div class="field">
+          <label for="rName">الاسم (اختياري)</label>
+          <input
+            id="rName"
+            type="text"
+            autocomplete="name"
+            placeholder="اسمك"
+            [value]="name()"
+            (input)="onNameInput($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="rPass">كلمة السر</label>
+          <div class="pass-wrap">
+            <input
+              id="rPass"
+              [type]="showPassword() ? 'text' : 'password'"
+              dir="ltr"
+              autocomplete="new-password"
+              [value]="password()"
+              (input)="onPasswordInput($event)"
+            />
+            <button type="button" class="linkbtn reveal" (click)="togglePassword()">
+              {{ showPassword() ? 'إخفاء' : 'إظهار' }}
+            </button>
+          </div>
+          <p class="hint">٨ حروف على الأقل.</p>
+        </div>
+
+        @if (errorText()) {
+          <p class="err" role="alert">{{ errorText() }}</p>
+        }
+
+        <button type="submit" class="btn btn-green" [disabled]="submitting()">
+          {{ submitting() ? 'بنعملك حساب…' : 'اعمل حساب واستمر' }}
+        </button>
+      </form>
+    }
+  }
 
   <p class="guest-hint">
     مش عايز حساب؟

@@ -9,6 +9,8 @@ using MarketPlatform.Application.Ordering;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +60,29 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         JwtTokenService.ConfigureValidation(options, signingKey));
 builder.Services.AddAuthorization();
 
+// Per-IP fixed-window throttle for the anonymous phone-lookup endpoint, so it
+// cannot be abused as a cheap phone-enumeration oracle at scale.
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy(RateLimitPolicies.CheckPhone, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            ApiResponseMapper.Failure(
+                context.HttpContext, "RATE_LIMITED", "محاولات كثيرة، جرّب تاني بعد شوية"),
+            cancellationToken);
+    };
+});
+
 // PostgreSQL only (Npgsql). No SQL Server code in this project.
 builder.Services.AddDbContext<MarketDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -88,6 +113,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AngularDev");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
