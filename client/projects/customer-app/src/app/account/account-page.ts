@@ -12,7 +12,6 @@ import { AuthService } from '@shared/auth';
 import {
   AddressDto,
   ApiError,
-  CreateAddressRequest,
   CustomerProfileDto,
   IdentityService,
   OrdersService,
@@ -22,10 +21,30 @@ import {
   toApiError,
   toUserMessage,
 } from '@shared/data-access';
+import { provideIcons } from '@shared/ui';
 import { formatEgp } from '@shared/utils';
+import {
+  Briefcase,
+  House,
+  LogOut,
+  LucideAngularModule,
+  MapPin,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+  UserRound,
+  X,
+} from 'lucide-angular';
 
 /** The API caps a customer at five saved addresses. */
 const ADDRESS_LIMIT = 5;
+
+/** The friendly placeholder shown when the customer has not set a name. */
+const NO_NAME = 'عميل ماركت الاقصي';
+
+/** Which mode the single add/edit form is currently in. */
+type FormMode = 'add' | 'edit';
 
 /**
  * Account (`/account`) — the signed-in customer's profile and saved addresses.
@@ -33,9 +52,14 @@ const ADDRESS_LIMIT = 5;
  * Nothing here computes money or invents data: the profile comes from
  * `GET /identity/me`, each address's zone name is resolved from the real zones
  * list, and every write goes through `IdentityService` then re-reads the list.
+ * The add and edit flows share one form (one set of fields, two modes).
  */
 @Component({
   selector: 'mp-account-page',
+  imports: [LucideAngularModule],
+  providers: [
+    provideIcons({ Briefcase, House, LogOut, MapPin, Pencil, Plus, Star, Trash2, UserRound, X }),
+  ],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,22 +86,16 @@ export class AccountPage {
   protected readonly zonesError = signal<string | null>(null);
   protected readonly loggingOut = signal(false);
 
-  // --- "add address" form ------------------------------------------------
-  protected readonly addZoneId = signal<number | null>(null);
-  protected readonly addDetails = signal('');
-  protected readonly addLabel = signal('');
-  protected readonly addIsDefault = signal(false);
-  protected readonly addSubmitting = signal(false);
-  protected readonly addError = signal<string | null>(null);
-
-  // --- inline "edit address" form ---------------------------------------
+  // --- the one add/edit form --------------------------------------------
+  protected readonly formOpen = signal(false);
+  protected readonly formMode = signal<FormMode>('add');
   protected readonly editingId = signal<number | null>(null);
-  protected readonly editZoneId = signal<number | null>(null);
-  protected readonly editDetails = signal('');
-  protected readonly editLabel = signal('');
-  protected readonly editIsDefault = signal(false);
-  protected readonly editSubmitting = signal(false);
-  protected readonly editError = signal<string | null>(null);
+  protected readonly formZoneId = signal<number | null>(null);
+  protected readonly formDetails = signal('');
+  protected readonly formLabel = signal('');
+  protected readonly formIsDefault = signal(false);
+  protected readonly formSubmitting = signal(false);
+  protected readonly formError = signal<string | null>(null);
 
   private readonly zoneById = computed<Map<number, ZoneDto>>(() => {
     const map = new Map<number, ZoneDto>();
@@ -86,6 +104,21 @@ export class AccountPage {
   });
 
   protected readonly isAtLimit = computed(() => this.addresses().length >= ADDRESS_LIMIT);
+
+  /** True when the customer has a real name to show (never the phone number). */
+  protected readonly hasRealName = computed(() => {
+    const profile = this.profile();
+    const name = profile?.name?.trim();
+    return !!name && name !== profile?.phone;
+  });
+
+  /** The header name — the real name, or the friendly placeholder. */
+  protected readonly displayName = computed(() =>
+    this.hasRealName() ? this.profile()!.name!.trim() : NO_NAME,
+  );
+
+  /** The avatar letter, or an empty string when the user icon is shown instead. */
+  protected readonly avatarLetter = computed(() => this.displayName().charAt(0));
 
   constructor() {
     this.loadProfile();
@@ -100,9 +133,33 @@ export class AccountPage {
     return `${zone.name} — توصيل ${formatEgp(zone.deliveryFee)}`;
   }
 
+  /** The saved address's zone, or undefined when it is unknown. */
+  private addressZone(address: AddressDto): ZoneDto | undefined {
+    return this.zoneById().get(address.zoneId);
+  }
+
   /** The saved address's zone name, or an empty string when it is unknown. */
   protected addressZoneName(address: AddressDto): string {
-    return this.zoneById().get(address.zoneId)?.name ?? '';
+    return this.addressZone(address)?.name ?? '';
+  }
+
+  /** Card title: the label, falling back to the zone name, then a plain default. */
+  protected addressTitle(address: AddressDto): string {
+    return address.label?.trim() || this.addressZoneName(address) || 'عنوان محفوظ';
+  }
+
+  /** The muted zone + fee line, e.g. `العرب · توصيل ٢٥ ج.م`. */
+  protected addressMeta(address: AddressDto): string {
+    const zone = this.addressZone(address);
+    return zone ? `${zone.name} · توصيل ${formatEgp(zone.deliveryFee)}` : '';
+  }
+
+  /** A Lucide icon name that suits the address title (home / work / pin). */
+  protected addressIcon(address: AddressDto): string {
+    const title = this.addressTitle(address);
+    if (/بيت|home/i.test(title)) return 'house';
+    if (/شغل|عمل|work|office/i.test(title)) return 'briefcase';
+    return 'map-pin';
   }
 
   // --- session -----------------------------------------------------------
@@ -125,137 +182,104 @@ export class AccountPage {
     this.loadZones();
   }
 
-  // --- add form ----------------------------------------------------------
+  // --- the shared add/edit form -----------------------------------------
 
-  protected onAddZoneChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.addZoneId.set(value ? Number(value) : null);
-  }
-
-  protected onAddDetailsInput(event: Event): void {
-    this.addDetails.set((event.target as HTMLTextAreaElement).value);
-  }
-
-  protected onAddLabelInput(event: Event): void {
-    this.addLabel.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onAddDefaultChange(event: Event): void {
-    this.addIsDefault.set((event.target as HTMLInputElement).checked);
-  }
-
-  protected onAddSubmit(event: Event): void {
-    event.preventDefault();
-    if (this.addSubmitting() || this.isAtLimit()) return;
-
-    const zoneId = this.addZoneId();
-    const details = this.addDetails().trim();
-    if (zoneId === null) {
-      this.addError.set('اختار المنطقة الأول عشان نحسب التوصيل.');
-      return;
-    }
-    if (!details) {
-      this.addError.set('اكتب العنوان بالتفصيل عشان المندوب يوصلك من غير ما يسأل.');
-      return;
-    }
-
-    const request: CreateAddressRequest = {
-      zoneId,
-      details,
-      label: this.addLabel().trim() || null,
-      isDefault: this.addIsDefault(),
-    };
-
-    this.addSubmitting.set(true);
-    this.addError.set(null);
-    this.identity
-      .createAddress(request)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.addSubmitting.set(false);
-          this.resetAddForm();
-          this.loadAddresses();
-        },
-        error: (error: unknown) => {
-          this.addSubmitting.set(false);
-          this.addError.set(this.describeAddressError(error));
-        },
-      });
-  }
-
-  // --- edit form ---------------------------------------------------------
-
-  protected startEdit(address: AddressDto): void {
-    this.editingId.set(address.id);
-    this.editZoneId.set(address.zoneId);
-    this.editDetails.set(address.details);
-    this.editLabel.set(address.label ?? '');
-    this.editIsDefault.set(address.isDefault);
-    this.editError.set(null);
-  }
-
-  protected cancelEdit(): void {
+  /** Opens the form empty for a new address. */
+  protected openAdd(): void {
+    this.formMode.set('add');
     this.editingId.set(null);
-    this.editError.set(null);
+    this.formZoneId.set(null);
+    this.formDetails.set('');
+    this.formLabel.set('');
+    this.formIsDefault.set(false);
+    this.formError.set(null);
+    this.formOpen.set(true);
   }
 
-  protected onEditZoneChange(event: Event): void {
+  /** Opens the form prefilled for an existing address. */
+  protected startEdit(address: AddressDto): void {
+    this.formMode.set('edit');
+    this.editingId.set(address.id);
+    this.formZoneId.set(address.zoneId);
+    this.formDetails.set(address.details);
+    this.formLabel.set(address.label ?? '');
+    this.formIsDefault.set(address.isDefault);
+    this.formError.set(null);
+    this.formOpen.set(true);
+  }
+
+  /** Closes the form without saving. */
+  protected cancelEdit(): void {
+    this.formOpen.set(false);
+    this.editingId.set(null);
+    this.formError.set(null);
+  }
+
+  /** Closes when the scrim itself is tapped — not when a click bubbles from the sheet. */
+  protected onBackdropClick(event: Event): void {
+    if (event.target === event.currentTarget) this.cancelEdit();
+  }
+
+  protected onFormZoneChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    this.editZoneId.set(value ? Number(value) : null);
+    this.formZoneId.set(value ? Number(value) : null);
   }
 
-  protected onEditDetailsInput(event: Event): void {
-    this.editDetails.set((event.target as HTMLTextAreaElement).value);
+  protected onFormDetailsInput(event: Event): void {
+    this.formDetails.set((event.target as HTMLTextAreaElement).value);
   }
 
-  protected onEditLabelInput(event: Event): void {
-    this.editLabel.set((event.target as HTMLInputElement).value);
+  protected onFormLabelInput(event: Event): void {
+    this.formLabel.set((event.target as HTMLInputElement).value);
   }
 
-  protected onEditDefaultChange(event: Event): void {
-    this.editIsDefault.set((event.target as HTMLInputElement).checked);
+  protected onFormDefaultChange(event: Event): void {
+    this.formIsDefault.set((event.target as HTMLInputElement).checked);
   }
 
-  protected onEditSubmit(event: Event): void {
+  protected onFormSubmit(event: Event): void {
     event.preventDefault();
-    const id = this.editingId();
-    if (id === null || this.editSubmitting()) return;
+    if (this.formSubmitting()) return;
 
-    const zoneId = this.editZoneId();
-    const details = this.editDetails().trim();
+    const mode = this.formMode();
+    const id = this.editingId();
+    if (mode === 'add' && this.isAtLimit()) return;
+    if (mode === 'edit' && id === null) return;
+
+    const zoneId = this.formZoneId();
+    const details = this.formDetails().trim();
     if (zoneId === null) {
-      this.editError.set('اختار المنطقة الأول عشان نحسب التوصيل.');
+      this.formError.set('اختار المنطقة الأول عشان نحسب التوصيل.');
       return;
     }
     if (!details) {
-      this.editError.set('اكتب العنوان بالتفصيل عشان المندوب يوصلك من غير ما يسأل.');
+      this.formError.set('اكتب العنوان بالتفصيل عشان المندوب يوصلك من غير ما يسأل.');
       return;
     }
 
-    const request: UpdateAddressRequest = {
-      zoneId,
-      details,
-      label: this.editLabel().trim() || null,
-      isDefault: this.editIsDefault(),
-    };
+    const label = this.formLabel().trim() || null;
+    const isDefault = this.formIsDefault();
 
-    this.editSubmitting.set(true);
-    this.editError.set(null);
-    this.identity
-      .updateAddress(id, request)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.editSubmitting.set(false);
-          this.editingId.set(null);
-          this.loadAddresses();
-        },
-        error: (error: unknown) => {
-          this.editSubmitting.set(false);
-          this.editError.set(this.describe(error));
-        },
-      });
+    this.formSubmitting.set(true);
+    this.formError.set(null);
+
+    const request$ =
+      mode === 'add'
+        ? this.identity.createAddress({ zoneId, details, label, isDefault })
+        : this.identity.updateAddress(id!, { zoneId, details, label, isDefault });
+
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.formSubmitting.set(false);
+        this.formOpen.set(false);
+        this.editingId.set(null);
+        this.loadAddresses();
+      },
+      error: (error: unknown) => {
+        this.formSubmitting.set(false);
+        this.formError.set(this.describeAddressError(error));
+      },
+    });
   }
 
   /** Promote an address to default by re-sending it unchanged with `isDefault`. */
@@ -347,14 +371,6 @@ export class AccountPage {
           this.zonesError.set(this.describe(error));
         },
       });
-  }
-
-  private resetAddForm(): void {
-    this.addZoneId.set(null);
-    this.addDetails.set('');
-    this.addLabel.set('');
-    this.addIsDefault.set(false);
-    this.addError.set(null);
   }
 
   // --- errors ------------------------------------------------------------

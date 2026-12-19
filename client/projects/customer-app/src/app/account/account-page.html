@@ -21,41 +21,38 @@
   </div>
 } @else {
   <!-- البروفايل -->
-  <div class="panel">
-    <h3>البروفايل</h3>
-
+  <section class="panel profile-card">
     @if (profileLoading()) {
       <p class="state">بنحمّل بياناتك…</p>
     } @else if (profile(); as p) {
-      <div class="prow">
-        <span>الاسم</span>
-        @if (p.name && p.name !== p.phone) {
-          <b>{{ p.name }}</b>
+      <div class="avatar" aria-hidden="true">
+        @if (hasRealName()) {
+          {{ avatarLetter() }}
         } @else {
-          <!-- No real name yet: a friendly placeholder, never the phone twice. -->
-          <b>عميل ماركت الاقصي</b>
+          <lucide-icon name="user-round" [size]="26" [strokeWidth]="2" />
         }
       </div>
-      <div class="prow">
-        <span>رقم التليفون</span>
-        <b dir="ltr">{{ p.phone }}</b>
-      </div>
-      @if (p.username) {
-        <div class="prow">
-          <span>اسم المستخدم</span>
-          <b dir="ltr">{{ p.username }}</b>
-        </div>
-      }
 
-      <button type="button" class="btn btn-ghost logout" [disabled]="loggingOut()" (click)="onLogout()">
+      <div class="who">
+        <b class="who-name">{{ displayName() }}</b>
+        <span class="who-phone" dir="ltr">{{ p.phone }}</span>
+      </div>
+
+      <button
+        type="button"
+        class="logout-pill"
+        [disabled]="loggingOut()"
+        (click)="onLogout()"
+      >
+        <lucide-icon name="log-out" [size]="16" [strokeWidth]="2.2" />
         {{ loggingOut() ? 'بنخرجك…' : 'تسجيل الخروج' }}
       </button>
     }
-  </div>
+  </section>
 
   <!-- العناوين -->
-  <div class="panel">
-    <h3>العناوين</h3>
+  <section class="addresses">
+    <h2 class="sec-title">عناويني</h2>
 
     @if (addressesLoading()) {
       <p class="state">بنحمّل عناوينك…</p>
@@ -63,160 +60,139 @@
       <p class="err" role="alert">{{ addressesError() }}</p>
     } @else if (addresses().length) {
       @for (address of addresses(); track address.id) {
-        @if (editingId() === address.id) {
-          <form class="addr-form" (submit)="onEditSubmit($event)" novalidate>
-            <div class="field">
-              <label for="eZone">المنطقة *</label>
-              <select id="eZone" [value]="editZoneId() ?? ''" (change)="onEditZoneChange($event)">
-                <option value="">— اختر المنطقة —</option>
-                @for (zone of zones(); track zone.id) {
-                  <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="field">
-              <label for="eDetails">العنوان بالتفصيل *</label>
-              <textarea
-                id="eDetails"
-                placeholder="اسم الشارع، رقم العمارة، الدور، الشقة، وأي علامة مميزة"
-                [value]="editDetails()"
-                (input)="onEditDetailsInput($event)"
-              ></textarea>
-            </div>
-
-            <div class="field">
-              <label for="eLabel">اسم العنوان (اختياري)</label>
-              <input
-                id="eLabel"
-                type="text"
-                placeholder="مثال: البيت / الشغل"
-                [value]="editLabel()"
-                (input)="onEditLabelInput($event)"
-              />
-            </div>
-
-            <div class="field check">
-              <input
-                id="eDefault"
-                type="checkbox"
-                [checked]="editIsDefault()"
-                (change)="onEditDefaultChange($event)"
-              />
-              <label for="eDefault">خليه العنوان الافتراضي</label>
-            </div>
-
-            @if (editError()) {
-              <p class="err" role="alert">{{ editError() }}</p>
-            }
-
-            <div class="form-actions">
-              <button type="submit" class="btn btn-green" [disabled]="editSubmitting()">
-                {{ editSubmitting() ? 'بنحفظ…' : 'احفظ التعديل' }}
-              </button>
-              <button type="button" class="btn btn-ghost" [disabled]="editSubmitting()" (click)="cancelEdit()">
-                إلغاء
-              </button>
-            </div>
-          </form>
-        } @else {
-          <div class="addr-row">
-            <div class="addr-main">
-              @if (address.label) {
-                <b>{{ address.label }}</b>
-              }
-              <span>{{ address.details }}</span>
-              @if (addressZoneName(address)) {
-                <span>{{ addressZoneName(address) }}</span>
-              }
+        <article class="addr-card" [class.is-default]="address.isDefault">
+          <div class="addr-top">
+            <div class="addr-head">
+              <lucide-icon [name]="addressIcon(address)" [size]="17" [strokeWidth]="2" />
+              <b class="addr-title">{{ addressTitle(address) }}</b>
               @if (address.isDefault) {
                 <span class="badge-default">افتراضي</span>
               }
             </div>
-
-            <div class="addr-actions">
-              <button type="button" class="linkbtn" (click)="startEdit(address)">تعديل</button>
-              @if (!address.isDefault) {
-                <button type="button" class="linkbtn" (click)="makeDefault(address)">اجعله افتراضي</button>
-              }
-              <button type="button" class="linkbtn danger" (click)="removeAddress(address)">حذف</button>
-            </div>
+            @if (addressMeta(address)) {
+              <span class="addr-meta">{{ addressMeta(address) }}</span>
+            }
           </div>
-        }
+
+          <p class="addr-details">{{ address.details }}</p>
+
+          <div class="addr-actions">
+            <button type="button" class="action-chip edit" (click)="startEdit(address)">
+              <lucide-icon name="pencil" [size]="15" [strokeWidth]="2" />
+              تعديل
+            </button>
+            @if (!address.isDefault) {
+              <button type="button" class="action-chip star" (click)="makeDefault(address)">
+                <lucide-icon name="star" [size]="15" [strokeWidth]="2" />
+                اجعله افتراضي
+              </button>
+            }
+            <button type="button" class="action-chip danger" (click)="removeAddress(address)">
+              <lucide-icon name="trash-2" [size]="15" [strokeWidth]="2" />
+              حذف
+            </button>
+          </div>
+        </article>
       }
     } @else {
       <div class="empty">
+        <lucide-icon name="map-pin" [size]="34" [strokeWidth]="1.6" />
         <div class="big">لسه مفيش عناوين</div>
         <p>ضيف عنوانك الأول عشان تطلب بسرعة المرة الجاية من غير ما تكتبه من جديد.</p>
       </div>
     }
-  </div>
-
-  <!-- ضيف عنوان جديد -->
-  <div class="panel">
-    <h3>ضيف عنوان جديد</h3>
 
     @if (isAtLimit()) {
       <div class="note-line">
-        <b>وصلت إلى الحد الأقصى للعناوين:</b> ينفع تحفظ ٥ عناوين بالكتير. امسح عنوان قديم لو عايز تضيف واحد جديد.
+        <b>وصلت للحد الأقصى:</b> ينفع تحفظ ٥ عناوين بالكتير. امسح عنوان قديم لو عايز تضيف واحد جديد.
       </div>
+    } @else {
+      <button type="button" class="add-address-btn" [disabled]="zonesLoading()" (click)="openAdd()">
+        <lucide-icon name="plus" [size]="19" [strokeWidth]="2.4" />
+        إضافة عنوان جديد
+      </button>
     }
 
     @if (zonesError()) {
       <div class="note-line">{{ zonesError() }}</div>
     }
+  </section>
+}
 
-    <form (submit)="onAddSubmit($event)" novalidate>
-      <fieldset class="addr-fieldset" [disabled]="isAtLimit()">
+<!-- نموذج الإضافة/التعديل (ورقة سفلية على الموبايل، نافذة على الديسكتوب) -->
+@if (formOpen()) {
+  <div class="sheet-backdrop" (click)="onBackdropClick($event)">
+    <div
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="formMode() === 'add' ? 'إضافة عنوان جديد' : 'تعديل العنوان'"
+    >
+      <div class="sheet-head">
+        <h3>{{ formMode() === 'add' ? 'ضيف عنوان جديد' : 'عدّل العنوان' }}</h3>
+        <button type="button" class="sheet-x" aria-label="إغلاق" (click)="cancelEdit()">
+          <lucide-icon name="x" [size]="20" [strokeWidth]="2" />
+        </button>
+      </div>
+
+      <form (submit)="onFormSubmit($event)" novalidate>
         <div class="field">
-          <label for="aZone">المنطقة *</label>
-          <select id="aZone" [value]="addZoneId() ?? ''" (change)="onAddZoneChange($event)">
-            <option value="">— اختر المنطقة —</option>
+          <label for="fLabel">اسم العنوان (اختياري)</label>
+          <input
+            id="fLabel"
+            type="text"
+            placeholder="مثال: البيت / الشغل"
+            [value]="formLabel()"
+            (input)="onFormLabelInput($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="fZone">المنطقة *</label>
+          <select id="fZone" (change)="onFormZoneChange($event)">
+            <option value="" [selected]="formZoneId() === null">— اختر المنطقة —</option>
             @for (zone of zones(); track zone.id) {
-              <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
+              <option [value]="zone.id" [selected]="zone.id === formZoneId()">{{ zoneLabel(zone) }}</option>
             }
           </select>
         </div>
 
         <div class="field">
-          <label for="aDetails">العنوان بالتفصيل *</label>
+          <label for="fDetails">العنوان بالتفصيل *</label>
           <textarea
-            id="aDetails"
+            id="fDetails"
             placeholder="اسم الشارع، رقم العمارة، الدور، الشقة، وأي علامة مميزة"
-            [value]="addDetails()"
-            (input)="onAddDetailsInput($event)"
+            [value]="formDetails()"
+            (input)="onFormDetailsInput($event)"
           ></textarea>
         </div>
 
-        <div class="field">
-          <label for="aLabel">اسم العنوان (اختياري)</label>
+        <label class="switch-row" for="fDefault">
           <input
-            id="aLabel"
-            type="text"
-            placeholder="مثال: البيت / الشغل"
-            [value]="addLabel()"
-            (input)="onAddLabelInput($event)"
-          />
-        </div>
-
-        <div class="field check">
-          <input
-            id="aDefault"
+            id="fDefault"
             type="checkbox"
-            [checked]="addIsDefault()"
-            (change)="onAddDefaultChange($event)"
+            class="switch"
+            role="switch"
+            [checked]="formIsDefault()"
+            (change)="onFormDefaultChange($event)"
           />
-          <label for="aDefault">خليه العنوان الافتراضي</label>
-        </div>
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span class="switch-text">خليه العنوان الافتراضي</span>
+        </label>
 
-        @if (addError()) {
-          <p class="err" role="alert">{{ addError() }}</p>
+        @if (formError()) {
+          <p class="err" role="alert">{{ formError() }}</p>
         }
 
-        <button type="submit" class="btn btn-green" [disabled]="addSubmitting()">
-          {{ addSubmitting() ? 'بنحفظ…' : 'أضف العنوان' }}
-        </button>
-      </fieldset>
-    </form>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-green" [disabled]="formSubmitting()">
+            {{ formSubmitting() ? 'بنحفظ…' : (formMode() === 'add' ? 'أضف العنوان' : 'حفظ التعديلات') }}
+          </button>
+          <button type="button" class="btn btn-ghost" [disabled]="formSubmitting()" (click)="cancelEdit()">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 }

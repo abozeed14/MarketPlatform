@@ -1,82 +1,158 @@
-// Account page scoped tweaks. The layout primitives (page-head, panel, field,
-// buttons, states, empty block, linkbtn) come from the shared stylesheets;
-// only the account-only additions live here.
+// Account page scoped styles. The layout primitives (page-head, panel, field,
+// buttons, states, empty block, note-line) come from the shared stylesheets;
+// only the account-only additions live here. Presentational only — every colour
+// is a shared token.
 
+// The page is centred at a comfortable reading width instead of stretching to
+// the full shell width on desktop.
 :host {
   display: block;
+  max-inline-size: 720px;
+  margin-inline: auto;
 }
 
-// --- profile rows --------------------------------------------------------
+// --- profile header card -------------------------------------------------
 
-.prow {
+.profile-card {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  padding: 9px 0;
-  border-bottom: 1px dashed var(--line);
-  font-size: 15.5px;
+  align-items: center;
+  gap: 14px;
 }
 
-.prow:last-of-type {
-  border-bottom: 0;
+.avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 700;
 }
 
-.prow span {
-  color: var(--ink2);
-}
-
-.prow b {
+.who {
+  flex: 1;
   min-inline-size: 0;
 }
 
-.logout {
-  margin-top: 16px;
+.who-name {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
 }
 
-// --- saved-address rows --------------------------------------------------
+.who-phone {
+  display: block;
+  color: var(--ink2);
+  font-size: 14px;
+}
 
-.addr-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px;
+// A small soft danger-tint pill, at the end of the profile row.
+.logout-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--offer-soft);
+  color: var(--offer-d);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.logout-pill:hover {
+  filter: brightness(0.96);
+}
+
+.logout-pill:active {
+  transform: scale(0.97);
+}
+
+.logout-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+// --- addresses -----------------------------------------------------------
+
+.addresses {
+  margin-top: 20px;
+}
+
+.sec-title {
+  margin: 0 0 10px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.addr-card {
   margin-top: 12px;
-  padding: 14px 16px;
+  padding: 15px 16px;
   border: 1.5px solid var(--line);
   border-radius: 18px 18px 18px 4px;
   background: var(--surface);
 }
 
-.addr-main {
-  flex: 1 1 220px;
+// The default address stands out with a brand-coloured border.
+.addr-card.is-default {
+  border-color: var(--brand);
+}
+
+.addr-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.addr-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   min-inline-size: 0;
 }
 
-.addr-main b,
-.addr-main span {
-  display: block;
+.addr-head lucide-icon {
+  flex: none;
+  color: var(--brand-d);
 }
 
-.addr-main b {
+.addr-title {
   font-size: 15.5px;
   font-weight: 700;
 }
 
-.addr-main span {
-  color: var(--ink2);
-  font-size: 14px;
+// A small solid brand badge next to the label — never a full-width bar.
+.badge-default {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 11.5px;
+  font-weight: 700;
 }
 
-.badge-default {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 3px 12px;
-  border-radius: 99px;
-  background: var(--brand-soft);
-  color: var(--brand-d);
-  font-size: 12.5px;
-  font-weight: 700;
+.addr-meta {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.addr-details {
+  margin: 8px 0 0;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .addr-actions {
@@ -84,87 +160,244 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-top: 12px;
 }
 
-/*
- * The three address actions are small chips, not underlined text: a soft brand
- * pill for تعديل / اجعله افتراضي and a soft danger pill for حذف. The base
- * `.linkbtn` reset removed the browser box; the pill surface is added here.
- */
-.addr-actions .linkbtn {
+// Pill action chips with an icon — comfortable ~36px tap targets.
+.action-chip {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-block-size: 34px;
+  gap: 6px;
+  min-block-size: 36px;
   padding: 0 14px;
+  border: 0;
   border-radius: 99px;
-  background: var(--brand-soft);
-  color: var(--brand-d);
+  font: inherit;
   font-size: 13.5px;
   font-weight: 700;
-  text-decoration: none;
+  cursor: pointer;
 }
 
-.addr-actions .linkbtn:hover {
+.action-chip:hover {
   filter: brightness(0.96);
 }
 
-.addr-actions .linkbtn:active {
+.action-chip:active {
   transform: scale(0.97);
 }
 
-.addr-actions .linkbtn.danger {
+.action-chip.edit {
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.action-chip.star {
+  background: var(--surface2);
+  color: var(--ink);
+}
+
+.action-chip.danger {
   background: var(--offer-soft);
   color: var(--offer-d);
 }
 
-// --- add / edit forms ----------------------------------------------------
+// --- add-address trigger -------------------------------------------------
 
-.addr-fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.addr-form {
-  margin-top: 12px;
-  padding: 14px 16px;
-  border: 1.5px dashed var(--brand);
-  border-radius: 18px 18px 18px 4px;
-  background: var(--surface);
-
-  .field:first-child {
-    margin-top: 2px;
-  }
-}
-
-// A checkbox row: not a full-width input like the text fields.
-.check {
+.add-address-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.check input[type='checkbox'] {
-  inline-size: 20px;
-  min-block-size: auto;
-  block-size: 20px;
-  padding: 0;
-  accent-color: var(--brand);
+  justify-content: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 52px;
+  margin-top: 14px;
+  border: 1.5px dashed var(--brand);
+  border-radius: 16px 16px 16px 4px;
+  background: none;
+  color: var(--brand-d);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.check label {
-  margin: 0;
+.add-address-btn:hover {
+  background: var(--brand-soft);
 }
+
+.add-address-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+// --- add/edit sheet (bottom sheet on mobile, dialog on desktop) ----------
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  // A scrim derived from the ink token — no new palette colour.
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.sheet {
+  inline-size: 100%;
+  max-block-size: 88dvh;
+  overflow-y: auto;
+  padding: 18px;
+  border-radius: 22px 22px 0 0;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: sheet-in 0.2s ease-out;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0.5;
+  }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sheet-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.sheet-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface2);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sheet-x:hover {
+  filter: brightness(0.96);
+}
+
+@media (min-width: 641px) {
+  .sheet-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .sheet {
+    inline-size: min(560px, 100%);
+    max-block-size: 86dvh;
+    padding: 22px;
+    border-radius: var(--r-lg);
+  }
+}
+
+// --- toggle switch -------------------------------------------------------
+
+.switch-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  cursor: pointer;
+}
+
+// Visually hidden but still focusable/toggleable through the label.
+.switch {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch-track {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: 46px;
+  block-size: 27px;
+  border-radius: 99px;
+  background: var(--line);
+  transition: background 0.15s ease;
+}
+
+.switch-thumb {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 21px;
+  block-size: 21px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(38, 59, 69, 0.25);
+  transition: inset-inline-start 0.15s ease;
+}
+
+.switch:checked + .switch-track {
+  background: var(--brand);
+}
+
+.switch:checked + .switch-track .switch-thumb {
+  inset-inline-start: 22px;
+}
+
+.switch:focus-visible + .switch-track {
+  outline: 2px solid var(--brand-d);
+  outline-offset: 2px;
+}
+
+.switch-text {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+// --- form actions --------------------------------------------------------
 
 .form-actions {
   display: flex;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .form-actions .btn {
   flex: 1;
   inline-size: auto;
+}
+
+// --- small screens -------------------------------------------------------
+
+@media (max-width: 640px) {
+  .profile-card {
+    gap: 12px;
+  }
+
+  .avatar {
+    inline-size: 46px;
+    block-size: 46px;
+    font-size: 19px;
+  }
+
+  .who-name {
+    font-size: 16.5px;
+  }
+
+  .logout-pill {
+    padding: 0 12px;
+  }
 }
