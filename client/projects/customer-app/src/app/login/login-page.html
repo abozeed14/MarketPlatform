@@ -55,8 +55,17 @@
               [value]="password()"
               (input)="onPasswordInput($event)"
             />
-            <button type="button" class="linkbtn reveal" (click)="togglePassword()">
-              {{ showPassword() ? 'إخفاء' : 'إظهار' }}
+            <button
+              type="button"
+              class="reveal"
+              [attr.aria-label]="showPassword() ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'"
+              (click)="togglePassword()"
+            >
+              @if (showPassword()) {
+                <lucide-icon name="eye-off" [size]="20" [strokeWidth]="2" />
+              } @else {
+                <lucide-icon name="eye" [size]="20" [strokeWidth]="2" />
+              }
             </button>
           </div>
         </div>
@@ -102,8 +111,17 @@
               [value]="password()"
               (input)="onPasswordInput($event)"
             />
-            <button type="button" class="linkbtn reveal" (click)="togglePassword()">
-              {{ showPassword() ? 'إخفاء' : 'إظهار' }}
+            <button
+              type="button"
+              class="reveal"
+              [attr.aria-label]="showPassword() ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'"
+              (click)="togglePassword()"
+            >
+              @if (showPassword()) {
+                <lucide-icon name="eye-off" [size]="20" [strokeWidth]="2" />
+              } @else {
+                <lucide-icon name="eye" [size]="20" [strokeWidth]="2" />
+              }
             </button>
           </div>
           <p class="hint">٨ حروف على الأقل.</p>

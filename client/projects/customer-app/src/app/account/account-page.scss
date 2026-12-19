@@ -83,14 +83,38 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px;
 }
 
+/*
+ * The three address actions are small chips, not underlined text: a soft brand
+ * pill for تعديل / اجعله افتراضي and a soft danger pill for حذف. The base
+ * `.linkbtn` reset removed the browser box; the pill surface is added here.
+ */
 .addr-actions .linkbtn {
-  padding: 6px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 34px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--brand-soft);
+  color: var(--brand-d);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
-.addr-actions .danger {
+.addr-actions .linkbtn:hover {
+  filter: brightness(0.96);
+}
+
+.addr-actions .linkbtn:active {
+  transform: scale(0.97);
+}
+
+.addr-actions .linkbtn.danger {
+  background: var(--offer-soft);
   color: var(--offer-d);
 }
 

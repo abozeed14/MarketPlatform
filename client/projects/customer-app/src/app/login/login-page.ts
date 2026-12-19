@@ -7,8 +7,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Eye, EyeOff, LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '@shared/auth';
 import { apiErrorDetail, toApiError, toUserMessage } from '@shared/data-access';
+import { provideIcons } from '@shared/ui';
 import { WRONG_ROLE_REASON } from '../core/customer.guard';
 
 /** Password floor the API enforces; mirrored here so the hint is honest. */
@@ -35,7 +37,8 @@ type Step = 'phone' | 'password' | 'register';
  */
 @Component({
   selector: 'mp-login-page',
-  imports: [RouterLink],
+  imports: [RouterLink, LucideAngularModule],
+  providers: [provideIcons({ Eye, EyeOff })],
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

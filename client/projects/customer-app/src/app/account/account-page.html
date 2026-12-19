@@ -29,7 +29,12 @@
     } @else if (profile(); as p) {
       <div class="prow">
         <span>الاسم</span>
-        <b>{{ p.name }}</b>
+        @if (p.name && p.name !== p.phone) {
+          <b>{{ p.name }}</b>
+        } @else {
+          <!-- No real name yet: a friendly placeholder, never the phone twice. -->
+          <b>عميل ماركت الاقصي</b>
+        }
       </div>
       <div class="prow">
         <span>رقم التليفون</span>

@@ -34,14 +34,29 @@
   font-size: 13px;
 }
 
+// A text action that renders identically on <a> and <button>. The reset below
+// strips the browser's default button chrome (border, background, system font)
+// so a `<button class="linkbtn">` no longer shows a box; anchors keep the same
+// underlined brand look.
 .linkbtn {
   display: inline-block;
   padding: 8px 4px;
+  border: 0;
+  background: none;
   color: var(--brand-d);
+  font: inherit;
   font-size: 14.5px;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+// A disabled action (e.g. "إفراغ السلة" while clearing) reads as disabled,
+// never as a boxed default button.
+.linkbtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .page-head {
