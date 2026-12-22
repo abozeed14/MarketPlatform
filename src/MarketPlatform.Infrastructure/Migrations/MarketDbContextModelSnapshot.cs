@@ -1198,6 +1198,76 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.ToTable("OrderStatusHistory");
                 });
 
+            modelBuilder.Entity("MarketPlatform.Infrastructure.Persistence.CatalogCategorySeedIdentity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("SeedNameAr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("SeedNameAr")
+                        .IsUnique();
+
+                    b.ToTable("CatalogCategorySeedIdentities");
+                });
+
+            modelBuilder.Entity("MarketPlatform.Infrastructure.Persistence.CatalogProductSeedIdentity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SeedCategoryNameAr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SeedNameAr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("SeedCategoryNameAr", "SeedNameAr")
+                        .IsUnique();
+
+                    b.ToTable("CatalogProductSeedIdentities");
+                });
+
             modelBuilder.Entity("MarketPlatform.Domain.Catalog.Category", b =>
                 {
                     b.HasOne("MarketPlatform.Domain.Catalog.Category", "Parent")
@@ -1318,6 +1388,28 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("MarketPlatform.Infrastructure.Persistence.CatalogCategorySeedIdentity", b =>
+                {
+                    b.HasOne("MarketPlatform.Domain.Catalog.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("MarketPlatform.Infrastructure.Persistence.CatalogProductSeedIdentity", b =>
+                {
+                    b.HasOne("MarketPlatform.Domain.Catalog.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("MarketPlatform.Domain.Catalog.Category", b =>

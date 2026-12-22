@@ -30,6 +30,8 @@ public class MarketDbContext : DbContext, IApplicationDbContext, IOrderingDbCont
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductWeightOption> ProductWeightOptions => Set<ProductWeightOption>();
+    public DbSet<CatalogCategorySeedIdentity> CatalogCategorySeedIdentities => Set<CatalogCategorySeedIdentity>();
+    public DbSet<CatalogProductSeedIdentity> CatalogProductSeedIdentities => Set<CatalogProductSeedIdentity>();
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<Order> Orders => Set<Order>();
@@ -142,6 +144,13 @@ public class MarketDbContext : DbContext, IApplicationDbContext, IOrderingDbCont
         b.Entity<Customer>().HasIndex(customer => customer.Phone).IsUnique();
         b.Entity<AdminUser>().HasIndex(admin => admin.Phone).IsUnique();
         b.Entity<ProductWeightOption>().HasKey(w => new { w.ProductId, w.WeightKg });
+        b.Entity<CatalogCategorySeedIdentity>().HasIndex(i => i.SeedNameAr).IsUnique();
+        b.Entity<CatalogCategorySeedIdentity>().HasOne(i => i.Category).WithMany()
+            .HasForeignKey(i => i.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<CatalogProductSeedIdentity>()
+            .HasIndex(i => new { i.SeedCategoryNameAr, i.SeedNameAr }).IsUnique();
+        b.Entity<CatalogProductSeedIdentity>().HasOne(i => i.Product).WithMany()
+            .HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Customer>().Property(c => c.Username).HasMaxLength(20);
         b.Entity<RefreshToken>().HasIndex(token => token.TokenHash).IsUnique();
         b.Entity<RefreshToken>().HasIndex(token => new { token.UserType, token.UserId, token.FamilyId });

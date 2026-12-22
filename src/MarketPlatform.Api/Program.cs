@@ -102,6 +102,16 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue("Seed:Catalog", true))
+{
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+        await database.Database.MigrateAsync();
+    }
+    await CatalogSeeder.SeedAsync(app.Services, Path.Combine(AppContext.BaseDirectory, "Seed", "seed-data.json"));
+}
+
 await AdminUserSeeder.SeedAsync(app.Services, app.Configuration);
 
 app.UseMiddleware<CorrelationIdMiddleware>();
