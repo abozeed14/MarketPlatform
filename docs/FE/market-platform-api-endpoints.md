@@ -1,9 +1,9 @@
 # MarketPlatform — API Endpoints Reference
 
 **Source:** repo `abozeed14/MarketPlatform`, branch **`main`**, latest commit checked **`3f36ac2`** — "Merge pull request #5 from abozeed14/feature/api-gap-fixes" (2026-12-09).
-**Date generated:** 2026-12-03; **§8 Notifications added 2026-12-06**; **the 12 gap-fixes endpoints added 2026-12-10** from the merged PR #5 code (§1.13–1.14, §2.9–2.15, §7.16–7.18); **phone-first customer auth (no OTP) documented 2026-12-19** (§1.1, §1.3, §1.15 — branch `feature/admin-dashboard`).
+**Date generated:** 2026-12-03; **§8 Notifications added 2026-12-06**; **the 12 gap-fixes endpoints added 2026-12-10** from the merged PR #5 code (§1.13–1.14, §2.9–2.15, §7.16–7.18); **phone-first customer auth (no OTP) documented 2026-12-19** (§1.1, §1.3, §1.15 — branch `feature/admin-dashboard`); **admin image upload added 2026-12-22** (§2.16 — branch `feature/admin-dashboard`).
 **What is in main:** Phase 0 (base pieces), Phase 1 (Identity), Phase 2 (Ordering), Phase 3 (Delivery, including the two fixes: cash collection only by the assigned active courier; stale delivery-failure reason cleared on reassignment/delivery), Phase 4 (Notifications — Telegram Outbox for admin, see §8), plus **PR #5 (API gap fixes)**: delivery-failure-reasons list, store settings GET/PUT, `GET /identity/me`, `GET /identity/orders`, category update/deactivate, first-admin seeding, and the Featured / Most Requested / Today's Offers catalog endpoints.
-**Total endpoints documented: 74** (Identity 15, Catalog 15, Cart 5, Orders — customer 5, Health 1, Orders — admin 13, Delivery — admin 18, Notifications — admin 2).
+**Total endpoints documented: 75** (Identity 15, Catalog 16, Cart 5, Orders — customer 5, Health 1, Orders — admin 13, Delivery — admin 18, Notifications — admin 2).
 **How this file was made:** every controller under `src/MarketPlatform.Api/Controllers/` was read in full from GitHub, plus the DTOs and validators they use. Nothing here is guessed — where a detail could not be verified from the code read, it says so.
 
 ## Common contract (applies to every endpoint)
@@ -53,6 +53,8 @@ Query params only: `?page=1&pageSize=30`. Defaults: `page = 1` (clamped to ≥ 1
 | `NOT_FOUND` | 404 |
 | `CONFLICT`, `SLOT_FULL`, `PRODUCT_UNAVAILABLE`, `ADDRESS_LIMIT_REACHED`, `PHONE_ALREADY_REGISTERED` | 409 |
 | `RATE_LIMITED` | 429 |
+| `UPLOAD_FAILED` | 502 |
+| `UPLOAD_NOT_CONFIGURED` | 503 |
 | `INTERNAL_ERROR` or any unlisted code | 500 |
 
 \* `PHONE_NOT_VERIFIED` is no longer produced by `login` (the block was removed 2026-12-19); the code stays mapped for any remaining producer.
@@ -195,7 +197,7 @@ Phone-first auth step 1: reports whether a **registered (non-guest) account** al
 
 ---
 
-## 2. Catalog — `api/v1/catalog` + `api/v1/admin/catalog/products` (15 endpoints)
+## 2. Catalog — `api/v1/catalog` + `api/v1/admin/catalog/products` + `api/v1/admin/uploads` (16 endpoints)
 
 `PricingType` enum: `Fixed`, `Weighed`. **Preset weighed packs:** 0.25 / 0.5 / 1 / 2 kg; a weighed product **also** accepts a customer-requested custom amount within `MinWeightKg`–`MaxWeightKg` (see §3.2).
 `ProductUnit` enum (numeric on the wire, no `JsonStringEnumConverter`): **`0 = Piece`, `1 = Kg`, `2 = Liter`, `3 = Pack`**. The Arabic labels are rendered by the frontend (`Piece → قطعة`, `Kg → كجم`, `Liter → لتر`, `Pack → عبوة`); the wire value is always the number. Undefined numeric values are rejected with `VALIDATION_ERROR`.
@@ -311,6 +313,17 @@ Sets or clears a product's discount, which drives §2.11 and `DiscountedPrice` e
 - **Validation:** the value must be `0 ≤ DiscountPercent ≤ 100` (FluentValidation validator wired on the controller; the service also guards it) → otherwise 400 `VALIDATION_ERROR`.
 - **Response:** **200**, `Data = ProductDto` (with `DiscountPercent` and the recomputed `DiscountedPrice`), `Message: "تم تحديث عرض المنتج بنجاح"`.
 - **Errors:** 400 `VALIDATION_ERROR` ("Discount percent must be between 0 and 100."); 404 `NOT_FOUND` ("المنتج غير موجود").
+
+### 2.16 POST `/api/v1/admin/uploads/image` — `[Authorize(Roles = "Admin,Staff")]`
+Uploads one image file and returns the public URL to store in a product's or category's `ImageUrl` (§2.2/§2.5/§2.6/§2.12). Added 2026-12-22 (branch `feature/admin-dashboard`) so a new/edited product or category can get an image **either by uploading a file** (stored in the platform's own Supabase Storage bucket) **or by pasting an external URL** — both end up as the same `ImageUrl` string, so `Product.ImageUrl` / `Category.ImageUrl` stay plain nullable strings and the create/update contracts do not change (no migration, no backfill; seeded/external URLs are untouched).
+- **Request:** `multipart/form-data` with **exactly one file field named `file`** — no other fields.
+- **Validation:** the bytes must be a real **JPEG, PNG or WebP** image (sniffed from content, **not** the file extension or the declared content-type); max **5 MB** (5 242 880 bytes). Anything else → 400 `VALIDATION_ERROR` with an Arabic message.
+- **Processing:** auto-oriented (EXIF rotation applied), resized to fit **800 × 800** keeping aspect ratio and **never upscaled**, EXIF stripped, re-encoded as **WebP** (quality 80). The stored object is therefore always `image/webp` and at most 800×800.
+- **Storage:** uploaded to Supabase Storage (REST API) under the **`products/`** prefix with a random object name — `<GUID>.webp`.
+- **Response:** **200**, `Data = { Url: string }` — the public URL of the stored object (the value to write into `ImageUrl`), `Message: "تم رفع الصورة بنجاح"`.
+- **Errors:** 400 `VALIDATION_ERROR` (no file — "اختار صورة الأول."; oversize — "حجم الصورة أكبر من ٥ ميجابايت."; not an image — "الملف مش صورة صالحة. المسموح: JPEG أو PNG أو WebP."); 401 (missing token) / 403 `FORBIDDEN` (non-admin/staff token); 502 `UPLOAD_FAILED` ("تعذّر رفع الصورة، حاول تاني بعد شوية." — the storage call failed); **503 `UPLOAD_NOT_CONFIGURED`** ("رفع الصور غير مفعّل حاليًا") when storage is not configured.
+- **Configuration:** `Storage:SupabaseUrl`, `Storage:SupabaseServiceKey`, `Storage:Bucket` — supplied via user-secrets / environment variables and **never committed** (`appsettings.json` holds empty placeholders only). The service-role key is used **server-side only** and never reaches the client, logs, or error messages.
+- **Frontend note:** storage may legitimately be unconfigured (503 from this endpoint); the **paste-an-external-URL** option must keep working everywhere, and the endpoint must never crash when unconfigured.
 
 ---
 

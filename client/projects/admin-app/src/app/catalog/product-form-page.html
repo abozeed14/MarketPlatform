@@ -85,34 +85,11 @@
       ></textarea>
     </div>
 
-    <div class="field">
-      <label for="pImage">رابط الصورة (اختياري)</label>
-      <input
-        id="pImage"
-        type="url"
-        dir="ltr"
-        autocomplete="off"
-        [value]="imageUrl()"
-        (input)="onImageUrlInput($event)"
-        placeholder="https://example.com/product.jpg"
-      />
-      @if (imageUrl().trim() && !isValidImage(imageUrl())) {
-        <p class="hint bad">الرابط لازم يكون رابط كامل يبدأ بـ http أو https.</p>
-      } @else if (!imageUrl().trim()) {
-        <p class="hint">سيبه فاضي لو مفيش صورة للمنتج.</p>
-      }
-    </div>
-
-    <div class="img-preview">
-      @if (isValidImage(imageUrl())) {
-        <img [src]="imageUrl()" alt="معاينة صورة المنتج" />
-      } @else {
-        <span class="ph">
-          <lucide-icon name="image-plus" [size]="20" aria-hidden="true" />
-          معاينة الصورة هتظهر هنا
-        </span>
-      }
-    </div>
+    <mp-image-field
+      label="صورة المنتج (اختياري)"
+      [imageUrl]="imageUrl()"
+      (imageUrlChange)="onImageChange($event)"
+    />
 
     <div class="form-grid">
       <div class="field">

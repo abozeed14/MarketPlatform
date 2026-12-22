@@ -1,0 +1,100 @@
+<div class="img-field">
+  <span class="img-field-label">{{ label() }}</span>
+
+  <!-- two ways to set the one `imageUrl` string: upload, or paste a link -->
+  <div class="seg img-mode" role="group" [attr.aria-label]="label()">
+    <button
+      type="button"
+      [class.on]="mode() === 'upload'"
+      [attr.aria-pressed]="mode() === 'upload'"
+      (click)="setMode('upload')"
+    >
+      <lucide-icon name="upload" [size]="16" aria-hidden="true" />
+      <b>ارفع صورة</b>
+    </button>
+    <button
+      type="button"
+      [class.on]="mode() === 'url'"
+      [attr.aria-pressed]="mode() === 'url'"
+      (click)="setMode('url')"
+    >
+      <lucide-icon name="link-2" [size]="16" aria-hidden="true" />
+      <b>رابط صورة</b>
+    </button>
+  </div>
+
+  @if (mode() === 'upload') {
+    <label
+      class="dropzone"
+      [class.on]="dragging()"
+      [class.busy]="uploading()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave()"
+      (drop)="onDrop($event)"
+    >
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        [disabled]="uploading()"
+        (change)="onFileSelected($event)"
+      />
+      @if (uploading()) {
+        <lucide-icon class="spin" name="loader-circle" [size]="24" aria-hidden="true" />
+        <span class="drop-title">بنرفع الصورة… {{ progress() }}%</span>
+        <span class="drop-sub">لحد 5 ميجا — JPG أو PNG أو WebP</span>
+        <span class="bar" role="progressbar" [attr.aria-valuenow]="progress()">
+          <span class="bar-fill" [style.inline-size.%]="progress()"></span>
+        </span>
+      } @else {
+        <lucide-icon name="image-plus" [size]="24" aria-hidden="true" />
+        <span class="drop-title">اختار صورة أو اسحبها هنا</span>
+        <span class="drop-sub">لحد 5 ميجا — JPG أو PNG أو WebP</span>
+      }
+    </label>
+  } @else {
+    <div class="field img-url">
+      <input
+        type="url"
+        dir="ltr"
+        autocomplete="off"
+        [value]="imageUrl()"
+        (input)="onUrlInput($event)"
+        placeholder="https://example.com/product.jpg"
+      />
+    </div>
+  }
+
+  @if (uploadError(); as message) {
+    <p class="hint bad img-msg">
+      <lucide-icon name="triangle-alert" [size]="16" aria-hidden="true" />
+      {{ message }}
+    </p>
+  } @else if (mode() === 'url' && imageUrl().trim() && !isValidImage(imageUrl())) {
+    <p class="hint bad img-msg">
+      <lucide-icon name="triangle-alert" [size]="16" aria-hidden="true" />
+      الرابط لازم يكون رابط كامل يبدأ بـ http أو https.
+    </p>
+  } @else if (!hasImage()) {
+    <p class="hint">سيبه فاضي لو مفيش صورة.</p>
+  }
+
+  <div class="img-preview" [class.filled]="hasImage()">
+    @if (previewUrl(); as url) {
+      <img [src]="url" alt="معاينة الصورة" />
+      <button
+        type="button"
+        class="img-remove"
+        aria-label="إزالة الصورة"
+        title="إزالة الصورة"
+        (click)="remove()"
+      >
+        <lucide-icon name="x" [size]="16" aria-hidden="true" />
+      </button>
+    } @else {
+      <span class="ph">
+        <lucide-icon name="image-plus" [size]="20" aria-hidden="true" />
+        معاينة الصورة هتظهر هنا
+      </span>
+    }
+  </div>
+</div>

@@ -1,0 +1,157 @@
+// The shared image control for the product and category forms. The two-option
+// switch reuses the global `.seg` and the preview reuses the global
+// `.img-preview`; this file only adds what is unique to the control — the
+// upload dropzone, its progress bar, and the preview's remove button.
+:host {
+  display: block;
+  margin-top: 16px;
+}
+
+.img-field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+// --- mode switch (ارفع صورة / رابط صورة) ---------------------------------
+.img-mode {
+  gap: 8px;
+}
+
+.img-mode button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 48px;
+  padding: 8px 12px;
+  text-align: center;
+}
+
+.img-mode button b {
+  font-size: 15px;
+}
+
+// --- upload dropzone ------------------------------------------------------
+.dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 22px 16px;
+  border: 1.5px dashed var(--line);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface2);
+  color: var(--ink2);
+  text-align: center;
+  cursor: pointer;
+}
+
+.dropzone:hover,
+.dropzone.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.dropzone.busy {
+  cursor: progress;
+}
+
+.dropzone input[type='file'] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+.drop-title {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.drop-sub {
+  font-size: 12.5px;
+}
+
+.bar {
+  inline-size: 100%;
+  max-inline-size: 260px;
+  block-size: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--line);
+}
+
+.bar-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+  transition: inline-size 0.15s ease;
+}
+
+.spin {
+  animation: img-spin 0.9s linear infinite;
+}
+
+@keyframes img-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// --- URL input ------------------------------------------------------------
+.field.img-url {
+  margin-top: 12px;
+}
+
+// --- messages -------------------------------------------------------------
+.img-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.img-msg lucide-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+// --- preview + remove -----------------------------------------------------
+.img-preview {
+  position: relative;
+}
+
+.img-preview.filled {
+  border-style: solid;
+}
+
+.img-remove {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(38, 59, 69, 0.72);
+  color: #fff;
+  cursor: pointer;
+}
+
+.img-remove:hover {
+  background: var(--offer-d);
+}

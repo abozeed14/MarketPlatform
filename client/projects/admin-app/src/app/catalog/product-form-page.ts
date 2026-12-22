@@ -13,7 +13,6 @@ import {
   ArrowRight,
   BadgePercent,
   CircleCheck,
-  ImagePlus,
   Info,
   LucideAngularModule,
   Power,
@@ -55,6 +54,7 @@ import {
   PRICING_TYPE_LABEL,
   PRODUCT_UNITS,
 } from './admin-catalog-labels';
+import { ImageField } from './image-field';
 
 type Mode = 'new' | 'edit';
 
@@ -84,13 +84,12 @@ const TOAST_MS = 5000;
  */
 @Component({
   selector: 'mp-product-form-page',
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, ImageField],
   providers: [
     provideIcons({
       ArrowRight,
       BadgePercent,
       CircleCheck,
-      ImagePlus,
       Info,
       Power,
       RefreshCw,
@@ -127,7 +126,6 @@ export class ProductFormPage {
   protected readonly formatPackLabel = formatPackLabel;
   protected readonly formatPricePerUnit = formatPricePerUnit;
   protected readonly formatUnitLabel = formatUnitLabel;
-  protected readonly isValidImage = isAbsoluteHttpUrl;
 
   protected readonly mode = signal<Mode>('new');
   protected readonly productId = signal<number | null>(null);
@@ -200,8 +198,9 @@ export class ProductFormPage {
     this.description.set((event.target as HTMLTextAreaElement).value);
   }
 
-  protected onImageUrlInput(event: Event): void {
-    this.imageUrl.set((event.target as HTMLInputElement).value);
+  /** The `mp-image-field` value: an uploaded URL or a pasted one. */
+  protected onImageChange(imageUrl: string): void {
+    this.imageUrl.set(imageUrl);
   }
 
   protected onCategoryChange(event: Event): void {

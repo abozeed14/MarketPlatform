@@ -153,34 +153,11 @@
           />
         </div>
 
-        <div class="field">
-          <label for="catImage">رابط الصورة (اختياري)</label>
-          <input
-            id="catImage"
-            type="url"
-            dir="ltr"
-            autocomplete="off"
-            [value]="draft.imageUrl"
-            (input)="onImageUrlInput($event)"
-            placeholder="https://example.com/category.jpg"
-          />
-          @if (draft.imageUrl && !isValidImage(draft.imageUrl)) {
-            <p class="hint bad">الرابط لازم يكون رابط كامل يبدأ بـ http أو https.</p>
-          } @else if (!draft.imageUrl) {
-            <p class="hint">سيبه فاضي لو مفيش صورة للقسم.</p>
-          }
-        </div>
-
-        <div class="img-preview">
-          @if (draft.imageUrl && isValidImage(draft.imageUrl)) {
-            <img [src]="draft.imageUrl" alt="معاينة صورة القسم" />
-          } @else {
-            <span class="ph">
-              <lucide-icon name="image-plus" [size]="20" aria-hidden="true" />
-              معاينة الصورة هتظهر هنا
-            </span>
-          }
-        </div>
+        <mp-image-field
+          label="صورة القسم (اختياري)"
+          [imageUrl]="draft.imageUrl"
+          (imageUrlChange)="onEditorImageChange($event)"
+        />
 
         @if (draft.mode === 'create') {
           <div class="field">

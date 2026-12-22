@@ -12,7 +12,6 @@ import {
   FolderTree,
   Hash,
   Image,
-  ImagePlus,
   LucideAngularModule,
   Pencil,
   Plus,
@@ -34,6 +33,7 @@ import {
 } from '@shared/data-access';
 import { provideIcons } from '@shared/ui';
 import { formatAmount, isAbsoluteHttpUrl } from '@shared/utils';
+import { ImageField } from './image-field';
 
 /** Categories are few; one page holds them all (contract max page size). */
 const CATEGORY_PAGE_SIZE = 100;
@@ -78,14 +78,13 @@ interface CategoryEditor {
  */
 @Component({
   selector: 'mp-categories-page',
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, ImageField],
   providers: [
     provideIcons({
       CircleCheck,
       FolderTree,
       Hash,
       Image,
-      ImagePlus,
       Pencil,
       Plus,
       Power,
@@ -103,7 +102,6 @@ export class CategoriesPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly formatAmount = formatAmount;
-  protected readonly isValidImage = isAbsoluteHttpUrl;
 
   protected readonly loading = signal(false);
   protected readonly errorText = signal<string | null>(null);
@@ -165,8 +163,9 @@ export class CategoriesPage {
     this.patchEditor({ nameEn: (event.target as HTMLInputElement).value });
   }
 
-  protected onImageUrlInput(event: Event): void {
-    this.patchEditor({ imageUrl: (event.target as HTMLInputElement).value });
+  /** The `mp-image-field` value: an uploaded URL or a pasted one. */
+  protected onEditorImageChange(imageUrl: string): void {
+    this.patchEditor({ imageUrl });
   }
 
   protected onSortOrderInput(event: Event): void {

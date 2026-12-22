@@ -3,6 +3,7 @@ using MarketPlatform.Application.Delivery;
 using MarketPlatform.Application.Identity;
 using MarketPlatform.Application.Notifications;
 using MarketPlatform.Application.Ordering;
+using MarketPlatform.Application.Uploads;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderingService, OrderingService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<ITelegramNotificationProcessor, TelegramNotificationProcessor>();
+        services.AddScoped<IImageUploadService, ImageUploadService>();
         services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
         services.AddSingleton(TimeProvider.System);
         return services;

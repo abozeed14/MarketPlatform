@@ -127,6 +127,10 @@ public static class ApiResponseMapper
         "NOT_FOUND" => StatusCodes.Status404NotFound,
         "UNAUTHORIZED" or "INVALID_CREDENTIALS" => StatusCodes.Status401Unauthorized,
         "FORBIDDEN" or "PHONE_NOT_VERIFIED" => StatusCodes.Status403Forbidden,
+        // Storage not configured is a server-side capability gap, not a bad request.
+        "UPLOAD_NOT_CONFIGURED" => StatusCodes.Status503ServiceUnavailable,
+        // Upstream storage rejected the upload.
+        "UPLOAD_FAILED" => StatusCodes.Status502BadGateway,
         "CONFLICT" or "SLOT_FULL" or "PRODUCT_UNAVAILABLE" or "PHONE_ALREADY_REGISTERED"
             or "ADDRESS_LIMIT_REACHED"
             => StatusCodes.Status409Conflict,
