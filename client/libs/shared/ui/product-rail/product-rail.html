@@ -1,55 +1,33 @@
-@if (title()) {
-  <div class="rail-head">
-    <h2 class="rail-title">{{ title() }}</h2>
-  </div>
-}
-
-<div class="hwrap">
-  <div class="hrail" #scroller role="list">
-    @for (product of products(); track product.id) {
-      <div class="rail-item" role="listitem">
-        <mp-product-card
-          size="rail"
-          [product]="product"
-          [lines]="linesFor(product.id)"
-          [pick]="pickFor(product.id)"
-          [deliveryLabel]="deliveryLabel()"
-          (quantityChange)="quantityChange.emit({ productId: product.id, ...$event })"
-          (pickChange)="pickChange.emit({ productId: product.id, pick: $event })"
-          (open)="open.emit($event)"
-        />
-      </div>
-    }
-  </div>
-
-  @if (hasOverflow()) {
-    <div class="rail-progress" aria-hidden="true">
-      <div
-        class="rail-progress-thumb"
-        [style.inline-size]="thumbPercent() + '%'"
-        [style.inset-inline-start]="thumbOffsetPercent() + '%'"
-      ></div>
+@if (hasProducts()) {
+  @if (title()) {
+    <div class="rail-head">
+      <h2 class="rail-title">{{ title() }}</h2>
     </div>
   }
 
-  @if (hasOverflow()) {
-    <button
-      type="button"
-      class="harrow prev"
-      [class.off]="atStart()"
-      aria-label="السابق"
-      (click)="previous()"
-    >
-      <lucide-icon name="chevron-right" [size]="17" [strokeWidth]="2.2" />
-    </button>
-    <button
-      type="button"
-      class="harrow next"
-      [class.off]="atEnd()"
-      aria-label="التالي"
-      (click)="next()"
-    >
-      <lucide-icon name="chevron-right" [size]="17" [strokeWidth]="2.2" />
-    </button>
-  }
-</div>
+  <div class="rail-rows">
+    @if (fixedProducts().length) {
+      <mp-rail-track
+        [products]="fixedProducts()"
+        [lines]="lines()"
+        [picks]="picks()"
+        [deliveryLabel]="deliveryLabel()"
+        (quantityChange)="quantityChange.emit($event)"
+        (pickChange)="pickChange.emit($event)"
+        (open)="open.emit($event)"
+      />
+    }
+
+    @if (weighedProducts().length) {
+      <mp-rail-track
+        [products]="weighedProducts()"
+        [lines]="lines()"
+        [picks]="picks()"
+        [deliveryLabel]="deliveryLabel()"
+        (quantityChange)="quantityChange.emit($event)"
+        (pickChange)="pickChange.emit($event)"
+        (open)="open.emit($event)"
+      />
+    }
+  </div>
+}

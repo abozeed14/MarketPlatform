@@ -1,36 +1,27 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  Renderer2,
-  afterNextRender,
-  afterRenderEffect,
-  inject,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { LucideAngularModule, ChevronRight } from 'lucide-angular';
-import { ProductDto } from '@shared/data-access';
-import { ProductCard, ProductLineSnapshot } from '../product-card/product-card';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { PricingType, ProductDto } from '@shared/data-access';
+import { ProductLineSnapshot } from '../product-card/product-card';
 import { WeightPricePick } from '../weight-price-picker/weighed-selection';
-import { provideIcons } from '../lucide-icons';
+import { RailTrack } from './rail-track';
 
 /**
- * Horizontal product rail with scroll snap and previous/next arrows.
+ * A home section: one title and up to two horizontal tracks — fixed/piece
+ * products in one row, weighed products in the other.
  *
- * Purely presentational: products, cart lines, weighed picks and the optional
- * delivery label come from the parent. Arrow state is derived from the scroll
- * position, so the last-few-items case never offers an arrow that does nothing.
+ * The two pricing types are never mixed in a row: a weighed card is taller than
+ * a fixed one (it carries the in-card weight/price control), so mixing them
+ * leaves the fixed cards mostly empty space. There are no sub-headings — the
+ * shopper simply sees two rows of the same section. A section with only one
+ * pricing type renders one row; an empty section renders nothing.
+ *
+ * Purely presentational: products, cart lines and weighed picks come from the
+ * parent, which owns the persisted choices and the server cart.
  */
 @Component({
   selector: 'mp-product-rail',
   templateUrl: './product-rail.html',
   styleUrl: './product-rail.scss',
-  imports: [ProductCard, LucideAngularModule],
-  providers: [provideIcons({ ChevronRight })],
+  imports: [RailTrack],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductRail {
@@ -48,89 +39,16 @@ export class ProductRail {
   readonly pickChange = output<{ productId: number; pick: WeightPricePick }>();
   readonly open = output<ProductDto>();
 
-  protected readonly atStart = signal(true);
-  protected readonly atEnd = signal(true);
-  protected readonly hasOverflow = signal(false);
-  /** Scroll progress bar: thumb width (% of track) and its inline-start offset. */
-  protected readonly thumbPercent = signal(100);
-  protected readonly thumbOffsetPercent = signal(0);
+  /** Nothing at all is rendered for an empty section. */
+  protected readonly hasProducts = computed(() => this.products().length > 0);
 
-  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
-  private readonly renderer = inject(Renderer2);
-  private readonly destroyRef = inject(DestroyRef);
-  private cleanupScroll: (() => void) | null = null;
-  private resizeObserver: ResizeObserver | null = null;
+  /** Fixed/piece products — the first row. */
+  protected readonly fixedProducts = computed(() =>
+    this.products().filter((product) => product.pricingType !== PricingType.Weighed),
+  );
 
-  constructor() {
-    afterNextRender(() => {
-      const element = this.scroller()?.nativeElement;
-      if (!element) return;
-
-      this.cleanupScroll = this.renderer.listen(element, 'scroll', () => this.updateArrows());
-      if (typeof ResizeObserver !== 'undefined') {
-        this.resizeObserver = new ResizeObserver(() => this.updateArrows());
-        this.resizeObserver.observe(element);
-      }
-      this.updateArrows();
-    });
-
-    afterRenderEffect(() => {
-      // Re-evaluate whenever the rendered cards change.
-      this.products();
-      this.updateArrows();
-    });
-
-    this.destroyRef.onDestroy(() => {
-      this.cleanupScroll?.();
-      this.resizeObserver?.disconnect();
-    });
-  }
-
-  protected linesFor(productId: number): readonly ProductLineSnapshot[] {
-    return this.lines()[productId] ?? [];
-  }
-
-  protected pickFor(productId: number): WeightPricePick | null {
-    return this.picks()[productId] ?? null;
-  }
-
-  protected previous(): void {
-    this.scrollBy(-1);
-  }
-
-  protected next(): void {
-    this.scrollBy(1);
-  }
-
-  private scrollBy(direction: -1 | 1): void {
-    const element = this.scroller()?.nativeElement;
-    if (!element) return;
-
-    const isRtl = getComputedStyle(element).direction === 'rtl';
-    const amount = Math.max(element.clientWidth * 0.8, 160);
-    const delta = (isRtl ? -1 : 1) * direction * amount;
-    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
-    element.scrollBy({ left: delta, behavior: reducedMotion ? 'auto' : 'smooth' });
-  }
-
-  private updateArrows(): void {
-    const element = this.scroller()?.nativeElement;
-    if (!element) return;
-
-    const maxScroll = element.scrollWidth - element.clientWidth;
-    const overflow = maxScroll > 1;
-    const position = Math.abs(element.scrollLeft);
-
-    this.hasOverflow.set(overflow);
-    this.atStart.set(!overflow || position <= 1);
-    this.atEnd.set(!overflow || position >= maxScroll - 1);
-
-    const thumb = element.scrollWidth > 0
-      ? Math.min(100, (element.clientWidth / element.scrollWidth) * 100)
-      : 100;
-    const progress = maxScroll > 0 ? Math.min(1, position / maxScroll) : 0;
-    this.thumbPercent.set(thumb);
-    this.thumbOffsetPercent.set(progress * (100 - thumb));
-  }
+  /** Weighed products — their own row. */
+  protected readonly weighedProducts = computed(() =>
+    this.products().filter((product) => product.pricingType === PricingType.Weighed),
+  );
 }

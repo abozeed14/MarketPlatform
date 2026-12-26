@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { LucideAngularModule, Clock, ShoppingBag } from 'lucide-angular';
 import { PricingType, ProductDto } from '@shared/data-access';
-import { formatEgp, formatUnitLabel } from '@shared/utils';
-import { QuantityStepper } from '../quantity-stepper/quantity-stepper';
+import { formatAmount, formatEgp, formatUnitLabel, formatWeightKgLabel } from '@shared/utils';
+import { CardAddControl } from '../card-add-control/card-add-control';
 import { provideIcons } from '../lucide-icons';
 import { WeightPricePicker } from '../weight-price-picker/weight-price-picker';
 import {
   WeightPricePick,
   defaultPick,
   isPickValid,
+  parseAmount,
   pickWeightKg,
 } from '../weight-price-picker/weighed-selection';
 
@@ -31,17 +32,17 @@ export interface ProductCardQuantityChange {
  * Presentational product card — one base design for every product type.
  *
  * Everything it shows comes from the API `ProductDto` or from inputs supplied
- * by the parent; it never calls HTTP and never computes a cart total. A weighed
- * product carries the full weight/price control *inside* the card (no bottom
- * sheet, no extra tap): the shopper picks a preset pack or a custom EGP amount
- * and the card attaches that weight to the stepper's add. The parent owns the
- * persisted pick and the cart lines.
+ * by the parent; it never calls HTTP and never computes a cart total. The add
+ * control floats over the image (bottom corner) and shows the cart line for the
+ * current selection; a weighed product carries the full weight/price control
+ * *inside* the card (no bottom sheet). The parent owns the persisted pick and
+ * the cart lines.
  */
 @Component({
   selector: 'mp-product-card',
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
-  imports: [QuantityStepper, WeightPricePicker, LucideAngularModule],
+  imports: [CardAddControl, WeightPricePicker, LucideAngularModule],
   providers: [provideIcons({ Clock, ShoppingBag })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -64,6 +65,8 @@ export class ProductCard {
 
   /** The pick made on this card, before the parent echoes it back down. */
   private readonly localPick = signal<WeightPricePick | null>(null);
+  /** Bumped on every pick change so the add control collapses for the new choice. */
+  protected readonly pickRevision = signal(0);
 
   protected readonly isWeighed = computed(
     () => this.product().pricingType === PricingType.Weighed,
@@ -119,8 +122,43 @@ export class ProductCard {
     () => this.selectedValid() && (!this.isWeighed() || this.selectedWeightKg() !== null),
   );
 
+  /**
+   * The label the add control shows: the piece count for a fixed product, the
+   * total weight for a weighed pack, or the total amount for a weighed custom
+   * amount. `''` while the current selection holds nothing in the cart.
+   */
+  protected readonly controlValueLabel = computed(() => {
+    const quantity = this.currentQuantity();
+    if (quantity <= 0) return '';
+    const product = this.product();
+    if (!this.isWeighed()) return formatAmount(quantity);
+    const pick = this.effectivePick();
+    if (!pick) return '';
+    if (pick.mode === 'weight') {
+      const unit = pickWeightKg(product, pick);
+      return unit === null ? '' : formatWeightKgLabel(unit * quantity);
+    }
+    const amount = parseAmount(pick.amountText);
+    return amount === null ? '' : `${formatAmount(amount * quantity)} جنيه`;
+  });
+
+  /**
+   * The highest quantity the next `+` may reach. For a weighed product this is
+   * however many units of the current selection still fit inside the product's
+   * maximum weight, so `+` can never push a line past the API's bound.
+   */
+  protected readonly controlMax = computed(() => {
+    if (!this.isWeighed()) return 99;
+    const unit = this.selectedWeightKg();
+    if (unit === null || unit <= 0) return 1;
+    const product = this.product();
+    const maxWeight = product.maxWeightKg && product.maxWeightKg > 0 ? product.maxWeightKg : 10;
+    return Math.max(1, Math.floor(maxWeight / unit));
+  });
+
   protected onPickChange(next: WeightPricePick): void {
     this.localPick.set(next);
+    this.pickRevision.update((value) => value + 1);
     this.pickChange.emit(next);
   }
 

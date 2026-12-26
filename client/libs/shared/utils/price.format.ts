@@ -77,6 +77,17 @@ export function formatCompactPackLabel(weightKg: number): string {
 }
 
 /**
+ * A weight rendered as a readable value with the `كيلو` unit, e.g. `½ كيلو`,
+ * `١ كيلو` or `١٫٥ كيلو`. Used by the card's add control to show the total
+ * weight a weighed line adds (the compact pack symbols for the preset packs,
+ * a localized amount otherwise).
+ */
+export function formatWeightKgLabel(weightKg: number): string {
+  if (!Number.isFinite(weightKg) || weightKg <= 0) return '';
+  return COMPACT_PACK_LABELS.get(weightKg) ?? `${formatAmount(weightKg)} كيلو`;
+}
+
+/**
  * Label for a weighed cart line: the preset name for a pack, or an approximate
  * weight for a custom amount (`≈ ٠٫٢٨ كجم`).
  */

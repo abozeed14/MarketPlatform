@@ -1,0 +1,157 @@
+/*
+ * The add control drawn over the product image. Self-contained: colours come
+ * from the shared tokens. Collapsed states align to the inline-end edge (the
+ * bottom-left in RTL); the expanded stepper fills the width it is given.
+ */
+:host {
+  display: flex;
+  justify-content: flex-end;
+  inline-size: 100%;
+  --acw: 40px;
+}
+
+/* ---- expanded: − value + across the whole image width ---- */
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  flex: 1;
+  inline-size: 100%;
+  padding: 3px;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--inkblock);
+  box-shadow: 0 3px 10px rgba(38, 59, 69, 0.25);
+  animation: barIn 0.3s cubic-bezier(0.25, 0.9, 0.3, 1.12);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px 8px 8px 3px;
+  background: transparent;
+  color: var(--on-brand);
+  cursor: pointer;
+}
+
+.step svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.step:active {
+  transform: scale(0.92);
+}
+
+.val {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: 2px;
+  text-align: center;
+  color: var(--on-brand);
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- collapsed with no value: the compact + ---- */
+
+.plus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: var(--acw);
+  block-size: var(--acw);
+  min-block-size: var(--acw);
+  padding: 0;
+  border: 0;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--inkblock);
+  color: var(--on-brand);
+  cursor: pointer;
+  box-shadow: 0 3px 9px rgba(38, 59, 69, 0.28);
+  animation: addIn 0.28s cubic-bezier(0.25, 0.9, 0.3, 1.12);
+}
+
+.plus svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+/* ---- collapsed with a value: the chip that reopens the stepper ---- */
+
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  max-inline-size: 100%;
+  block-size: var(--acw);
+  min-block-size: var(--acw);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--inkblock);
+  color: var(--on-brand);
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 9px rgba(38, 59, 69, 0.28);
+  animation: addIn 0.28s cubic-bezier(0.25, 0.9, 0.3, 1.12);
+}
+
+.plus:active,
+.chip:active {
+  transform: scale(0.95);
+}
+
+.plus:disabled,
+.chip:disabled,
+.step:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@keyframes addIn {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes barIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plus,
+  .chip,
+  .bar {
+    animation: none;
+  }
+}

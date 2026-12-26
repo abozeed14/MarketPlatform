@@ -13,6 +13,8 @@ export {
   type ProductPickChange,
 } from './product-grid/product-grid';
 export { ProductRail } from './product-rail/product-rail';
+export { RailTrack } from './product-rail/rail-track';
+export { CardAddControl } from './card-add-control/card-add-control';
 export { WeightPricePicker } from './weight-price-picker/weight-price-picker';
 export {
   type WeightMode,

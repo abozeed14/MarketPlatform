@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PricingType, ProductDto, ProductUnit } from '@shared/data-access';
-import { formatAmount, formatCompactPackLabel, formatEgp } from '@shared/utils';
+import { formatAmount, formatCompactPackLabel, formatEgp, formatWeightKgLabel } from '@shared/utils';
 import { ProductCard, ProductLineSnapshot } from './product-card';
 
 const fixedProduct: ProductDto = {
@@ -118,7 +118,7 @@ describe('ProductCard', () => {
     expect(root.querySelector('.wp-tile.on')?.textContent?.trim()).toBe(formatCompactPackLabel(1));
     expect(root.querySelector('.wp-status')?.textContent).toContain('السعر');
     expect(root.querySelector('.wp-status')?.textContent).toContain(formatAmount(180));
-    expect((root.querySelector('.add') as HTMLButtonElement).disabled).toBe(false);
+    expect((root.querySelector('.plus') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('adds a weighed product with the preselected weight in one tap', async () => {
@@ -126,7 +126,7 @@ describe('ProductCard', () => {
     const emitted: { quantity: number; weightKg: number | null }[] = [];
     fixture.componentInstance.quantityChange.subscribe((value) => emitted.push(value));
 
-    (element(fixture).querySelector('.add') as HTMLButtonElement).click();
+    (element(fixture).querySelector('.plus') as HTMLButtonElement).click();
 
     expect(emitted).toEqual([{ quantity: 1, weightKg: 1 }]);
   });
@@ -136,7 +136,7 @@ describe('ProductCard', () => {
     const emitted: { quantity: number; weightKg: number | null }[] = [];
     fixture.componentInstance.quantityChange.subscribe((value) => emitted.push(value));
 
-    (element(fixture).querySelector('.add') as HTMLButtonElement).click();
+    (element(fixture).querySelector('.plus') as HTMLButtonElement).click();
 
     expect(emitted).toEqual([{ quantity: 1, weightKg: null }]);
   });
@@ -149,15 +149,17 @@ describe('ProductCard', () => {
     ]);
     const root = element(fixture);
 
-    expect(root.querySelector('.add')).toBeNull();
-    expect(root.querySelector('.qty')?.textContent?.trim()).toBe('2');
+    // With a value in the cart the control shows a chip (not the `+`) whose
+    // label is the total weight of this selection: 1 kg × 2.
+    expect(root.querySelector('.plus')).toBeNull();
+    expect(root.querySelector('.chip')?.textContent?.trim()).toBe(formatWeightKgLabel(2));
   });
 
   it('sums every line for a fixed product', async () => {
     const fixture = await create(fixedProduct, [{ weightKg: null, quantity: 3 }]);
     const root = element(fixture);
 
-    expect(root.querySelector('.qty')?.textContent?.trim()).toBe('3');
+    expect(root.querySelector('.chip')?.textContent?.trim()).toBe(formatAmount(3));
   });
 
   it('resolves a custom-amount estimate from the discounted per-kg price', async () => {
