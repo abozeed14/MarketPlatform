@@ -69,7 +69,8 @@ export interface OrderAddressRequest {
 
 export interface CreateOrderRequest {
   phone: string;
-  name: string;
+  /** Optional — the only mandatory checkout data is phone + delivery zone. */
+  name?: string | null;
   address: OrderAddressRequest;
   deliveryType: DeliveryType;
   /** Required when `deliveryType` is `Scheduled`, must be null when `Asap`. */

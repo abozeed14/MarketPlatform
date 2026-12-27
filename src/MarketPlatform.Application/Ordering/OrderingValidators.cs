@@ -46,15 +46,18 @@ public sealed class CreateOrderRequestValidator : AbstractValidator<CreateOrderR
         RuleFor(request => request.Phone)
             .Must(phone => PhoneNumberNormalizer.TryNormalizeEgyptianMobile(phone, out _))
             .WithMessage("رقم الهاتف المصري غير صحيح");
-        RuleFor(request => request.Name).NotEmpty().WithMessage("الاسم مطلوب");
         RuleFor(request => request.Items).NotEmpty().WithMessage("السلة فارغة");
         RuleFor(request => request.DeliveryType).IsInEnum().WithMessage("نوع التوصيل غير صحيح");
 
+        // The only mandatory checkout data is phone + delivery zone. Name and the
+        // address details are optional; a saved address (AddressId) and a new
+        // address (ZoneId) are still mutually exclusive.
         RuleFor(request => request.Address)
             .Must(address => address is not null &&
-                ((address.AddressId.HasValue && !address.ZoneId.HasValue && string.IsNullOrWhiteSpace(address.Details)) ||
-                 (!address.AddressId.HasValue && address.ZoneId.HasValue && !string.IsNullOrWhiteSpace(address.Details))))
-            .WithMessage("أدخل عنواناً محفوظاً أو المنطقة وتفاصيل العنوان");
+                (address.AddressId.HasValue
+                    ? !address.ZoneId.HasValue
+                    : address.ZoneId.HasValue))
+            .WithMessage("أدخل عنواناً محفوظاً أو حدّد منطقة التوصيل");
 
         RuleFor(request => request.SlotId)
             .NotNull().When(request => request.DeliveryType == DeliveryType.Scheduled)

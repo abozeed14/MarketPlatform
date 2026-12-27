@@ -68,7 +68,9 @@
 
       <div class="card-meta">
         <span class="who">
-          <b>{{ order.customerName }}</b>
+          @if (order.customerName) {
+            <b>{{ order.customerName }}</b>
+          }
           <small dir="ltr">{{ order.customerPhone }}</small>
         </span>
         <span class="tags">

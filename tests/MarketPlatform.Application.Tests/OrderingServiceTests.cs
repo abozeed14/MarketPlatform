@@ -175,6 +175,69 @@ public sealed class OrderingServiceTests
     }
 
     [Fact]
+    public async Task GuestOrderWithoutNameSucceeds()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var request = Request(data.Product.Id);
+        request.Name = null;
+
+        var result = await CreateService(database).CreateOrderAsync(request, null);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        var order = await database.Orders.SingleAsync(
+            candidate => candidate.OrderNumber == result.Value!.OrderNumber);
+        // The name is stored honestly (empty), never invented.
+        Assert.Equal(string.Empty, order.CustomerNameSnapshot);
+        Assert.Equal(request.Phone, order.CustomerPhoneSnapshot);
+    }
+
+    [Fact]
+    public async Task GuestOrderWithoutAddressDetailsSucceeds()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var request = Request(data.Product.Id);
+        request.Address.Details = null;
+
+        var result = await CreateService(database).CreateOrderAsync(request, null);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(request.Address.ZoneId, result.Value!.Address.ZoneId);
+        Assert.Empty(result.Value.Address.Details);
+    }
+
+    [Fact]
+    public async Task GuestOrderWithoutPhoneIsRejected()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var request = Request(data.Product.Id);
+        request.Phone = string.Empty;
+
+        var result = await CreateService(database).CreateOrderAsync(request, null);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", result.ErrorCode);
+        Assert.Empty(await database.Orders.ToListAsync());
+    }
+
+    [Fact]
+    public async Task GuestOrderWithoutZoneIsRejected()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var request = Request(data.Product.Id);
+        request.Address = new OrderAddressRequest { ZoneId = null, Details = "Some details" };
+
+        var result = await CreateService(database).CreateOrderAsync(request, null);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", result.ErrorCode);
+        Assert.Empty(await database.Orders.ToListAsync());
+    }
+
+    [Fact]
     public async Task EleventhScheduledOrderForSlotReturnsSlotFull()
     {
         var databaseName = Guid.NewGuid().ToString();

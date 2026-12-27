@@ -20,7 +20,6 @@ public sealed partial class OrderingService
         CancellationToken cancellationToken = default)
     {
         if (!TryNormalizePhone(request.Phone, out var phone) ||
-            string.IsNullOrWhiteSpace(request.Name) ||
             request.Items.Count == 0)
             return ValidationFailure<OrderDto>("بيانات الطلب غير صحيحة");
         if (request.DeliveryType == DeliveryType.Asap && request.SlotId.HasValue ||
@@ -53,11 +52,11 @@ public sealed partial class OrderingService
                 customer = new Customer
                 {
                     Phone = phone,
-                    Name = request.Name.Trim(),
+                    Name = (request.Name ?? string.Empty).Trim(),
                     IsGuest = true
                 };
             }
-            customerName = request.Name.Trim();
+            customerName = (request.Name ?? string.Empty).Trim();
         }
 
         var addressResult = await ResolveAddressAsync(
@@ -314,9 +313,10 @@ public sealed partial class OrderingService
                 null);
         }
 
-        if (addressRequest.ZoneId is null || string.IsNullOrWhiteSpace(addressRequest.Details))
-            return (null, null, ValidationFailure<OrderDto>("أدخل المنطقة وتفاصيل العنوان"));
+        if (addressRequest.ZoneId is null)
+            return (null, null, ValidationFailure<OrderDto>("حدّد منطقة التوصيل"));
 
+        var details = (addressRequest.Details ?? string.Empty).Trim();
         var zone = await _db.Zones.FirstOrDefaultAsync(
             candidate => candidate.Id == addressRequest.ZoneId && candidate.IsActive,
             cancellationToken);
@@ -341,13 +341,13 @@ public sealed partial class OrderingService
             {
                 CustomerId = customer!.Id,
                 ZoneId = zone.Id,
-                Details = addressRequest.Details.Trim(),
+                Details = details,
                 IsDefault = false
             });
         }
 
         return (
-            new OrderAddressSnapshot(null, zone.Id, zone.Name, addressRequest.Details.Trim()),
+            new OrderAddressSnapshot(null, zone.Id, zone.Name, details),
             zone,
             null);
     }

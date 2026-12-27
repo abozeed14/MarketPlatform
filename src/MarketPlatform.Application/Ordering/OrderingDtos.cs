@@ -56,7 +56,8 @@ public sealed class OrderAddressRequest
 public sealed class CreateOrderRequest
 {
     public string Phone { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    /// <summary>Optional: the only mandatory checkout data is phone + delivery zone.</summary>
+    public string? Name { get; set; }
     public OrderAddressRequest Address { get; set; } = new();
     public DeliveryType DeliveryType { get; set; }
     public int? SlotId { get; set; }

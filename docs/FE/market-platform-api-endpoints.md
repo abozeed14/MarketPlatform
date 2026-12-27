@@ -388,8 +388,8 @@ Lists delivery zones for checkout, **active zones only** (`activeOnly: true`).
 Creates an order, reserves a slot for scheduled delivery, computes totals, creates a `Payment` row (`Status: Pending`, `AmountDue = total`, `AmountCollected = 0` — **cash on delivery only**), and **empties the caller's cart** (registered cart by `CustomerId`, guest cart by phone). Order number: **`MP-{year}-{6-digit sequence}`**.
 - **Request body — `CreateOrderRequest`:**
   - `Phone: string` (required) — must be a valid Egyptian mobile.
-  - `Name: string` (required, non-empty).
-  - `Address: OrderAddressRequest { AddressId: int?, ZoneId: int?, Details: string? }` (required) — **exactly one of**: saved address (`AddressId` set, `ZoneId` null, `Details` blank) **or** new address (`AddressId` null, `ZoneId` set, `Details` non-blank). Anything else → 400 `VALIDATION_ERROR` ("أدخل عنواناً محفوظاً أو المنطقة وتفاصيل العنوان").
+  - `Name: string?` — **optional**; trimmed when supplied. A missing/blank name stores an empty name snapshot (this closes the old UI/API mismatch); admin and order views fall back to the phone as the identifier. The only mandatory checkout data is **phone + delivery zone**.
+  - `Address: OrderAddressRequest { AddressId: int?, ZoneId: int?, Details: string? }` (required) — **exactly one of**: saved address (`AddressId` set, `ZoneId` null) **or** new address (`AddressId` null, `ZoneId` set). `Details` is **optional** and stored honestly (empty/null when omitted — never a placeholder). Anything else → 400 `VALIDATION_ERROR` ("أدخل عنواناً محفوظاً أو حدّد منطقة التوصيل").
   - `DeliveryType: enum` (required, must be a valid enum value: `Asap` or `Scheduled`).
   - `SlotId: int?` — **required when `Scheduled`, must be null when `Asap`** → else 400 `VALIDATION_ERROR`.
   - `Items: CartItemRequest[]` (required, non-empty; each item validated by `CartItemRequestValidator` — `ProductId > 0`, `Quantity > 0`, `WeightKg > 0` if present, `ItemNote` ≤ 200 chars).
@@ -404,7 +404,7 @@ Creates an order, reserves a slot for scheduled delivery, computes totals, creat
   - Totals: `EstimatedSubtotal` = Σ estimated lines; `DeliveryFee` = zone fee, or **0 if free delivery is enabled in StoreSettings and subtotal ≥ `FreeDeliveryThreshold`**; `EstimatedTotal = subtotal + fee`. If no `StoreSettings` row exists → 500 `INTERNAL_ERROR`. New order `Status = PendingConfirmation` (default), `FinalTotal = null` if any item is weighed, otherwise `= total`. `ScheduledFor` = slot start (UTC) for scheduled, `null` for ASAP.
 - **Frontend must know:** the order's `Items` come **from the request body, not from the cart** — the frontend must send the items explicitly; the cart is only cleared afterwards. There is no OTP step at checkout.
 - **Response:** **201**, `Data = OrderDto` (see shape above).
-- **Errors:** 400 `VALIDATION_ERROR` (phone/name/items/address/slot-type mismatches); 404 `NOT_FOUND` (registered account missing); 400 `SLOT_UNAVAILABLE`; 409 `SLOT_FULL`; 409 `PRODUCT_UNAVAILABLE`; 409 `ADDRESS_LIMIT_REACHED`; 500 `INTERNAL_ERROR`; 403 `FORBIDDEN` (non-Customer token).
+- **Errors:** 400 `VALIDATION_ERROR` (phone/items/address/slot-type mismatches); 404 `NOT_FOUND` (registered account missing); 400 `SLOT_UNAVAILABLE`; 409 `SLOT_FULL`; 409 `PRODUCT_UNAVAILABLE`; 409 `ADDRESS_LIMIT_REACHED`; 500 `INTERNAL_ERROR`; 403 `FORBIDDEN` (non-Customer token).
 
 ### 4.3 GET `/api/v1/orders/available-slots?date=YYYY-MM-DD` — Public
 Returns bookable slots for one date. It **creates missing slot instances on the fly** for all active templates for that date (inside a transaction with a template lock).
