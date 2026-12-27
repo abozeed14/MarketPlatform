@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { PricingType, ProductDto, ProductUnit } from '@shared/data-access';
+import { PricingType, ProductDto, ProductUnit, SelectionMode } from '@shared/data-access';
 import { formatAmount, formatCompactPackLabel, formatEgp, formatWeightKgLabel } from '@shared/utils';
-import { ProductCard, ProductLineSnapshot } from './product-card';
+import { ProductCard, ProductCardQuantityChange, ProductLineSnapshot } from './product-card';
 
 const fixedProduct: ProductDto = {
   id: 1,
@@ -123,29 +123,33 @@ describe('ProductCard', () => {
 
   it('adds a weighed product with the preselected weight in one tap', async () => {
     const fixture = await create(weighedPresets);
-    const emitted: { quantity: number; weightKg: number | null }[] = [];
+    const emitted: ProductCardQuantityChange[] = [];
     fixture.componentInstance.quantityChange.subscribe((value) => emitted.push(value));
 
     (element(fixture).querySelector('.plus') as HTMLButtonElement).click();
 
-    expect(emitted).toEqual([{ quantity: 1, weightKg: 1 }]);
+    expect(emitted).toEqual([
+      { quantity: 1, weightKg: 1, selectionMode: SelectionMode.Weight, selectionUnitValue: 1 },
+    ]);
   });
 
-  it('adds a fixed product with a null weight', async () => {
+  it('adds a fixed product as a piece selection', async () => {
     const fixture = await create(fixedProduct);
-    const emitted: { quantity: number; weightKg: number | null }[] = [];
+    const emitted: ProductCardQuantityChange[] = [];
     fixture.componentInstance.quantityChange.subscribe((value) => emitted.push(value));
 
     (element(fixture).querySelector('.plus') as HTMLButtonElement).click();
 
-    expect(emitted).toEqual([{ quantity: 1, weightKg: null }]);
+    expect(emitted).toEqual([
+      { quantity: 1, weightKg: null, selectionMode: SelectionMode.Piece, selectionUnitValue: 1 },
+    ]);
   });
 
   it('shows the quantity of the line matching the selected weight only', async () => {
     // Two independent lines: 1 kg and a custom 0.28 kg. The card is on 1 kg.
     const fixture = await create(weighedPresets, [
-      { weightKg: 1, quantity: 2 },
-      { weightKg: 0.28, quantity: 5 },
+      { weightKg: 1, quantity: 2, selectionMode: SelectionMode.Weight, selectionUnitValue: 1 },
+      { weightKg: 0.28, quantity: 5, selectionMode: SelectionMode.Weight, selectionUnitValue: 0.28 },
     ]);
     const root = element(fixture);
 
@@ -156,7 +160,9 @@ describe('ProductCard', () => {
   });
 
   it('sums every line for a fixed product', async () => {
-    const fixture = await create(fixedProduct, [{ weightKg: null, quantity: 3 }]);
+    const fixture = await create(fixedProduct, [
+      { weightKg: null, quantity: 3, selectionMode: SelectionMode.Piece, selectionUnitValue: 1 },
+    ]);
     const root = element(fixture);
 
     expect(root.querySelector('.chip')?.textContent?.trim()).toBe(formatAmount(3));

@@ -902,6 +902,13 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<int?>("SelectionMode")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("SelectionUnitValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 

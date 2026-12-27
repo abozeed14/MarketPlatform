@@ -11,6 +11,16 @@
   }
 }
 
+/*
+ * The cart reuses the card's add control, so the stepper the shopper learned on
+ * a product card works identically on a cart line. The card floats it over the
+ * image (inline-end); on a cart line it sits under the line name, so it aligns
+ * to the line's start edge instead.
+ */
+.stepper-slot mp-card-add-control {
+  justify-content: flex-start;
+}
+
 .totals .trow.grand .est {
   margin-inline-start: 4px;
 }

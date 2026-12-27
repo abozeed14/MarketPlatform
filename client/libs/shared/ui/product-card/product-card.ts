@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { LucideAngularModule, Clock, ShoppingBag } from 'lucide-angular';
-import { PricingType, ProductDto } from '@shared/data-access';
+import { PricingType, ProductDto, SelectionMode } from '@shared/data-access';
 import { formatAmount, formatEgp, formatUnitLabel, formatWeightKgLabel } from '@shared/utils';
 import { CardAddControl } from '../card-add-control/card-add-control';
 import { provideIcons } from '../lucide-icons';
@@ -10,6 +10,7 @@ import {
   defaultPick,
   isPickValid,
   parseAmount,
+  pickSelection,
   pickWeightKg,
 } from '../weight-price-picker/weighed-selection';
 
@@ -19,13 +20,20 @@ export type ProductCardSize = 'grid' | 'rail';
 export interface ProductLineSnapshot {
   weightKg: number | null;
   quantity: number;
+  /** How the line was picked, so the card matches the exact selection. */
+  selectionMode: SelectionMode;
+  selectionUnitValue: number;
 }
 
 /** What the card's stepper asks the parent to do for the current choice. */
 export interface ProductCardQuantityChange {
   quantity: number;
-  /** The chosen weight for a weighed product; `null` for a fixed one. */
+  /** The chosen per-unit weight; `null` for a fixed product. Display only. */
   weightKg: number | null;
+  /** How the customer picked the unit: piece, kg weight, or EGP amount. */
+  selectionMode: SelectionMode;
+  /** The unit value: `1` for a piece, the chosen kg, or the chosen EGP amount. */
+  selectionUnitValue: number;
 }
 
 /**
@@ -105,16 +113,28 @@ export class ProductCard {
     return pick === null ? true : isPickValid(this.product(), pick);
   });
 
-  /** The quantity of the line matching the current choice (all lines when fixed). */
+  /** The selection the current choice writes to the cart; `null` when unusable. */
+  protected readonly currentSelection = computed<{
+    mode: SelectionMode;
+    unitValue: number;
+  } | null>(() => {
+    const product = this.product();
+    if (!this.isWeighed()) return { mode: SelectionMode.Piece, unitValue: 1 };
+    const pick = this.effectivePick();
+    return pick ? pickSelection(product, pick) : null;
+  });
+
+  /** The quantity of the line matching the current selection. */
   protected readonly currentQuantity = computed(() => {
     const lines = this.lines();
-    if (!this.isWeighed()) {
-      return lines.reduce((total, line) => total + line.quantity, 0);
-    }
-    const weight = this.selectedWeightKg();
-    if (weight === null) return 0;
+    const selection = this.currentSelection();
+    if (selection === null) return 0;
     return lines
-      .filter((line) => line.weightKg !== null && Math.abs(line.weightKg - weight) < 0.0001)
+      .filter(
+        (line) =>
+          line.selectionMode === selection.mode &&
+          Math.abs(line.selectionUnitValue - selection.unitValue) < 0.0001,
+      )
       .reduce((total, line) => total + line.quantity, 0);
   });
 
@@ -163,7 +183,14 @@ export class ProductCard {
   }
 
   protected emitQuantity(quantity: number): void {
-    this.quantityChange.emit({ quantity, weightKg: this.selectedWeightKg() });
+    const selection = this.currentSelection();
+    if (selection === null) return;
+    this.quantityChange.emit({
+      quantity,
+      weightKg: this.selectedWeightKg(),
+      selectionMode: selection.mode,
+      selectionUnitValue: selection.unitValue,
+    });
   }
 
   protected onOpen(): void {

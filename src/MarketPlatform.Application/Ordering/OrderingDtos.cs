@@ -6,13 +6,24 @@ public sealed record CartItemRequest(
     int ProductId,
     int Quantity,
     decimal? WeightKg = null,
-    string? ItemNote = null);
+    string? ItemNote = null,
+    SelectionMode? SelectionMode = null,
+    decimal? SelectionUnitValue = null);
 
 public sealed record UpdateCartItemRequest(
     int Quantity,
     decimal? WeightKg = null,
-    string? ItemNote = null);
+    string? ItemNote = null,
+    SelectionMode? SelectionMode = null,
+    decimal? SelectionUnitValue = null);
 
+/// <summary>
+/// One cart line. <see cref="WeightKg"/> is the per-unit weight (the weight a
+/// single unit adds); <see cref="TotalWeightKg"/> is the whole line
+/// (<c>WeightKg × Quantity</c>). <see cref="SelectionMode"/> /
+/// <see cref="SelectionUnitValue"/> carry how the customer chose the line so the
+/// client renders count / weight / amount without deriving amounts itself.
+/// </summary>
 public sealed record CartItemDto(
     int Id,
     int ProductId,
@@ -23,7 +34,11 @@ public sealed record CartItemDto(
     int Quantity,
     decimal? WeightKg,
     string? ItemNote,
-    decimal EstimatedLineTotal);
+    decimal EstimatedLineTotal,
+    SelectionMode SelectionMode,
+    decimal SelectionUnitValue,
+    decimal? TotalWeightKg,
+    decimal? MaxWeightKg);
 
 public sealed record CartDto(
     IReadOnlyList<CartItemDto> Items,

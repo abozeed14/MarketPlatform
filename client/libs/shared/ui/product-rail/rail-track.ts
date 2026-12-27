@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LucideAngularModule, ChevronRight } from 'lucide-angular';
-import { ProductDto } from '@shared/data-access';
+import { ProductDto, SelectionMode } from '@shared/data-access';
 import { ProductCard, ProductLineSnapshot } from '../product-card/product-card';
 import { WeightPricePick } from '../weight-price-picker/weighed-selection';
 import { provideIcons } from '../lucide-icons';
@@ -47,6 +47,8 @@ export class RailTrack {
     productId: number;
     quantity: number;
     weightKg: number | null;
+    selectionMode: SelectionMode;
+    selectionUnitValue: number;
   }>();
   readonly pickChange = output<{ productId: number; pick: WeightPricePick }>();
   readonly open = output<ProductDto>();

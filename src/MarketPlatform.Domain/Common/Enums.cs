@@ -13,6 +13,13 @@ public enum PaymentStatus { Pending, Paid, Failed } // Paid only after cash is a
 public enum DeliveryType { Asap, Scheduled }
 public enum PricingType { Fixed, Weighed }
 
+/// <summary>
+/// How the customer picked a cart line: a plain piece count, a weight in kg, or
+/// an amount in EGP. Cart-only metadata — the order snapshot keeps using
+/// weight/price exactly as before.
+/// </summary>
+public enum SelectionMode { Piece = 0, Weight = 1, Amount = 2 }
+
 /// <summary>How an order is paid. Only cash on delivery exists in the MVP.</summary>
 public enum PaymentMethod { CashOnDelivery = 0 }
 

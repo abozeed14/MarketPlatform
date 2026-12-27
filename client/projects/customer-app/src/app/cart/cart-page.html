@@ -55,15 +55,16 @@
         <div class="crow-info">
           <span class="crow-name">{{ item.productName }}</span>
           <span class="crow-meta">
+            {{ metaText(item) }}
             @if (isWeighed(item)) {
-              {{ weightLabel(item) }} <span class="est">سعر تقديري</span>
-            } @else {
-              {{ unitPriceText(item) }}
+              <span class="est">سعر تقديري</span>
             }
           </span>
           <span class="stepper-slot">
-            <mp-quantity-stepper
-              [quantity]="quantities()[item.id]"
+            <mp-card-add-control
+              [quantity]="item.quantity"
+              [max]="maxUnits(item)"
+              [valueLabel]="valueLabel(item)"
               [label]="item.productName"
               [disabled]="busyItemId() === item.id"
               (quantityChange)="onQuantityChange(item, $event)"

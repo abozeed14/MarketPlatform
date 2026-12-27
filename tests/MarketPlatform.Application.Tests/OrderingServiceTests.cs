@@ -746,6 +746,205 @@ public sealed class OrderingServiceTests
     }
 
     [Fact]
+    public async Task SameModeAndUnitIncrementsOneLine()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, weighed: true);
+        var service = CreateService(database);
+        const string phone = "+201012345678";
+
+        await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Weight, 0.25m));
+        var cart = await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Weight, 0.25m));
+
+        Assert.True(cart.IsSuccess, cart.ErrorMessage);
+        var item = Assert.Single(cart.Value!.Items);
+        Assert.Equal(2, item.Quantity);
+        Assert.Equal(SelectionMode.Weight, item.SelectionMode);
+        Assert.Equal(0.25m, item.SelectionUnitValue);
+        Assert.Equal(0.25m, item.WeightKg);
+        Assert.Equal(0.5m, item.TotalWeightKg);
+        Assert.Equal(50m, item.EstimatedLineTotal);
+    }
+
+    [Fact]
+    public async Task DifferentUnitCreatesSecondLine()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, weighed: true);
+        var service = CreateService(database);
+        const string phone = "+201012345678";
+
+        await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Weight, 0.25m));
+        var cart = await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Weight, 0.5m));
+
+        Assert.True(cart.IsSuccess, cart.ErrorMessage);
+        Assert.Equal(2, cart.Value!.Items.Count);
+        Assert.Contains(cart.Value.Items, item => item.SelectionUnitValue == 0.25m);
+        Assert.Contains(cart.Value.Items, item => item.SelectionUnitValue == 0.5m);
+    }
+
+    [Fact]
+    public async Task DifferentModeCreatesSecondLine()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, weighed: true);
+        var service = CreateService(database);
+        const string phone = "+201012345678";
+
+        await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Weight, 0.25m));
+        var cart = await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Amount, 50m));
+
+        Assert.True(cart.IsSuccess, cart.ErrorMessage);
+        Assert.Equal(2, cart.Value!.Items.Count);
+        Assert.Contains(cart.Value.Items, item => item.SelectionMode == SelectionMode.Weight);
+        var amountLine = Assert.Single(
+            cart.Value.Items, item => item.SelectionMode == SelectionMode.Amount);
+        Assert.Equal(50m, amountLine.SelectionUnitValue);
+        Assert.Equal(0.5m, amountLine.WeightKg);
+        Assert.Equal(50m, amountLine.EstimatedLineTotal);
+    }
+
+    [Fact]
+    public async Task AmountLineTotalsStayExact()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, weighed: true);
+        // 120 EGP/kg does not divide 50 evenly, so a derived weight × price
+        // would drift (0.42 × 120 = 50.4) — the amount line must stay exact.
+        data.Product.PricePerUnit = 120m;
+        await database.SaveChangesAsync();
+        var service = CreateService(database);
+        const string phone = "+201012345678";
+
+        var added = await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Amount, 50m));
+        Assert.True(added.IsSuccess, added.ErrorMessage);
+        var line = Assert.Single(added.Value!.Items);
+        Assert.Equal(50m, line.EstimatedLineTotal);
+        Assert.Equal(0.42m, line.WeightKg);
+
+        var updated = await service.UpdateCartItemAsync(
+            null, phone, line.Id, new UpdateCartItemRequest(2));
+
+        Assert.True(updated.IsSuccess, updated.ErrorMessage);
+        var bumped = Assert.Single(updated.Value!.Items);
+        Assert.Equal(2, bumped.Quantity);
+        Assert.Equal(100m, bumped.EstimatedLineTotal);
+        Assert.Equal(0.84m, bumped.TotalWeightKg);
+    }
+
+    [Fact]
+    public async Task WeightBeyondMaxIsRejected()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, weighed: true);
+        data.Product.MaxWeightKg = 1m;
+        await database.SaveChangesAsync();
+        var service = CreateService(database);
+        const string phone = "+201012345678";
+
+        var cart = await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Weight, 2m));
+
+        Assert.False(cart.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", cart.ErrorCode);
+        Assert.Contains("الوزن", cart.ErrorMessage);
+        Assert.Empty(await database.CartItems.ToListAsync());
+    }
+
+    [Fact]
+    public async Task LegacyWeighedRowWithoutSelectionRendersAsWeight()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, weighed: true);
+        const string phone = "+201012345678";
+        database.Carts.Add(new Cart
+        {
+            GuestPhone = phone,
+            Items =
+            {
+                new CartItem
+                {
+                    ProductId = data.Product.Id,
+                    Qty = 2,
+                    RequestedWeightKg = 0.3m,
+                    EstimatedPrice = 60m
+                }
+            }
+        });
+        await database.SaveChangesAsync();
+        var service = CreateService(database);
+
+        var cart = await service.GetCartAsync(null, phone);
+
+        Assert.True(cart.IsSuccess, cart.ErrorMessage);
+        var item = Assert.Single(cart.Value!.Items);
+        Assert.Equal(SelectionMode.Weight, item.SelectionMode);
+        Assert.Equal(0.3m, item.SelectionUnitValue);
+        Assert.Equal(0.3m, item.WeightKg);
+        Assert.Equal(0.6m, item.TotalWeightKg);
+        Assert.Equal(60m, item.EstimatedLineTotal);
+    }
+
+    [Fact]
+    public async Task PieceLineCountsPiecesAndMerges()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database);
+        var service = CreateService(database);
+        const string phone = "+201012345678";
+
+        await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Piece));
+        var cart = await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 2, null, null, SelectionMode.Piece));
+
+        Assert.True(cart.IsSuccess, cart.ErrorMessage);
+        var item = Assert.Single(cart.Value!.Items);
+        Assert.Equal(3, item.Quantity);
+        Assert.Equal(SelectionMode.Piece, item.SelectionMode);
+        Assert.Equal(1m, item.SelectionUnitValue);
+        Assert.Null(item.WeightKg);
+        Assert.Null(item.TotalWeightKg);
+        Assert.Equal(300m, item.EstimatedLineTotal);
+    }
+
+    [Fact]
+    public async Task UpdateRejectsWeightBeyondMax()
+    {
+        await using var database = CreateDatabase();
+        var data = await SeedAsync(database, weighed: true);
+        data.Product.MaxWeightKg = 1m;
+        await database.SaveChangesAsync();
+        var service = CreateService(database);
+        const string phone = "+201012345678";
+        var added = await service.AddCartItemAsync(null, phone, new CartItemRequest(
+            data.Product.Id, 1, null, null, SelectionMode.Weight, 0.5m));
+        var line = Assert.Single(added.Value!.Items);
+
+        var updated = await service.UpdateCartItemAsync(null, phone, line.Id,
+            new UpdateCartItemRequest(3, null, null, SelectionMode.Weight, 0.5m));
+
+        Assert.True(updated.IsSuccess, updated.ErrorMessage);
+        var bumped = Assert.Single(updated.Value!.Items);
+        Assert.Equal(3, bumped.Quantity);
+        Assert.Equal(0.5m, bumped.WeightKg);
+        Assert.Equal(1.5m, bumped.TotalWeightKg);
+
+        var rejected = await service.UpdateCartItemAsync(null, phone, line.Id,
+            new UpdateCartItemRequest(1, null, null, SelectionMode.Weight, 2m));
+        Assert.False(rejected.IsSuccess);
+        Assert.Equal("VALIDATION_ERROR", rejected.ErrorCode);
+        Assert.Contains("الوزن", rejected.ErrorMessage);
+    }
+
+    [Fact]
     public async Task CancellingOrderAsStaffRecordsStaffActor()
     {
         await using var database = CreateDatabase();

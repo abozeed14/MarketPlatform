@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { PricingType, ProductDto } from '@shared/data-access';
+import { PricingType, ProductDto, SelectionMode } from '@shared/data-access';
 import { ProductLineSnapshot } from '../product-card/product-card';
 import { WeightPricePick } from '../weight-price-picker/weighed-selection';
 import { RailTrack } from './rail-track';
@@ -35,6 +35,8 @@ export class ProductRail {
     productId: number;
     quantity: number;
     weightKg: number | null;
+    selectionMode: SelectionMode;
+    selectionUnitValue: number;
   }>();
   readonly pickChange = output<{ productId: number; pick: WeightPricePick }>();
   readonly open = output<ProductDto>();

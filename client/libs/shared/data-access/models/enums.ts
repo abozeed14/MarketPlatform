@@ -11,6 +11,16 @@ export enum PricingType {
   Weighed = 1,
 }
 
+/**
+ * How the customer picked a cart line: a plain piece count, a weight in kg, or
+ * an amount in EGP. Mirrors `MarketPlatform.Domain.Common.SelectionMode`.
+ */
+export enum SelectionMode {
+  Piece = 0,
+  Weight = 1,
+  Amount = 2,
+}
+
 export enum DeliveryType {
   Asap = 0,
   Scheduled = 1,

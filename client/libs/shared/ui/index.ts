@@ -23,6 +23,7 @@ export {
   DEFAULT_MIN_WEIGHT_KG,
   defaultPick,
   isPickValid,
+  pickSelection,
   pickWeightKg,
 } from './weight-price-picker/weighed-selection';
 export { HeroCarousel, type HeroSlide } from './hero-carousel/hero-carousel';

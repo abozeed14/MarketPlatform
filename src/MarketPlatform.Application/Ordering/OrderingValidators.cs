@@ -13,6 +13,12 @@ public sealed class CartItemRequestValidator : AbstractValidator<CartItemRequest
         RuleFor(request => request.WeightKg).GreaterThan(0).When(request => request.WeightKg.HasValue)
             .WithMessage("الوزن يجب أن يكون أكبر من صفر");
         RuleFor(request => request.ItemNote).MaximumLength(200).WithMessage("ملاحظة المنتج لا تتجاوز 200 حرف");
+        RuleFor(request => request.SelectionMode).IsInEnum()
+            .When(request => request.SelectionMode.HasValue)
+            .WithMessage("طريقة الاختيار غير صحيحة");
+        RuleFor(request => request.SelectionUnitValue).GreaterThan(0)
+            .When(request => request.SelectionUnitValue.HasValue)
+            .WithMessage("قيمة الاختيار يجب أن تكون أكبر من صفر");
     }
 }
 
@@ -24,6 +30,12 @@ public sealed class UpdateCartItemRequestValidator : AbstractValidator<UpdateCar
         RuleFor(request => request.WeightKg).GreaterThan(0).When(request => request.WeightKg.HasValue)
             .WithMessage("الوزن يجب أن يكون أكبر من صفر");
         RuleFor(request => request.ItemNote).MaximumLength(200).WithMessage("ملاحظة المنتج لا تتجاوز 200 حرف");
+        RuleFor(request => request.SelectionMode).IsInEnum()
+            .When(request => request.SelectionMode.HasValue)
+            .WithMessage("طريقة الاختيار غير صحيحة");
+        RuleFor(request => request.SelectionUnitValue).GreaterThan(0)
+            .When(request => request.SelectionUnitValue.HasValue)
+            .WithMessage("قيمة الاختيار يجب أن تكون أكبر من صفر");
     }
 }
 

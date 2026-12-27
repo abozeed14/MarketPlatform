@@ -7,12 +7,19 @@ import {
   CartService,
   OrdersService,
   PricingType,
+  SelectionMode,
   ZoneDto,
   apiErrorDetail,
   toUserMessage,
 } from '@shared/data-access';
-import { QuantityStepper, provideIcons } from '@shared/ui';
-import { formatEgp, formatWeighedLineLabel, isEgyptianMobile } from '@shared/utils';
+import { CardAddControl, provideIcons } from '@shared/ui';
+import {
+  formatAmount,
+  formatApproxWeightKg,
+  formatEgp,
+  formatWeightKgLabel,
+  isEgyptianMobile,
+} from '@shared/utils';
 import { LucideAngularModule, ShoppingBag, ShoppingCart } from 'lucide-angular';
 
 /**
@@ -28,7 +35,7 @@ import { LucideAngularModule, ShoppingBag, ShoppingCart } from 'lucide-angular';
  */
 @Component({
   selector: 'mp-cart-page',
-  imports: [RouterLink, QuantityStepper, LucideAngularModule],
+  imports: [RouterLink, CardAddControl, LucideAngularModule],
   providers: [provideIcons({ ShoppingBag, ShoppingCart })],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
@@ -63,10 +70,6 @@ export class CartPage {
     () => !this.isRegistered() && this.guestPhone() === null,
   );
 
-  protected readonly quantities = computed<Record<number, number>>(() =>
-    Object.fromEntries(this.cart().items.map((item) => [item.id, item.quantity])),
-  );
-
   protected readonly subtotalText = computed(() => formatEgp(this.cart().estimatedTotal));
 
   protected readonly selectedZone = computed(
@@ -98,16 +101,52 @@ export class CartPage {
     if (this.isRegistered() || this.guestPhone() !== null) this.loadCart();
   }
 
-  protected weightLabel(item: CartItemDto): string {
-    return item.weightKg !== null ? formatWeighedLineLabel(item.weightKg) : '';
-  }
-
   protected isWeighed(item: CartItemDto): boolean {
     return item.pricingType === PricingType.Weighed;
   }
 
-  protected unitPriceText(item: CartItemDto): string {
+  /**
+   * The line's per-unit detail under the name: the piece price, the chosen
+   * unit weight («½ كيلو»), or the approximate weight an EGP amount buys
+   * («≈ ٠٫٤٢ كجم»).
+   */
+  protected metaText(item: CartItemDto): string {
+    if (item.selectionMode === SelectionMode.Amount) {
+      const totalWeight = item.totalWeightKg ?? item.weightKg ?? 0;
+      return totalWeight > 0 ? `≈ ${formatApproxWeightKg(totalWeight)}` : '';
+    }
+    if (item.selectionMode === SelectionMode.Weight) {
+      return formatWeightKgLabel(item.selectionUnitValue);
+    }
     return formatEgp(item.pricePerUnit);
+  }
+
+  /**
+   * The stepper's value, formatted exactly like the card's: the piece count,
+   * the whole line's weight («½ كيلو»…) or the whole line's amount
+   * («١٠٠ جنيه»…).
+   */
+  protected valueLabel(item: CartItemDto): string {
+    if (item.selectionMode === SelectionMode.Amount) {
+      return `${formatAmount(item.selectionUnitValue * item.quantity)} جنيه`;
+    }
+    if (item.selectionMode === SelectionMode.Weight) {
+      const totalWeight = item.totalWeightKg ?? item.selectionUnitValue * item.quantity;
+      return formatWeightKgLabel(totalWeight);
+    }
+    return formatAmount(item.quantity);
+  }
+
+  /**
+   * The highest number of units the line may hold before it pushes the line's
+   * weight past the product's cap — so `+` can never request an over-max weight.
+   */
+  protected maxUnits(item: CartItemDto): number {
+    if (item.selectionMode === SelectionMode.Piece) return 99;
+    const unitWeight = item.weightKg;
+    if (unitWeight === null || unitWeight <= 0) return 99;
+    const maxWeight = item.maxWeightKg && item.maxWeightKg > 0 ? item.maxWeightKg : 10;
+    return Math.max(1, Math.floor(maxWeight / unitWeight));
   }
 
   protected lineTotalText(item: CartItemDto): string {
@@ -149,11 +188,14 @@ export class CartPage {
     if (quantity === item.quantity) return;
 
     this.busyItemId.set(item.id);
-    // The note is always echoed: omitting it would clear it server-side.
+    // The selection is re-stated so the server recomputes weight and estimate
+    // from it (never a client-side amount); the note is echoed because
+    // omitting it would clear it server-side.
     this.cartService
       .updateItem(item.id, {
         quantity,
-        weightKg: item.weightKg,
+        selectionMode: item.selectionMode,
+        selectionUnitValue: item.selectionUnitValue,
         itemNote: item.itemNote,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
