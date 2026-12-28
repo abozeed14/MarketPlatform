@@ -12,7 +12,11 @@
 
 <div class="discover" #discovery>
   @if (categories().length) {
-    <section class="catstrip" aria-label="تصفح حسب القسم">
+    <section class="catstrip" aria-label="تصفح الأقسام">
+      <div class="catstrip-head">
+        <h2 class="catstrip-title">تصفح الأقسام</h2>
+        <a class="catstrip-all" routerLink="/categories">عرض الكل</a>
+      </div>
       <div class="catstrip-track">
         @for (category of categories(); track category.id) {
           <button

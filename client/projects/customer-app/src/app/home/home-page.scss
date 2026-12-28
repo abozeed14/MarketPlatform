@@ -1,7 +1,8 @@
 // Home discovery layout. The hero and the three rails own their own styles; this
 // file adds the categories strip (a rail-style horizontal scroller that peeks at
-// the edge) and the closing "تصفح كل الأقسام" card. Section/state classes come
-// from the shared browse styles.
+// the edge, with a «تصفح الأقسام» heading and a «عرض الكل» link) and the closing
+// "تصفح كل الأقسام" card. Section/state classes come from the shared browse
+// styles.
 
 .discover {
   display: block;
@@ -9,7 +10,33 @@
 
 /* ── Categories strip ───────────────────────────────────────────────────── */
 .catstrip {
-  margin-block-start: 16px;
+  margin-block-start: 0;
+}
+
+/* Section heading row, matching the rail headings, with a «عرض الكل» link. */
+.catstrip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+
+.catstrip-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.catstrip-all {
+  flex: none;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .catstrip-track {
