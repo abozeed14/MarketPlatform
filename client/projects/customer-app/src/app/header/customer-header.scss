@@ -13,12 +13,12 @@
 }
 
 .topbar {
-  border-block-start: 4px solid var(--inkblock);
+  // border-block-start: 4px solid var(--inkblock);
   border-block-end: 1.5px solid var(--line);
   /*
    * Fully opaque page surface at every scroll position.
    */
-  background-color: var(--bg);
+  background-color: var(--surface);
 }
 
 .topbar-in {
