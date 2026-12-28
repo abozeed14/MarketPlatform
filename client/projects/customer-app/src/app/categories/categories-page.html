@@ -9,17 +9,10 @@
     <p>جرّب تحدّث الصفحة بعد شويّة.</p>
   </div>
 } @else {
-  <section class="intro" aria-labelledby="cat-intro-title">
-    <span class="eyebrow">
-      <lucide-icon name="layout-grid" [size]="15" [strokeWidth]="2" />
-      دليل التسوق
-    </span>
-    <h1 id="cat-intro-title">جميع أقسام المتجر</h1>
-    <p class="intro-line">
-      اختار القسم اللي محتاجه وتصفح منتجاته الطازجة وعروضه اليومية.
-    </p>
-    <span class="intro-count">{{ categoriesLabel(categories().length) }}</span>
-  </section>
+  <header class="cathead">
+    <h1>جميع أقسام المتجر</h1>
+    <span class="catchip">{{ categoriesLabel(categories().length) }}</span>
+  </header>
 
   <div class="catgrid">
     @for (category of categories(); track category.id) {
@@ -29,20 +22,21 @@
         [attr.aria-label]="category.nameAr + ' — ' + countLabel(category.productCount)"
         (click)="openCategory(category.id)"
       >
-        <span class="catimg">
-          @if (category.imageUrl) {
-            <img [src]="category.imageUrl" [alt]="category.nameAr" loading="lazy" />
-          } @else {
-            <lucide-icon class="catph" name="store" [size]="30" [strokeWidth]="1.6" />
-          }
-        </span>
-        <span class="catbody">
+        @if (category.imageUrl) {
+          <img class="catimg" [src]="category.imageUrl" [alt]="category.nameAr" loading="lazy" />
+        } @else {
+          <span class="catph">
+            <lucide-icon name="store" [size]="30" [strokeWidth]="1.6" />
+          </span>
+        }
+
+        <span class="catnum">{{ countLabel(category.productCount) }}</span>
+
+        <span class="catgrad" aria-hidden="true"></span>
+
+        <span class="catfoot">
           <span class="catname">{{ category.nameAr }}</span>
-          <span class="catcount">{{ countLabel(category.productCount) }}</span>
-        </span>
-        <span class="catshop">
-          تسوق الصنف
-          <lucide-icon name="arrow-left" [size]="16" [strokeWidth]="2" />
+          <lucide-icon class="catarrow" name="chevron-left" [size]="18" [strokeWidth]="2.4" />
         </span>
       </button>
     }
