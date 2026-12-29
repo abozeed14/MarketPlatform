@@ -23,6 +23,8 @@ export {
   DEFAULT_MIN_WEIGHT_KG,
   defaultPick,
   isPickValid,
+  normalizeAmountText,
+  parseAmount,
   pickSelection,
   pickWeightKg,
 } from './weight-price-picker/weighed-selection';

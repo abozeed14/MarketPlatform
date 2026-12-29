@@ -146,12 +146,37 @@
 
         <div class="row-add">
           @if (row.pricingType === weighs) {
-            <button
-              type="button"
-              class="choose"
-              (click)="openProduct(row)"
-              [attr.aria-label]="'اختر وزن ' + row.nameAr"
-            >اختر الوزن</button>
+            <div class="amt">
+              <div class="amt-row">
+                <div class="amt-field">
+                  <input
+                    class="amt-input"
+                    type="text"
+                    inputmode="decimal"
+                    dir="ltr"
+                    autocomplete="off"
+                    placeholder="المبلغ"
+                    [value]="amountFor(row.id)"
+                    [attr.aria-label]="'المبلغ بالجنيه لـ ' + row.nameAr"
+                    (input)="onAmountInput(row.id, $event)"
+                    (keydown.enter)="addAmount(row)"
+                  />
+                  <span class="amt-unit">ج.م</span>
+                </div>
+                <button
+                  type="button"
+                  class="amt-add"
+                  [disabled]="!row.isAvailable"
+                  (click)="addAmount(row)"
+                  [attr.aria-label]="'إضافة ' + row.nameAr + ' بالمبلغ ده'"
+                >إضافة</button>
+              </div>
+              @if (amountHints()[row.id]; as hint) {
+                <span class="amt-hint" role="alert">{{ hint }}</span>
+              } @else if (weighedLines()[row.id]; as inCart) {
+                <span class="amt-note">في السلة: {{ inCart }}</span>
+              }
+            </div>
           } @else {
             <mp-card-add-control
               [quantity]="pieceQuantity(row.id)"

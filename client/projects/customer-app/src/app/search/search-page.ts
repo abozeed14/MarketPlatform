@@ -34,6 +34,8 @@ import {
   CardAddControl,
   GuestPhonePrompt,
   ProductLineSnapshot,
+  normalizeAmountText,
+  parseAmount,
   provideIcons,
 } from '@shared/ui';
 import { formatAmount, formatEgp, formatUnitLabel } from '@shared/utils';
@@ -54,10 +56,11 @@ const MIN_QUERY_LENGTH = 2;
  * "see all results" action hands off to the full paged search on `/products`.
  *
  * Rows reuse the card's add/stepper control for fixed products (adding behaves
- * exactly as it does on a card, through the same `AddToCartService`). The slim
- * suggest row carries no weight options, so a weighed row cannot host the
- * weight/price picker: tapping it opens the product-details screen, which is the
- * same selection flow a weighed card uses — stated here rather than faked.
+ * exactly as it does on a card, through the same `AddToCartService`). A weighed
+ * row carries its own amount (EGP) input and add button: the shopper types the
+ * amount and the product goes straight into the cart as an exact amount line
+ * (the same selection rule a card's custom amount uses), so navigating away is
+ * no longer needed.
  *
  * Recent searches live in `localStorage` (last 8, client-only) and show while
  * the input is empty.
@@ -110,6 +113,22 @@ export class SearchPage {
         selectionMode: item.selectionMode,
         selectionUnitValue: item.selectionUnitValue,
       });
+    }
+    return map;
+  });
+
+  /** The raw amount text the shopper typed per weighed row (product id → text). */
+  protected readonly amounts = signal<Record<number, string>>({});
+  /** The inline validation message per weighed row (empty when the amount is fine). */
+  protected readonly amountHints = signal<Record<number, string>>({});
+
+  /** A short receipt of the amount lines already in the cart, per product. */
+  protected readonly weighedLines = computed<Record<number, string>>(() => {
+    const map: Record<number, string> = {};
+    for (const item of this.cart.cart().items) {
+      if (item.selectionMode !== SelectionMode.Amount) continue;
+      const total = `${formatAmount(item.selectionUnitValue * item.quantity)} جنيه`;
+      map[item.productId] = map[item.productId] ? `${map[item.productId]}، ${total}` : total;
     }
     return map;
   });
@@ -224,6 +243,50 @@ export class SearchPage {
       mode: SelectionMode.Piece,
       unitValue: 1,
     });
+  }
+
+  /** The amount currently typed for a weighed row (Latin digits). */
+  protected amountFor(productId: number): string {
+    return this.amounts()[productId] ?? '';
+  }
+
+  /** Live amount keystrokes — digits kept, invalid characters dropped. */
+  protected onAmountInput(productId: number, event: Event): void {
+    const value = normalizeAmountText((event.target as HTMLInputElement).value);
+    this.amounts.update((map) => ({ ...map, [productId]: value }));
+    // Editing clears any previous hint so it never lingers on a fixed amount.
+    this.amountHints.update((map) => ({ ...map, [productId]: '' }));
+  }
+
+  /**
+   * Adds a weighed product by the amount the shopper typed: one cart line for
+   * that exact EGP amount, using the same selection rule a card uses
+   * (mode `Amount`, unit value = the amount). An empty or unusable amount shows
+   * a gentle inline hint and adds nothing — never a crash, never a silent add.
+   */
+  protected addAmount(row: SearchSuggestDto): void {
+    if (!row.isAvailable) return;
+    const amount = parseAmount(this.amountFor(row.id));
+    if (amount === null || amount <= 0) {
+      this.amountHints.update((map) => ({ ...map, [row.id]: 'اكتب مبلغ صحيح بالجنيه.' }));
+      return;
+    }
+    this.amountHints.update((map) => ({ ...map, [row.id]: '' }));
+    this.addToCart.setQuantity(row.id, this.amountQuantity(row.id, amount) + 1, {
+      mode: SelectionMode.Amount,
+      unitValue: amount,
+    });
+  }
+
+  /** The cart's quantity for one exact amount line (`+1` on each add). */
+  private amountQuantity(productId: number, amount: number): number {
+    return (this.lines()[productId] ?? [])
+      .filter(
+        (line) =>
+          line.selectionMode === SelectionMode.Amount &&
+          Math.abs(line.selectionUnitValue - amount) < 0.0001,
+      )
+      .reduce((total, line) => total + line.quantity, 0);
   }
 
   protected priceText(row: SearchSuggestDto): string {

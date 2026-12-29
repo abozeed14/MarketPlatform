@@ -198,23 +198,103 @@
   flex: none;
   display: flex;
   justify-content: flex-end;
-  inline-size: 104px;
+  min-inline-size: 104px;
 }
 
-// Weighed rows cannot host the weight picker in a slim row, so their control is
-// a button that opens the product screen (the same selection flow a card uses).
-.choose {
-  min-block-size: 40px;
-  padding: 8px 14px;
-  border: 1.5px solid var(--brand);
+/* ── Weighed row: add straight by an EGP amount ─────────────────────────── */
+// The row carries its own amount field + add button, so a weighed product is
+// added without leaving the results (mode Amount, exactly as a card does).
+.amt {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.amt-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.amt-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  inline-size: 60px;
+  block-size: 40px;
+  padding: 0 7px;
+  border: 1.5px solid var(--line);
   border-radius: 12px 12px 12px 4px;
-  background: var(--brand-soft);
-  color: var(--brand-d);
+  background: var(--surface2);
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.amt-field:focus-within {
+  border-color: var(--brand);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.amt-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.amt-input::placeholder {
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.amt-unit {
+  flex: none;
+  color: var(--ink2);
+  font-size: 11px;
+}
+
+.amt-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 40px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font: inherit;
+  font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.amt-add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.amt-hint {
+  color: var(--offer-d);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: end;
+}
+
+.amt-note {
+  color: var(--brand-d);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: end;
 }
 
 /* ── Loading skeleton rows ──────────────────────────────────────────────── */
@@ -371,6 +451,15 @@
 
 @media (max-width: 380px) {
   .row-add {
-    inline-size: 92px;
+    min-inline-size: 92px;
+  }
+
+  .amt-field {
+    inline-size: 54px;
+  }
+
+  .amt-add {
+    padding: 0 9px;
+    font-size: 13px;
   }
 }

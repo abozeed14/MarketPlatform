@@ -36,8 +36,13 @@
 
 // A text action that renders identically on <a> and <button>. The reset below
 // strips the browser's default button chrome (border, background, system font)
-// so a `<button class="linkbtn">` no longer shows a box; anchors keep the same
-// underlined brand look.
+// so a `<button class="linkbtn">` no longer shows a box.
+//
+// No underline at rest: the shared style used to force one, which struck
+// through every `linkbtn` (the search "see all results" link, the cart's
+// "clear", the login links). The brand colour already marks it as a link; the
+// underline is reserved for hover/active, the same quiet-text-button pattern
+// the per-screen overrides already used.
 .linkbtn {
   display: inline-block;
   padding: 8px 4px;
@@ -47,9 +52,14 @@
   font: inherit;
   font-size: 14.5px;
   font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.linkbtn:hover,
+.linkbtn:active {
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 // A disabled action (e.g. "إفراغ السلة" while clearing) reads as disabled,
