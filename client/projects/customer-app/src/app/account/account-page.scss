@@ -304,6 +304,12 @@ a.hist:hover {
   font-size: 14px;
 }
 
+// The track form's own spacing is scoped to the track page, so it does not
+// reach this component; the submit button needs its gap here.
+.guest-track .track-form .btn {
+  margin-top: 14px;
+}
+
 .track-result {
   margin-top: 14px;
 }
