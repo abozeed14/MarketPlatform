@@ -147,21 +147,22 @@
         <div class="row-add">
           @if (row.pricingType === weighs) {
             <div class="amt">
+              <label class="amt-label" [attr.for]="'amt-input-' + row.id">المبلغ بالجنيه</label>
               <div class="amt-row">
                 <div class="amt-field">
                   <input
                     class="amt-input"
+                    [id]="'amt-input-' + row.id"
                     type="text"
                     inputmode="decimal"
                     dir="ltr"
                     autocomplete="off"
-                    placeholder="المبلغ"
+                    placeholder="50"
                     [value]="amountFor(row.id)"
-                    [attr.aria-label]="'المبلغ بالجنيه لـ ' + row.nameAr"
                     (input)="onAmountInput(row.id, $event)"
                     (keydown.enter)="addAmount(row)"
                   />
-                  <span class="amt-unit">ج.م</span>
+                  <span class="amt-unit" aria-hidden="true">ج.م</span>
                 </div>
                 <button
                   type="button"

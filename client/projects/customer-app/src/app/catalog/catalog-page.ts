@@ -131,7 +131,7 @@ export class CatalogPage {
 
   protected readonly countText = computed(() => {
     const total = this.totalCount();
-    return total ? `${formatAmount(total)} منتج · إضافة بضغطة واحدة` : '';
+    return total ? `${formatAmount(total)} منتج` : '';
   });
 
   protected readonly canPrev = computed(() => this.page() > 1);
@@ -234,15 +234,25 @@ export class CatalogPage {
     this.resetAndReload();
   }
 
-  protected toggleAvailable(): void {
+  protected toggleAvailable(event?: Event): void {
     this.availableOnly.update((value) => !value);
     this.resetAndReload();
+    this.revealChip(event);
   }
 
   /** Tapping the active segment deselects it (both types); otherwise selects it. */
-  protected setPricingType(type: PricingType): void {
+  protected setPricingType(type: PricingType, event?: Event): void {
     this.pricingType.update((current) => (current === type ? null : type));
     this.resetAndReload();
+    this.revealChip(event);
+  }
+
+  /** Keeps a just-tapped chip fully visible inside the single scrolling row. */
+  private revealChip(event?: Event): void {
+    (event?.currentTarget as HTMLElement | null)?.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+    });
   }
 
   /**

@@ -29,47 +29,24 @@
 
   @if (hasCategory()) {
     <div class="chips" role="group" aria-label="تصفية وترتيب النتائج">
-      <div class="sort">
-        <button
-          type="button"
-          class="chip chip-sort"
-          [class.on]="sort() !== sortPopular"
-          [attr.aria-haspopup]="'listbox'"
-          [attr.aria-expanded]="sortOpen()"
-          (click)="toggleSort()"
-        >
-          {{ sortLabel() }}
-          <lucide-icon name="chevron-down" [size]="15" [strokeWidth]="2.2" />
-        </button>
-
-        @if (sortOpen()) {
-          <div class="menu-scrim" (click)="closeSort()"></div>
-          <div class="menu" role="listbox" aria-label="ترتيب النتائج">
-            @for (option of sortOptions; track option.value) {
-              <button
-                type="button"
-                class="menu-opt"
-                role="option"
-                [class.on]="sort() === option.value"
-                [attr.aria-selected]="sort() === option.value"
-                (click)="chooseSort(option.value)"
-              >
-                <span>{{ option.label }}</span>
-                @if (sort() === option.value) {
-                  <lucide-icon name="check" [size]="16" [strokeWidth]="2.4" />
-                }
-              </button>
-            }
-          </div>
-        }
-      </div>
+      <button
+        type="button"
+        class="chip chip-sort"
+        [class.on]="sort() !== sortPopular"
+        [attr.aria-haspopup]="'listbox'"
+        [attr.aria-expanded]="sortOpen()"
+        (click)="toggleSort()"
+      >
+        {{ sortLabel() }}
+        <lucide-icon name="chevron-down" [size]="15" [strokeWidth]="2.2" />
+      </button>
 
       <button
         type="button"
         class="chip"
         [class.on]="availableOnly()"
         [attr.aria-pressed]="availableOnly()"
-        (click)="toggleAvailable()"
+        (click)="toggleAvailable($event)"
       >المتاح بس</button>
 
       <div class="chip-seg" [class.on]="pricingType() !== null" role="group" aria-label="نوع المنتج">
@@ -78,17 +55,40 @@
           class="chip-seg-btn"
           [class.on]="pricingType() === pieceType"
           [attr.aria-pressed]="pricingType() === pieceType"
-          (click)="setPricingType(pieceType)"
+          (click)="setPricingType(pieceType, $event)"
         >قطعة</button>
         <button
           type="button"
           class="chip-seg-btn"
           [class.on]="pricingType() === weighedType"
           [attr.aria-pressed]="pricingType() === weighedType"
-          (click)="setPricingType(weighedType)"
+          (click)="setPricingType(weighedType, $event)"
         >بالوزن</button>
       </div>
     </div>
+
+    <!-- The menu lives outside the scrolling row so the row can clip its own
+         overflow without clipping the menu that pops below it. -->
+    @if (sortOpen()) {
+      <div class="menu-scrim" (click)="closeSort()"></div>
+      <div class="menu" role="listbox" aria-label="ترتيب النتائج">
+        @for (option of sortOptions; track option.value) {
+          <button
+            type="button"
+            class="menu-opt"
+            role="option"
+            [class.on]="sort() === option.value"
+            [attr.aria-selected]="sort() === option.value"
+            (click)="chooseSort(option.value)"
+          >
+            <span>{{ option.label }}</span>
+            @if (sort() === option.value) {
+              <lucide-icon name="check" [size]="16" [strokeWidth]="2.4" />
+            }
+          </button>
+        }
+      </div>
+    }
   }
 </div>
 
