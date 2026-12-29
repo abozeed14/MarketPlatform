@@ -100,6 +100,34 @@ export interface TrackOrderQuery {
   phone: string;
 }
 
+/**
+ * `POST /api/v1/orders/track-by-phone` — the guest self-service lookup.
+ * The response says whether the phone owns an account (`Registered`), and only
+ * for a phone without one returns its latest order (`GuestLatestOrder`) as the
+ * minimal slice below. A phone with neither is a `NOT_FOUND` error.
+ */
+export type TrackByPhoneResult = 'Registered' | 'GuestLatestOrder';
+
+/**
+ * The deliberately small slice the lookup exposes for a guest's latest order:
+ * status, timing and total only — never lines, address, name or notes.
+ */
+export interface TrackLatestOrderDto {
+  status: OrderStatus;
+  deliveryType: DeliveryType;
+  /** UTC; null for ASAP orders. */
+  scheduledFor: string | null;
+  total: number;
+  /** UTC. */
+  createdAt: string;
+}
+
+export interface TrackByPhoneResponse {
+  result: TrackByPhoneResult;
+  /** Present only when `result` is `GuestLatestOrder`. */
+  order: TrackLatestOrderDto | null;
+}
+
 // --- Admin ordering -------------------------------------------------------
 
 export interface OrderListItemDto {

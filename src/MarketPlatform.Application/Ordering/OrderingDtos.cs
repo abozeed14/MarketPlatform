@@ -129,3 +129,39 @@ public sealed record FixOrderWeightRequest(int ItemId, decimal ActualWeightKg);
 public sealed record CancelOrderRequest(string Reason);
 
 public sealed record TransitionOrderStatusRequest(OrderStatus Status);
+
+/// <summary>Guest self-service lookup input: a phone number, and nothing else.</summary>
+public sealed class TrackByPhoneRequest
+{
+    public string Phone { get; set; } = string.Empty;
+}
+
+/// <summary>The outcomes of the guest phone-only lookup.</summary>
+public static class TrackByPhoneResults
+{
+    /// <summary>The phone owns an account — no order data is returned at all.</summary>
+    public const string Registered = "Registered";
+
+    /// <summary>No account, but the phone has orders — only the latest is exposed.</summary>
+    public const string GuestLatestOrder = "GuestLatestOrder";
+}
+
+/// <summary>
+/// The deliberately minimal slice of a guest's latest order: status, when it was
+/// placed, its delivery timing and the amount due. Never lines, address, name or notes.
+/// </summary>
+public sealed record TrackLatestOrderDto(
+    OrderStatus Status,
+    DeliveryType DeliveryType,
+    DateTime? ScheduledFor,
+    decimal Total,
+    DateTime CreatedAt);
+
+/// <summary>
+/// Result of the guest phone-only lookup. <see cref="Result"/> is
+/// <see cref="TrackByPhoneResults.Registered"/> when the phone owns an account
+/// (and <see cref="Order"/> is null), or
+/// <see cref="TrackByPhoneResults.GuestLatestOrder"/> otherwise. A phone with
+/// neither an account nor any order resolves to <c>NOT_FOUND</c>.
+/// </summary>
+public sealed record TrackByPhoneResponse(string Result, TrackLatestOrderDto? Order);

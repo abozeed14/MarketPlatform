@@ -106,3 +106,11 @@ public sealed class CancelOrderRequestValidator : AbstractValidator<CancelOrderR
     public CancelOrderRequestValidator() =>
         RuleFor(request => request.Reason).NotEmpty().WithMessage("سبب الإلغاء مطلوب");
 }
+
+public sealed class TrackByPhoneRequestValidator : AbstractValidator<TrackByPhoneRequest>
+{
+    public TrackByPhoneRequestValidator() =>
+        RuleFor(request => request.Phone)
+            .Must(phone => PhoneNumberNormalizer.TryNormalizeEgyptianMobile(phone, out _))
+            .WithMessage("رقم الهاتف المصري غير صحيح");
+}

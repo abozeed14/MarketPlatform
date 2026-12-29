@@ -125,6 +125,8 @@ public static class ApiResponseMapper
         "VALIDATION_ERROR" or "SLOT_UNAVAILABLE" or "OTP_EXPIRED" or "OTP_INVALID"
             => StatusCodes.Status400BadRequest,
         "NOT_FOUND" => StatusCodes.Status404NotFound,
+        // Returned by the per-phone throttle; the per-IP limiter writes 429 itself.
+        "RATE_LIMITED" => StatusCodes.Status429TooManyRequests,
         "UNAUTHORIZED" or "INVALID_CREDENTIALS" => StatusCodes.Status401Unauthorized,
         "FORBIDDEN" or "PHONE_NOT_VERIFIED" => StatusCodes.Status403Forbidden,
         // Storage not configured is a server-side capability gap, not a bad request.

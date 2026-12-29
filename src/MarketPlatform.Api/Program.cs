@@ -60,6 +60,11 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         JwtTokenService.ConfigureValidation(options, signingKey));
 builder.Services.AddAuthorization();
 
+// Per-phone throttle store for the anonymous order lookup (the in-memory cache
+// holds one short-lived fixed-window limiter per phone number).
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IPhoneLookupThrottle, PhoneLookupThrottle>();
+
 // Per-IP fixed-window throttle for the anonymous phone-lookup endpoint, so it
 // cannot be abused as a cheap phone-enumeration oracle at scale.
 builder.Services.AddRateLimiter(options =>
@@ -70,6 +75,18 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    // Anonymous guest order lookup: per-IP fixed window. The per-phone half of
+    // the limit is applied at the endpoint by PhoneLookupThrottle, because the
+    // phone is in the body and is not available to this middleware.
+    options.AddPolicy(RateLimitPolicies.TrackByPhone, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));

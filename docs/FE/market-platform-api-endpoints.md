@@ -372,7 +372,7 @@ Clears the whole cart. No body.
 
 ---
 
-## 4. Orders — customer — `api/v1/orders` (5 endpoints)
+## 4. Orders — customer — `api/v1/orders` (6 endpoints)
 
 `OrderDto { OrderNumber, CustomerName, CustomerPhone, Status, PaymentStatus, PaymentMethod: PaymentMethod, CancelledBy: ActorType?, DeliveryType, Items: OrderItemDto[], EstimatedSubtotal, DeliveryFee, EstimatedTotal, CurrentTotal, FinalTotal: decimal?, Address: { AddressId: int?, ZoneId, ZoneName, Details }, SlotId: int?, ScheduledFor: DateTime? (UTC), OrderNote: string?, CreatedAt: DateTime }`. `OrderItemDto { Id, ProductId, ProductName, Quantity, RequestedWeightKg, ActualWeightKg (null at creation), UnitPrice, EstimatedLineTotal, FinalLineTotal (= estimate at creation), ItemNote, IsSubstituted (false) }`.
 `PaymentMethod` is a numeric enum — `0 = CashOnDelivery` (the only MVP value). `CancelledBy` is `null` until the order is cancelled, then a numeric `ActorType` (`0 = System`, `1 = Customer`, `2 = Staff`, `3 = Courier`). Both are serialized as numbers; the frontend renders the Arabic labels (payment: `الدفع عند الاستلام`; actor: `النظام` / `العميل` / `فريق المتجر` / `المندوب`). The same numeric `ActorType` is stored on `OrderStatusHistory.ChangedBy` and `OrderChangeLog.ChangedBy`.
@@ -427,6 +427,19 @@ Customer cancel order. No body.
 - **Rules:** same phone matching as tracking (invalid/mismatched phone or missing order → 404 `NOT_FOUND`). Customer cancellation is allowed **only from `PendingConfirmation`** → otherwise 409 `CONFLICT`. On success the order becomes `Cancelled` with fixed reason `"إلغاء من العميل"` (`CancellationReason` / `CancelledBy = ActorType.Customer` — numeric `1`), and a reserved slot is released (`ReleaseSlotReservationAsync`).
 - **Response:** **200**, `Data = OrderDto` (`Status: Cancelled`).
 - **Errors:** 404 `NOT_FOUND`; 409 `CONFLICT` (order no longer in `PendingConfirmation`).
+
+### 4.6 POST `/api/v1/orders/track-by-phone` — Public (anonymous), rate-limited
+Phone-only latest-order lookup powering the **guest** account page (added 2026-12-28). The guest enters a phone number **alone** — no order number — and the endpoint answers one of three outcomes. It is deliberately a narrow status peek, never a detail fetch: it **never returns product lines, address, name, notes or the order number**, for any case.
+- **Request body — `TrackByPhoneRequest`:** `Phone: string` (required, valid Egyptian mobile — `01…` / `+20…` / `0020…`, normalized to `+20…` exactly as identity does).
+- **Rules (in order):**
+  - Phone that does not normalize to a valid Egyptian mobile → 400 `VALIDATION_ERROR` ("رقم الهاتف المصري غير صحيح") from the controller validator; the service also answers 404 defensively if reached.
+  - **Registered** — the phone has a real (non-guest) `Customer` account **or** an `Admin/Staff` phone (the same definition as §1.15 `check-phone`) → `Result: "Registered"` and `Order: null`. **No order data at all**, even when that phone also placed guest orders before registering.
+  - **Guest with an order** — no account, and at least one order carries this phone as its snapshot → `Result: "GuestLatestOrder"` with only that phone's **latest** order (newest `CreatedAt`, then newest id): `Status`, `DeliveryType`, `ScheduledFor` (scheduled delivery timing, else null), `Total` and `CreatedAt`.
+  - **No account and no order** → 404 `NOT_FOUND`.
+- **Rate limiting (mandatory):** two independent 1-minute fixed windows — **per client IP: 20 requests / minute** (named policy `track-by-phone`, applied by the rate-limiting middleware) **and per phone: 5 requests / minute** (`PhoneLookupThrottle`, an in-memory fixed-window limiter keyed on the normalized number). The per-phone half lives in the controller because the number is in the body, which the middleware runs before. This keeps the endpoint from becoming a phone/order enumeration oracle. Over either limit → **429** `RATE_LIMITED`.
+- **Response:** **200**, `Data = TrackByPhoneResponse { Result: string ("Registered" | "GuestLatestOrder"), Order: { Status: OrderStatus, DeliveryType: DeliveryType, ScheduledFor: DateTime? (UTC), Total: decimal, CreatedAt: DateTime }? }`. `Total` is `FinalTotal ?? Total` — the estimate until packing fixes the actual weight.
+- **Errors:** 400 `VALIDATION_ERROR` (invalid phone); 404 `NOT_FOUND` (no account and no order); 429 `RATE_LIMITED` ("حاول تاني بعد شوية" from the endpoint's per-phone guard, "محاولات كثيرة، جرّب تاني بعد شوية" from the per-IP middleware).
+- **Frontend note:** the order-number + phone route (§4.4) is unchanged and still backs the checkout-success tracking link. This endpoint only powers the guest account-page «تتبع طلبك» form; a `Registered` answer carries no data and the page turns it into a login prompt with the phone prefilled.
 
 ---
 

@@ -33,6 +33,14 @@ public interface IOrderingService
     Task<Result<OrderDto>> TrackOrderAsync(
         string orderNumber, string phone, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Guest self-service lookup by phone alone. Returns whether the phone owns an
+    /// account, or — for a phone with no account — its latest order's status and
+    /// total only. Never exposes product lines, address, name or internal notes.
+    /// </summary>
+    Task<Result<TrackByPhoneResponse>> TrackLatestOrderByPhoneAsync(
+        string phone, CancellationToken cancellationToken = default);
+
     Task<Result<PagedResult<OrderListItemDto>>> ListAdminOrdersAsync(
         PaginationParams pagination, OrderStatus? status, DateOnly? date, string? search,
         CancellationToken cancellationToken = default);

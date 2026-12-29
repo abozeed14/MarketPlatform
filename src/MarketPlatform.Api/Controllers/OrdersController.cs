@@ -6,6 +6,7 @@ using MarketPlatform.Application.Delivery;
 using MarketPlatform.Application.Ordering;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace MarketPlatform.Api.Controllers;
 
@@ -67,6 +68,34 @@ public sealed class OrdersController : ControllerBase
     {
         var result = await _ordering.TrackOrderAsync(orderNumber, phone, cancellationToken);
         return result.ToApiActionResult(HttpContext, "تم جلب تفاصيل الطلب بنجاح");
+    }
+
+    /// <summary>
+    /// Guest self-service lookup by phone alone (no order number). Throttled
+    /// per IP by the named policy and per phone by <see cref="IPhoneLookupThrottle"/>.
+    /// </summary>
+    [HttpPost("track-by-phone")]
+    [EnableRateLimiting(RateLimitPolicies.TrackByPhone)]
+    public async Task<IActionResult> TrackByPhone(
+        [FromBody] TrackByPhoneRequest request,
+        [FromServices] IValidator<TrackByPhoneRequest> validator,
+        [FromServices] IPhoneLookupThrottle throttle,
+        CancellationToken cancellationToken)
+    {
+        var invalid = await ValidateAsync(request, validator, cancellationToken);
+        if (invalid is not null)
+            return invalid;
+
+        if (!throttle.TryAcquire(request.Phone))
+        {
+            return StatusCode(
+                StatusCodes.Status429TooManyRequests,
+                ApiResponseMapper.Failure(HttpContext, "RATE_LIMITED", "حاول تاني بعد شوية"));
+        }
+
+        var result = await _ordering.TrackLatestOrderByPhoneAsync(
+            request.Phone, cancellationToken);
+        return result.ToApiActionResult(HttpContext, "تم جلب حالة الطلب بنجاح");
     }
 
     [HttpPost("{orderNumber}/cancel")]

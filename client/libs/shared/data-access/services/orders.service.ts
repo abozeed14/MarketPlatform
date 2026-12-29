@@ -6,6 +6,7 @@ import {
   CreateOrderRequest,
   OrderDto,
   PagedResponse,
+  TrackByPhoneResponse,
   ZoneDto,
 } from '../models';
 
@@ -49,6 +50,15 @@ export class OrdersService {
     return this.api.get<OrderDto>(`${ORDERS_BASE}/${encodeURIComponent(orderNumber)}`, {
       params: { phone },
     });
+  }
+
+  /**
+   * Guest self-service lookup: the phone alone, no order number. The API answers
+   * whether the phone owns an account, or its latest order's status and total
+   * only. Rate-limited; a `RATE_LIMITED` error is a `429`.
+   */
+  trackByPhone(phone: string): Observable<TrackByPhoneResponse> {
+    return this.api.post<TrackByPhoneResponse>(`${ORDERS_BASE}/track-by-phone`, { phone });
   }
 
   /** The API allows a customer cancel only while the order is `PendingConfirmation`. */

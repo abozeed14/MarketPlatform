@@ -5,9 +5,11 @@ import { customerGuard } from './core/customer.guard';
  * Customer app routes. Browse (Phase 5B) plus the ordering flow (Phase 5C):
  * cart, checkout, tracking and the account area.
  *
- * `/account` is customer-only; `/orders` also serves guests (the track-by-number
- * form), so it lets an anonymous visitor through but still refuses a
- * signed-in non-customer token. The API remains the security boundary.
+ * `/account` serves both audiences: a signed-in customer sees their profile,
+ * addresses and orders, while a guest sees the login card and the phone-only
+ * tracking form. It therefore lets an anonymous visitor through but still
+ * refuses a signed-in non-customer token. The API remains the security
+ * boundary.
  */
 export const routes: Routes = [
   {
@@ -60,14 +62,8 @@ export const routes: Routes = [
   {
     path: 'account',
     title: 'حسابي — ماركت الاقصي',
-    canActivate: [customerGuard(false)],
-    loadComponent: () => import('./account/account-page').then((m) => m.AccountPage),
-  },
-  {
-    path: 'orders',
-    title: 'طلباتي — ماركت الاقصي',
     canActivate: [customerGuard(true)],
-    loadComponent: () => import('./orders/orders-page').then((m) => m.OrdersPage),
+    loadComponent: () => import('./account/account-page').then((m) => m.AccountPage),
   },
   { path: '**', redirectTo: '' },
 ];

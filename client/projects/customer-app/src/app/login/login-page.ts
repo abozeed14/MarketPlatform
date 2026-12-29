@@ -65,6 +65,11 @@ export class LoginPage {
       this.notice.set(ADMIN_ACCOUNT_MESSAGE);
     }
 
+    // The account page's "registered number" prompt sends the phone along, so
+    // the field is already filled when the customer lands here.
+    const prefilledPhone = this.route.snapshot.queryParamMap.get('phone');
+    if (prefilledPhone) this.phone.set(prefilledPhone);
+
     if (!this.auth.isAuthenticated()) return;
 
     if (this.auth.role() === 'Customer') {

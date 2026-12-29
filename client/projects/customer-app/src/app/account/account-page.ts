@@ -7,14 +7,16 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@shared/auth';
 import {
   AddressDto,
   ApiError,
   CustomerProfileDto,
   IdentityService,
+  OrderListItemDto,
   OrdersService,
+  TrackLatestOrderDto,
   UpdateAddressRequest,
   ZoneDto,
   apiErrorDetail,
@@ -22,15 +24,25 @@ import {
   toUserMessage,
 } from '@shared/data-access';
 import { provideIcons } from '@shared/ui';
-import { formatEgp } from '@shared/utils';
+import {
+  ORDER_STATUS_CLASS,
+  ORDER_STATUS_LABEL,
+  formatDateTime,
+  formatEgp,
+  isEgyptianMobile,
+} from '@shared/utils';
 import {
   Briefcase,
+  FileText,
   House,
+  LogIn,
   LogOut,
   LucideAngularModule,
   MapPin,
   Pencil,
+  Phone,
   Plus,
+  SearchX,
   Star,
   Trash2,
   UserRound,
@@ -40,25 +52,59 @@ import {
 /** The API caps a customer at five saved addresses. */
 const ADDRESS_LIMIT = 5;
 
+/** How many orders the account page shows in one page. */
+const ORDERS_PAGE_SIZE = 30;
+
 /** The friendly placeholder shown when the customer has not set a name. */
 const NO_NAME = 'عميل ماركت الاقصي';
+
+/**
+ * The market's phone number for the guest "call the market" line under the
+ * tracking result. `StoreSettings` carries no phone field yet, so this is a
+ * clearly-marked placeholder for Mohamed to replace with the real number — it
+ * is deliberately all-zeros after the country code, not a plausible-looking
+ * mobile, so it can never be mistaken for the real line.
+ *
+ * TODO(Mohamed): set the market's real phone number here.
+ */
+const STORE_PHONE = '+200000000000';
 
 /** Which mode the single add/edit form is currently in. */
 type FormMode = 'add' | 'edit';
 
 /**
- * Account (`/account`) — the signed-in customer's profile and saved addresses.
+ * Account (`/account`) — serves both audiences.
+ *
+ * A signed-in customer sees their profile, saved addresses and their orders
+ * (`GET /identity/orders`; tapping an order opens the existing `/track` view).
+ * A guest sees a login card and a phone-only tracking form
+ * (`POST /orders/track-by-phone`), which returns only the latest order's status,
+ * timing and total — never lines, address or name.
  *
  * Nothing here computes money or invents data: the profile comes from
  * `GET /identity/me`, each address's zone name is resolved from the real zones
  * list, and every write goes through `IdentityService` then re-reads the list.
- * The add and edit flows share one form (one set of fields, two modes).
  */
 @Component({
   selector: 'mp-account-page',
-  imports: [LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule],
   providers: [
-    provideIcons({ Briefcase, House, LogOut, MapPin, Pencil, Plus, Star, Trash2, UserRound, X }),
+    provideIcons({
+      Briefcase,
+      FileText,
+      House,
+      LogIn,
+      LogOut,
+      MapPin,
+      Pencil,
+      Phone,
+      Plus,
+      SearchX,
+      Star,
+      Trash2,
+      UserRound,
+      X,
+    }),
   ],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
@@ -71,6 +117,18 @@ export class AccountPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** A signed-in customer gets the full page; everyone else is a guest. */
+  protected readonly isCustomer = computed(() => this.auth.role() === 'Customer');
+
+  /** The store contact shown on the guest tracking messages (see `STORE_PHONE`). */
+  protected readonly storePhone = STORE_PHONE;
+
+  /** Exposed so the template labels/classes the order exactly as the history did. */
+  protected readonly statusLabel = ORDER_STATUS_LABEL;
+  protected readonly statusClass = ORDER_STATUS_CLASS;
+  protected readonly formatDateTime = formatDateTime;
+  protected readonly formatEgp = formatEgp;
+
   protected readonly profile = signal<CustomerProfileDto | null>(null);
   protected readonly profileLoading = signal(true);
 
@@ -80,11 +138,27 @@ export class AccountPage {
   protected readonly zones = signal<readonly ZoneDto[]>([]);
   protected readonly zonesLoading = signal(true);
 
+  /** The customer's own order history, newest first. */
+  protected readonly myOrders = signal<readonly OrderListItemDto[]>([]);
+  protected readonly myOrdersLoading = signal(false);
+  protected readonly myOrdersError = signal<string | null>(null);
+
   /** A profile load failure takes over the page — no half-rendered cards. */
   protected readonly pageError = signal<string | null>(null);
   protected readonly addressesError = signal<string | null>(null);
   protected readonly zonesError = signal<string | null>(null);
   protected readonly loggingOut = signal(false);
+
+  // --- guest phone-only tracking ----------------------------------------
+  protected readonly trackPhone = signal('');
+  protected readonly tracking = signal(false);
+  protected readonly trackError = signal<string | null>(null);
+  /** Latest order for a guest phone (status/timing/total only). */
+  protected readonly trackOrder = signal<TrackLatestOrderDto | null>(null);
+  /** The phone owns an account — no order data is shown. */
+  protected readonly trackRegistered = signal(false);
+  /** No account and no order for the phone. */
+  protected readonly trackNotFound = signal(false);
 
   // --- the one add/edit form --------------------------------------------
   protected readonly formOpen = signal(false);
@@ -121,9 +195,12 @@ export class AccountPage {
   protected readonly avatarLetter = computed(() => this.displayName().charAt(0));
 
   constructor() {
+    // A guest only gets the login card + tracking; no account calls are made.
+    if (!this.isCustomer()) return;
     this.loadProfile();
     this.loadAddresses();
     this.loadZones();
+    this.loadMyOrders();
   }
 
   // --- option labelling --------------------------------------------------
@@ -162,6 +239,64 @@ export class AccountPage {
     return 'map-pin';
   }
 
+  // --- guest tracking ----------------------------------------------------
+
+  protected onTrackPhoneInput(event: Event): void {
+    this.trackPhone.set((event.target as HTMLInputElement).value);
+    this.trackError.set(null);
+  }
+
+  /** Phone-only lookup — the number alone, no order number. */
+  protected onTrackSubmit(event: Event): void {
+    event.preventDefault();
+    if (this.tracking()) return;
+
+    const phone = this.trackPhone().replace(/\s/g, '');
+    if (!isEgyptianMobile(phone)) {
+      this.clearTrackResult();
+      this.trackError.set(
+        'رقم التليفون مش مظبوط. اكتب رقم موبايل مصري صحيح بيبدأ بـ 01، زي 01001234567.',
+      );
+      return;
+    }
+
+    this.tracking.set(true);
+    this.trackError.set(null);
+    this.clearTrackResult();
+    this.orders
+      .trackByPhone(phone)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.tracking.set(false);
+          if (response.result === 'Registered') {
+            this.trackRegistered.set(true);
+          } else if (response.order) {
+            this.trackOrder.set(response.order);
+          } else {
+            this.trackNotFound.set(true);
+          }
+        },
+        error: (error: unknown) => {
+          this.tracking.set(false);
+          const apiError = toApiError(error);
+          // 404 means no account and no order for this phone — the friendly case.
+          if (apiError.status === 404) {
+            this.trackNotFound.set(true);
+            return;
+          }
+          this.trackError.set(apiErrorDetail(apiError) ?? toUserMessage(apiError));
+        },
+      });
+  }
+
+  /** Drops every guest tracking result so a new lookup starts clean. */
+  private clearTrackResult(): void {
+    this.trackOrder.set(null);
+    this.trackRegistered.set(false);
+    this.trackNotFound.set(false);
+  }
+
   // --- session -----------------------------------------------------------
 
   protected onLogout(): void {
@@ -180,6 +315,7 @@ export class AccountPage {
     this.loadProfile();
     this.loadAddresses();
     this.loadZones();
+    this.loadMyOrders();
   }
 
   // --- the shared add/edit form -----------------------------------------
@@ -369,6 +505,25 @@ export class AccountPage {
           this.zones.set([]);
           this.zonesLoading.set(false);
           this.zonesError.set(this.describe(error));
+        },
+      });
+  }
+
+  private loadMyOrders(): void {
+    this.myOrdersLoading.set(true);
+    this.myOrdersError.set(null);
+    this.identity
+      .getMyOrders(1, ORDERS_PAGE_SIZE)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.myOrders.set(data?.items ?? []);
+          this.myOrdersLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.myOrders.set([]);
+          this.myOrdersLoading.set(false);
+          this.myOrdersError.set(this.describe(error));
         },
       });
   }

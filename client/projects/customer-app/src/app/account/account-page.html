@@ -1,9 +1,108 @@
 <div class="page-head">
   <h1>حسابي</h1>
-  <p>بياناتك وعناوينك المحفوظة في مكان واحد.</p>
+  @if (isCustomer()) {
+    <p>بياناتك وعناوينك وطلباتك في مكان واحد.</p>
+  } @else {
+    <p>سجّل دخولك، أو تابع آخر طلب ليك برقم تليفونك من غير حساب.</p>
+  }
 </div>
 
-@if (pageError()) {
+@if (!isCustomer()) {
+  <!-- زائر: كارت الدخول / التسجيل -->
+  <section class="panel guest-card">
+    <div class="guest-avatar" aria-hidden="true">
+      <lucide-icon name="log-in" [size]="24" [strokeWidth]="2" />
+    </div>
+    <div class="guest-copy">
+      <b class="guest-title">عندك حساب؟</b>
+      <p>سجّل دخولك أو اعمل حساب برقم تليفونك في خطوتين، وتابع كل طلباتك من مكان واحد.</p>
+    </div>
+    <a class="btn btn-green guest-cta" routerLink="/login">تسجيل الدخول / حساب جديد</a>
+  </section>
+
+  <!-- زائر: تتبع الطلب برقم التليفون بس -->
+  <section class="guest-track">
+    <h2 class="sec-title">تتبع طلبك</h2>
+    <p class="guest-track-sub">اكتب رقم التليفون اللي طلبت بيه وهنجيبلك آخر طلب عليه.</p>
+
+    <form class="track-form" (submit)="onTrackSubmit($event)" novalidate>
+      <div class="field">
+        <label for="gtPhone">رقم التليفون</label>
+        <input
+          id="gtPhone"
+          type="tel"
+          inputmode="tel"
+          autocomplete="tel"
+          dir="ltr"
+          placeholder="01xxxxxxxxx"
+          [value]="trackPhone()"
+          (input)="onTrackPhoneInput($event)"
+        />
+      </div>
+
+      @if (trackError()) {
+        <p class="err" role="alert">{{ trackError() }}</p>
+      }
+
+      <button type="submit" class="btn btn-green" [disabled]="tracking()">
+        {{ tracking() ? 'بندوّر على طلبك…' : 'شوف آخر طلب' }}
+      </button>
+    </form>
+
+    @if (trackOrder(); as order) {
+      <div class="panel track-result">
+        <div class="hist-top">
+          <b>آخر طلب</b>
+          <span class="status" [class]="statusClass[order.status]">{{ statusLabel[order.status] }}</span>
+        </div>
+        <div class="hist-items">
+          {{ formatDateTime(order.createdAt) }}
+          @if (order.scheduledFor) {
+            · موعد التوصيل {{ formatDateTime(order.scheduledFor) }}
+          }
+        </div>
+        <div class="hist-foot">
+          <span class="tot">{{ formatEgp(order.total) }}</span>
+        </div>
+        <div class="note-line contact-note">
+          <span>لو محتاج تعديل على الطلب، تواصل مع الماركت هاتفيًا</span>
+          <a class="tel-link" [href]="'tel:' + storePhone">
+            <lucide-icon name="phone" [size]="15" [strokeWidth]="2.2" />
+            <span dir="ltr">{{ storePhone }}</span>
+          </a>
+        </div>
+      </div>
+    } @else if (trackRegistered()) {
+      <div class="panel track-result">
+        <div class="track-msg">
+          <lucide-icon name="log-in" [size]="26" [strokeWidth]="1.8" />
+          <p>الرقم ده ليه حساب عندنا، سجل دخولك عشان تشوف طلباتك</p>
+        </div>
+        <a
+          class="btn btn-green"
+          [routerLink]="['/login']"
+          [queryParams]="{ phone: trackPhone() }"
+        >
+          تسجيل الدخول
+        </a>
+      </div>
+    } @else if (trackNotFound()) {
+      <div class="panel track-result">
+        <div class="track-msg">
+          <lucide-icon name="search-x" [size]="26" [strokeWidth]="1.8" />
+          <p>مفيش طلب مرتبط بالرقم ده. اتأكد من الرقم وحاول تاني.</p>
+        </div>
+        <div class="note-line contact-note">
+          <span>لو محتاج مساعدة، تواصل مع الماركت هاتفيًا</span>
+          <a class="tel-link" [href]="'tel:' + storePhone">
+            <lucide-icon name="phone" [size]="15" [strokeWidth]="2.2" />
+            <span dir="ltr">{{ storePhone }}</span>
+          </a>
+        </div>
+      </div>
+    }
+  </section>
+} @else if (pageError()) {
   <div class="panel">
     <h3>معرفناش نفتح حسابك</h3>
     <p class="state">{{ pageError() }}</p>
@@ -115,6 +214,50 @@
 
     @if (zonesError()) {
       <div class="note-line">{{ zonesError() }}</div>
+    }
+  </section>
+
+  <!-- طلباتي -->
+  <section class="orders">
+    <h2 class="sec-title">طلباتي</h2>
+
+    @if (myOrdersLoading()) {
+      <p class="state">بنحمّل طلباتك…</p>
+    } @else if (myOrdersError()) {
+      <p class="err" role="alert">{{ myOrdersError() }}</p>
+    } @else if (myOrders().length) {
+      @for (order of myOrders(); track order.orderNumber) {
+        <a
+          class="hist"
+          [routerLink]="['/track']"
+          [queryParams]="{ order: order.orderNumber, phone: order.customerPhone }"
+          [attr.aria-label]="'طلب ' + order.orderNumber + ' — ' + statusLabel[order.status]"
+        >
+          <div class="hist-top">
+            <b>طلب <span dir="ltr">{{ order.orderNumber }}</span></b>
+            <span class="status" [class]="statusClass[order.status]">{{ statusLabel[order.status] }}</span>
+          </div>
+
+          <div class="hist-items">
+            {{ formatDateTime(order.createdAt) }}
+            @if (order.scheduledFor) {
+              · موعد التوصيل المحجوز {{ formatDateTime(order.scheduledFor) }}
+            }
+          </div>
+
+          <div class="hist-foot">
+            <span class="tot">{{ formatEgp(order.total) }}</span>
+            <span class="linkbtn">تتبع</span>
+          </div>
+        </a>
+      }
+    } @else {
+      <div class="empty">
+        <lucide-icon name="file-text" [size]="34" [strokeWidth]="1.6" />
+        <div class="big">لسه مفيش طلبات</div>
+        <p>لما تعمل طلبك الأول، هتلاقيه هنا وتقدر تتابعه في أي وقت.</p>
+        <a class="btn btn-green" routerLink="/">ابدأ التسوق</a>
+      </div>
     }
   </section>
 }
