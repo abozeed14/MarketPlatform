@@ -14,7 +14,7 @@ import {
   apiErrorDetail,
   toUserMessage,
 } from '@shared/data-access';
-import { CardAddControl, provideIcons } from '@shared/ui';
+import { CardAddControl, SelectControl, SelectOption, provideIcons } from '@shared/ui';
 import {
   formatAmount,
   formatApproxWeightKg,
@@ -38,7 +38,7 @@ import { DeliverySelectionService } from '../core/delivery-selection.service';
  */
 @Component({
   selector: 'mp-cart-page',
-  imports: [RouterLink, CardAddControl, LucideAngularModule],
+  imports: [RouterLink, CardAddControl, SelectControl, LucideAngularModule],
   providers: [provideIcons({ ShoppingBag, ShoppingCart })],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
@@ -188,13 +188,17 @@ export class CartPage {
     return `${zone.name} — توصيل ${formatEgp(zone.deliveryFee)}`;
   }
 
+  /** The zones as shared-select options (the label carries the fee). */
+  protected readonly zoneSelectOptions = computed<readonly SelectOption[]>(() =>
+    this.zones().map((zone) => ({ value: String(zone.id), label: this.zoneLabel(zone) })),
+  );
+
   protected addressZoneName(address: AddressDto): string {
     return this.zones().find((zone) => zone.id === address.zoneId)?.name ?? '';
   }
 
   /** Writes to the shared selection so the checkout preselects the same zone. */
-  protected onZoneChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected onZoneChange(value: string): void {
     this.deliverySelection.setZone(value ? Number(value) : null);
   }
 

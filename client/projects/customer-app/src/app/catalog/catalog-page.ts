@@ -23,10 +23,12 @@ import {
   ProductLineSnapshot,
   ProductPickChange,
   ProductQuantityChange,
+  SelectControl,
+  SelectOption,
   provideIcons,
 } from '@shared/ui';
 import { formatAmount } from '@shared/utils';
-import { Check, ChevronDown, LucideAngularModule, Search, X } from 'lucide-angular';
+import { LucideAngularModule, Search, X } from 'lucide-angular';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AddToCartService } from '../cart/add-to-cart.service';
 import { CatalogFilterState, CatalogFilterStore, DEFAULT_CATALOG_FILTERS } from './catalog-filter.store';
@@ -58,8 +60,8 @@ const MIN_QUERY_LENGTH = 2;
  */
 @Component({
   selector: 'mp-catalog-page',
-  imports: [ProductGrid, GuestPhonePrompt, LucideAngularModule],
-  providers: [provideIcons({ Search, X, ChevronDown, Check })],
+  imports: [ProductGrid, GuestPhonePrompt, SelectControl, LucideAngularModule],
+  providers: [provideIcons({ Search, X })],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -145,19 +147,22 @@ export class CatalogPage {
   protected readonly pieceType = PricingType.Fixed;
   protected readonly weighedType = PricingType.Weighed;
 
-  /** The sort menu's options, in display order. */
+  /** The sort options, in display order. */
   protected readonly sortOptions: readonly { readonly value: ProductSort; readonly label: string }[] =
     [
       { value: ProductSort.Popular, label: 'الأكثر طلبًا' },
       { value: ProductSort.PriceAsc, label: 'السعر من الأقل' },
       { value: ProductSort.PriceDesc, label: 'السعر من الأعلى' },
     ];
-  /** Whether the styled sort menu is open (the chip is its trigger). */
-  protected readonly sortOpen = signal(false);
-  /** The label of the active sort — what the chip shows. */
-  protected readonly sortLabel = computed(
-    () => this.sortOptions.find((option) => option.value === this.sort())!.label,
-  );
+
+  /** The same options in the shared select's string `{ value, label }` shape. */
+  protected readonly sortSelectOptions: readonly SelectOption[] = this.sortOptions.map((option) => ({
+    value: String(option.value),
+    label: option.label,
+  }));
+
+  /** The active sort as the shared select's string value. */
+  protected readonly sortValue = computed(() => String(this.sort()));
 
   constructor() {
     // Categories back the title and the search placeholder.
@@ -217,20 +222,11 @@ export class CatalogPage {
     this.applyTerm('');
   }
 
-  /** Opens/closes the styled sort menu. */
-  protected toggleSort(): void {
-    this.sortOpen.update((open) => !open);
-  }
-
-  protected closeSort(): void {
-    this.sortOpen.set(false);
-  }
-
-  /** Applies a sort choice from the menu and closes it. */
-  protected chooseSort(value: ProductSort): void {
-    this.sortOpen.set(false);
-    if (value === this.sort()) return;
-    this.sort.set(value);
+  /** Applies a sort choice from the shared select. */
+  protected chooseSort(value: string): void {
+    const next = Number(value) as ProductSort;
+    if (next === this.sort()) return;
+    this.sort.set(next);
     this.resetAndReload();
   }
 

@@ -106,12 +106,13 @@
         <h3>منطقة التوصيل</h3>
         <div class="field">
           <label for="zone">المنطقة *</label>
-          <select id="zone" [value]="selectedZoneId() ?? ''" (change)="onZoneChange($event)">
-            <option value="">— اختر المنطقة —</option>
-            @for (zone of zones(); track zone.id) {
-              <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
-            }
-          </select>
+          <mp-select
+            controlId="zone"
+            placeholder="— اختر المنطقة —"
+            [options]="zoneSelectOptions()"
+            [value]="selectedZoneId() ?? ''"
+            (valueChange)="onZoneChange($event)"
+          />
           <div class="hint">رسوم التوصيل بتتحدد حسب منطقتك.</div>
         </div>
       }

@@ -31,3 +31,8 @@ export {
 export { HeroCarousel, type HeroSlide } from './hero-carousel/hero-carousel';
 export { CartBar } from './cart-bar/cart-bar';
 export { GuestPhonePrompt } from './guest-phone-prompt/guest-phone-prompt';
+export {
+  SelectControl,
+  type SelectOption,
+  type SelectVariant,
+} from './select-control/select-control';

@@ -90,14 +90,16 @@
       }
 
       @if (showNewAddressForm()) {
-        <div class="field" [class.invalid]="zoneError()">
+        <div class="field">
           <label for="fZone">المنطقة *</label>
-          <select id="fZone" [value]="selectedZoneId() ?? ''" (change)="onZoneChange($event)">
-            <option value="">— اختر المنطقة —</option>
-            @for (zone of zones(); track zone.id) {
-              <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
-            }
-          </select>
+          <mp-select
+            controlId="fZone"
+            placeholder="— اختر المنطقة —"
+            [invalid]="!!zoneError()"
+            [options]="zoneSelectOptions()"
+            [value]="selectedZoneId() ?? ''"
+            (valueChange)="onZoneChange($event)"
+          />
           @if (zoneError()) {
             <p class="field-err" role="alert">{{ zoneError() }}</p>
           }

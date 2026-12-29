@@ -24,7 +24,7 @@ import {
   toApiError,
   toUserMessage,
 } from '@shared/data-access';
-import { provideIcons } from '@shared/ui';
+import { SelectControl, SelectOption, provideIcons } from '@shared/ui';
 import {
   formatEgp,
   formatPaymentMethodLabel,
@@ -57,7 +57,7 @@ type FieldKey = 'phone' | 'zone' | 'slot';
  */
 @Component({
   selector: 'mp-checkout-page',
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, SelectControl, LucideAngularModule],
   providers: [provideIcons({ CreditCard, ShoppingCart, Zap })],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -220,6 +220,11 @@ export class CheckoutPage {
     return `${zone.name} — توصيل ${formatEgp(zone.deliveryFee)}`;
   }
 
+  /** The zones as shared-select options (the label carries the fee). */
+  protected readonly zoneSelectOptions = computed<readonly SelectOption[]>(() =>
+    this.zones().map((zone) => ({ value: String(zone.id), label: this.zoneLabel(zone) })),
+  );
+
   protected slotLabel(slot: AvailableSlotDto): string {
     return slot.label || formatTime(slot.startsAt);
   }
@@ -251,8 +256,7 @@ export class CheckoutPage {
     this.newAddressDetails.set((event.target as HTMLTextAreaElement).value);
   }
 
-  protected onZoneChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected onZoneChange(value: string): void {
     this.deliverySelection.setZone(value ? Number(value) : null);
     this.selectedSlotId.set(null);
     this.revalidate('zone');

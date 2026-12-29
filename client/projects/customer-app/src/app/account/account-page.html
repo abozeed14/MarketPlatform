@@ -292,12 +292,13 @@
 
         <div class="field">
           <label for="fZone">المنطقة *</label>
-          <select id="fZone" (change)="onFormZoneChange($event)">
-            <option value="" [selected]="formZoneId() === null">— اختر المنطقة —</option>
-            @for (zone of zones(); track zone.id) {
-              <option [value]="zone.id" [selected]="zone.id === formZoneId()">{{ zoneLabel(zone) }}</option>
-            }
-          </select>
+          <mp-select
+            controlId="fZone"
+            placeholder="— اختر المنطقة —"
+            [options]="zoneSelectOptions()"
+            [value]="formZoneId() ?? ''"
+            (valueChange)="onFormZoneChange($event)"
+          />
         </div>
 
         <div class="field">
