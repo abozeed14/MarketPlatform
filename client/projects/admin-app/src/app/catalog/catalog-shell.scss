@@ -1,0 +1,48 @@
+// Catalog tab bar. Desktop-first; the two tabs stay side by side on a phone.
+:host {
+  display: block;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding-bottom: 2px;
+  border-block-end: 1.5px solid var(--line);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1.5px solid transparent;
+  border-block-end: 0;
+  border-start-start-radius: 14px;
+  border-start-end-radius: 14px;
+  color: var(--ink2);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tab:hover {
+  background: var(--surface2);
+  color: var(--ink);
+}
+
+.tab.on {
+  border-color: var(--line);
+  margin-block-end: -2px;
+  background: var(--surface);
+  color: var(--brand-d);
+}
+
+@media (max-width: 640px) {
+  .tab {
+    flex: 1;
+    justify-content: center;
+    padding: 10px 10px;
+    font-size: 14px;
+  }
+}

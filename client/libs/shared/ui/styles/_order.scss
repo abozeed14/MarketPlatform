@@ -523,6 +523,17 @@
   color: var(--amber);
 }
 
+/*
+ * A scheduled order. The customer app reads a scheduled order as "awaiting
+ * confirmation" (`.st-pend`), but staff need it to stand apart from a fresh
+ * unconfirmed one, so the admin app gives it its own chip on the teal
+ * secondary token. No customer screen uses this class.
+ */
+.st-sched {
+  background: var(--secondary-soft);
+  color: var(--secondary);
+}
+
 .st-prog {
   background: var(--brand-soft);
   color: var(--brand-d);

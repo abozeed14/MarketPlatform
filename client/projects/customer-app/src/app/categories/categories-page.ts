@@ -1,24 +1,26 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { ArrowLeft, LayoutGrid, LucideAngularModule, Store } from 'lucide-angular';
+import { ChevronLeft, LucideAngularModule, Store } from 'lucide-angular';
 import { ApiError, CatalogService } from '@shared/data-access';
 import { provideIcons } from '@shared/ui';
 import { formatAmount } from '@shared/utils';
 
 /**
  * Categories (`/categories`) — the browse-by-category entry point that replaced
- * the header dropdown. A compact intro card sits above a grid of category
- * cards; each card shows the category image (or a clean placeholder when the
- * API has none), the name, how many **active** products it holds
- * (`productCount` from the API) and an explicit "تسوق القسم" affordance.
- * Tapping any part of a card opens the existing catalog route filtered by that
+ * the header dropdown. A compact title row (page title + a live «N قسمًا» chip)
+ * sits above a grid of image-first cards; the card *is* its photo: the image
+ * fills it, the name sits on a soft dark gradient at the bottom and a small chip
+ * in the corner carries the category's **active** product count (correct Arabic
+ * pluralisation). A category without an image keeps a clean neutral placeholder.
+ * The whole card is tappable — the small orange Lucide arrow is its only
+ * affordance accent — and opens the existing catalog route filtered by that
  * category (`/products?category=<id>`), so there is no second catalog screen.
  */
 @Component({
   selector: 'mp-categories-page',
   imports: [LucideAngularModule],
-  providers: [provideIcons({ LayoutGrid, ArrowLeft, Store })],
+  providers: [provideIcons({ Store, ChevronLeft })],
   templateUrl: './categories-page.html',
   styleUrl: './categories-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,10 +51,10 @@ export class CategoriesPage {
     void this.router.navigate(['/products'], { queryParams: { category: id } });
   }
 
-  /** `productCount` copy with Arabic pluralisation (`0 / 1 / 2 / 3–10 / 11+`). */
+  /** `productCount` chip copy with Arabic pluralisation (`0 / 1 / 2 / 3–10 / 11+`). */
   protected countLabel(count: number): string {
     const n = Math.max(0, Math.trunc(count));
-    if (n === 0) return 'لا توجد منتجات بعد';
+    if (n === 0) return 'لا منتجات';
     if (n === 1) return 'منتج واحد';
     if (n === 2) return 'منتجان';
     if (n <= 10) return `${formatAmount(n)} منتجات`;
@@ -60,14 +62,14 @@ export class CategoriesPage {
     return `${formatAmount(n)} منتج`;
   }
 
-  /** Intro chip copy — the real category count with Arabic pluralisation. */
+  /** Compact title-row chip — the real category count with Arabic pluralisation. */
   protected categoriesLabel(count: number): string {
     const n = Math.max(0, Math.trunc(count));
-    if (n === 0) return 'لا توجد أقسام بعد';
-    if (n === 1) return 'قسم رئيسي واحد';
-    if (n === 2) return 'قسمان رئيسيان';
-    if (n <= 10) return `${formatAmount(n)} أقسام رئيسية`;
-    if (n <= 99) return `${formatAmount(n)} قسمًا رئيسيًا`;
-    return `${formatAmount(n)} قسم رئيسي`;
+    if (n === 0) return 'لا أقسام';
+    if (n === 1) return 'قسم واحد';
+    if (n === 2) return 'قسمان';
+    if (n <= 10) return `${formatAmount(n)} أقسام`;
+    if (n <= 99) return `${formatAmount(n)} قسمًا`;
+    return `${formatAmount(n)} قسم`;
   }
 }

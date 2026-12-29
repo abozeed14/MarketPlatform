@@ -1,5 +1,6 @@
 using MarketPlatform.Application.Common;
 using MarketPlatform.Application.Common.Models;
+using MarketPlatform.Domain.Common;
 
 namespace MarketPlatform.Application.Delivery;
 
@@ -85,24 +86,24 @@ public interface IDeliveryService
     Task<Result<DeliveryRecordDto>> AssignCourierAsync(
         string orderNumber,
         int courierId,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default);
 
     Task<Result<DeliveryRecordDto>> DeliverOrderAsync(
         string orderNumber,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default);
 
     Task<Result<DeliveryRecordDto>> CollectPaymentAsync(
         string orderNumber,
         CollectPaymentRequest request,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default);
 
     Task<Result<DeliveryRecordDto>> MarkDeliveryFailedAsync(
         string orderNumber,
         DeliveryFailedRequest request,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default);
 
     Task<Result<DeliveryRecordDto>> GetDeliveryAsync(

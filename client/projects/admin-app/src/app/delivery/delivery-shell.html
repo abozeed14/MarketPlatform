@@ -1,0 +1,16 @@
+<nav class="tabs" aria-label="أقسام التوصيل">
+  <a class="tab" routerLink="/delivery/zones" routerLinkActive="on">
+    <lucide-icon name="map-pin" [size]="18" aria-hidden="true" />
+    <span>مناطق التوصيل</span>
+  </a>
+  <a class="tab" routerLink="/delivery/slots" routerLinkActive="on">
+    <lucide-icon name="clock" [size]="18" aria-hidden="true" />
+    <span>مواعيد التوصيل</span>
+  </a>
+  <a class="tab" routerLink="/delivery/couriers" routerLinkActive="on">
+    <lucide-icon name="bike" [size]="18" aria-hidden="true" />
+    <span>المناديب</span>
+  </a>
+</nav>
+
+<router-outlet />

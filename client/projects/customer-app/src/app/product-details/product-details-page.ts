@@ -2,17 +2,18 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '@shared/auth';
-import { ApiError, CatalogService, CartService, PricingType, ProductDto } from '@shared/data-access';
+import { ApiError, CartSelection, CartService, CatalogService, PricingType, ProductDto } from '@shared/data-access';
 import {
   GuestPhonePrompt,
   QuantityStepper,
   WeightPricePick,
   WeightPricePicker,
   defaultPick,
+  pickSelection,
   pickWeightKg,
   provideIcons,
 } from '@shared/ui';
-import { formatEgp, formatPricePerUnit } from '@shared/utils';
+import { formatEgp, formatPricePerUnit, formatUnitLabel } from '@shared/utils';
 import { ChevronRight, LucideAngularModule, ShoppingBag } from 'lucide-angular';
 import { AddToCartService } from '../cart/add-to-cart.service';
 
@@ -50,6 +51,9 @@ export class ProductDetailsPage {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Exposed so the template labels the product's numeric unit in Arabic. */
+  protected readonly formatUnitLabel = formatUnitLabel;
+
   protected readonly isWeighed = computed(
     () => this.product()?.pricingType === PricingType.Weighed,
   );
@@ -67,18 +71,26 @@ export class ProductDetailsPage {
     return pickWeightKg(product, this.pick() ?? defaultPick(product));
   });
 
-  /** The cart's quantity for the line matching the current choice. */
+  /** The selection the current choice writes to the cart; `null` when unusable. */
+  protected readonly currentSelection = computed<CartSelection | null>(() => {
+    const product = this.product();
+    if (!product) return null;
+    return pickSelection(product, this.pick() ?? defaultPick(product));
+  });
+
+  /** The cart's quantity for the line matching the current selection. */
   protected readonly quantity = computed(() => {
     const product = this.product();
-    if (!product) return 0;
-    const lines = this.cart.cart().items.filter((item) => item.productId === product.id);
-    if (product.pricingType !== PricingType.Weighed) {
-      return lines.reduce((total, item) => total + item.quantity, 0);
-    }
-    const weight = this.selectedWeightKg();
-    if (weight === null) return 0;
-    return lines
-      .filter((item) => item.weightKg !== null && Math.abs(item.weightKg - weight) < 0.0001)
+    const selection = this.currentSelection();
+    if (!product || selection === null) return 0;
+    return this.cart
+      .cart()
+      .items.filter(
+        (item) =>
+          item.productId === product.id &&
+          item.selectionMode === selection.mode &&
+          Math.abs(item.selectionUnitValue - selection.unitValue) < 0.0001,
+      )
       .reduce((total, item) => total + item.quantity, 0);
   });
 
@@ -123,14 +135,9 @@ export class ProductDetailsPage {
 
   protected onQuantity(quantity: number): void {
     const product = this.product();
-    if (!product) return;
-    if (this.isWeighed()) {
-      const weight = this.selectedWeightKg();
-      if (weight === null) return;
-      this.addToCart.setWeighedQuantity(product.id, weight, quantity);
-      return;
-    }
-    this.addToCart.setQuantity(product.id, quantity, null);
+    const selection = this.currentSelection();
+    if (!product || selection === null) return;
+    this.addToCart.setQuantity(product.id, quantity, selection);
   }
 
   private load(id: number): void {

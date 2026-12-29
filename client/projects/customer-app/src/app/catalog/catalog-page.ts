@@ -52,7 +52,12 @@ export class CatalogPage {
   protected readonly lines = computed<Record<number, readonly ProductLineSnapshot[]>>(() => {
     const map: Record<number, ProductLineSnapshot[]> = {};
     for (const item of this.cart.cart().items) {
-      (map[item.productId] ??= []).push({ weightKg: item.weightKg, quantity: item.quantity });
+      (map[item.productId] ??= []).push({
+        weightKg: item.weightKg,
+        quantity: item.quantity,
+        selectionMode: item.selectionMode,
+        selectionUnitValue: item.selectionUnitValue,
+      });
     }
     return map;
   });
@@ -109,16 +114,16 @@ export class CatalogPage {
   }
 
   /**
-   * The card's stepper acts on the weight it carries: a fixed product changes
-   * its single line, while a weighed one changes the line holding that exact
-   * weight (a preset and a custom amount stay independent lines).
+   * The card's stepper acts on the selection it carries: a fixed product is a
+   * piece line, while a weighed one is the exact kg or EGP amount chosen (a
+   * preset and a custom amount stay independent lines). The server records the
+   * selection and recomputes weight/estimate — nothing is derived here.
    */
   protected onQuantity(change: ProductQuantityChange): void {
-    if (change.weightKg === null) {
-      this.addToCart.setQuantity(change.productId, change.quantity, null);
-      return;
-    }
-    this.addToCart.setWeighedQuantity(change.productId, change.weightKg, change.quantity);
+    this.addToCart.setQuantity(change.productId, change.quantity, {
+      mode: change.selectionMode,
+      unitValue: change.selectionUnitValue,
+    });
   }
 
   /** Remembers a card's weight/price choice so it survives navigating away. */

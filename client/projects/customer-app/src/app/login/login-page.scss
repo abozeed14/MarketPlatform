@@ -6,13 +6,40 @@
   display: block;
 }
 
+// Back to the phone step (step 2 → step 1). A quiet ghost button: no box, no
+// underline at rest (the arrow carries the affordance); underline on hover.
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 10px;
+  color: var(--brand-d);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.step-title {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.step-sub {
+  margin: 0 0 14px;
+  color: var(--ink2);
+  font-size: 14.5px;
+}
+
 .login-form {
   // The first field sits flush with the panel edge, as in the prototype.
   .field:first-child {
     margin-top: 2px;
   }
 
-  // Both values are LTR (a phone/username and a password) and read right-aligned.
+  // Values (a phone and a password) are LTR and read right-aligned.
   .field input {
     text-align: end;
   }
@@ -20,6 +47,46 @@
   .btn {
     margin-top: 14px;
   }
+}
+
+// Password input with its show/hide icon button sitting inside the field, at
+// the field's end (left in RTL) so it never becomes a boxed text button.
+.pass-wrap {
+  position: relative;
+  display: block;
+}
+
+.pass-wrap input {
+  padding-inline-start: 48px;
+}
+
+.pass-wrap .reveal {
+  position: absolute;
+  inset-inline-end: 6px;
+  inset-block: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.pass-wrap .reveal:hover {
+  color: var(--brand-d);
+}
+
+.hint {
+  margin: 10px 0 0;
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.notice {
+  margin-bottom: 14px;
 }
 
 .guest-hint {

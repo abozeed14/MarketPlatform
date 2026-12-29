@@ -1,0 +1,50 @@
+// Store settings. Shared vocabulary (.page-head, .panel, .field, .hint, .switch,
+// .toast, .btn, .state, .err) comes from the shared stylesheets; only the form
+// actions and key/value rows live here.
+:host {
+  display: block;
+}
+
+.retry {
+  inline-size: auto;
+  margin-top: 12px;
+}
+
+.panel .hint {
+  color: var(--ink2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.switch {
+  margin-top: 14px;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.form-actions .btn {
+  inline-size: auto;
+}
+
+.kv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 0;
+  font-size: 15px;
+}
+
+.kv span {
+  color: var(--ink2);
+}
+
+.kv b {
+  text-align: end;
+}

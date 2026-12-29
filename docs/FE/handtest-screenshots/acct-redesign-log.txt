@@ -1,0 +1,46 @@
+seed customer: phone=+201123551262 status=201 hasToken=true
+zones: status=200 firstZoneId=1 name=العرب
+address #1 (default, البيت): status=201
+address #2 (non-default, الشغل): status=201
+[mobile] form closed on first load: PASS (no .sheet)
+[mobile] account host width: 373px
+[mobile] profile: {"avatar":"","avatarUsesIcon":true,"name":"عميل ماركت الاقصي","phone":"+201123551262","phoneDir":"ltr","hasOldRows":false}
+[mobile] address cards on load: 2
+[mobile] default badge: {"text":"افتراضي","width":62,"bg":"rgb(232, 93, 31)","radius":"99px"}
+[mobile] default card border: rgb(232, 93, 31) (brand=rgb(232, 93, 31))
+[mobile] first card meta: العرب · توصيل ١٥ ج.م
+[mobile] shot account: ok
+[mobile] add sheet title: ضيف عنوان جديد
+[mobile] add field order: ["اسم العنوان (اختياري)","المنطقة *","العنوان بالتفصيل *"]
+[mobile] add has toggle switch: true
+[mobile] shot add form: ok
+[mobile] cards after add: 3
+[mobile] edit sheet title: عدّل العنوان
+[mobile] edit prefilled: card="البيت" labelMatches=true {"label":"البيت","details":"١٢ شارع عباس العقاد، الدور الثالث، شقة ٧، جنب صيدلية العزبي","zone":"1","isDefault":true}
+[mobile] shot edit form: ok
+[mobile] default card before: البيت
+[mobile] default card after make-default: {"title":"الشغل","hasBadge":true,"border":"rgb(232, 93, 31)"}
+[mobile] delete: deleted="البيت" before=3 after=2 (dialog auto-accepted)
+[mobile] native button chrome: none
+[mobile] chip chrome: {"edit":{"borderStyle":"none","borderW":"0px","background":"rgb(247, 238, 231)","radius":"99px","deco":"none","minH":"36px"},"star":{"borderStyle":"none","borderW":"0px","background":"rgb(242, 245, 239)","radius":"99px","deco":"none","minH":"36px"},"danger":{"borderStyle":"none","borderW":"0px","background":"rgb(252, 234, 234)","radius":"99px","deco":"none","minH":"36px"},"addBtn":{"borderStyle":"dashed","borderW":"1px","background":"rgba(0, 0, 0, 0)","radius":"16px 16px 16px 4px","deco":"none","minH":"52px"},"logout":{"borderStyle":"none","borderW":"0px","background":"rgb(252, 234, 234)","radius":"99px","deco":"none","minH":"38px"}}
+[desktop] form closed on first load: PASS (no .sheet)
+[desktop] account host width: 720px
+[desktop] profile: {"avatar":"","avatarUsesIcon":true,"name":"عميل ماركت الاقصي","phone":"+201123551262","phoneDir":"ltr","hasOldRows":false}
+[desktop] address cards on load: 2
+[desktop] default badge: {"text":"افتراضي","width":62,"bg":"rgb(232, 93, 31)","radius":"99px"}
+[desktop] default card border: rgb(232, 93, 31) (brand=rgb(232, 93, 31))
+[desktop] first card meta: العرب · توصيل ١٥ ج.م
+[desktop] shot account: ok
+[desktop] add sheet title: ضيف عنوان جديد
+[desktop] add field order: ["اسم العنوان (اختياري)","المنطقة *","العنوان بالتفصيل *"]
+[desktop] add has toggle switch: true
+[desktop] shot add form: ok
+[desktop] cards after add: 3
+[desktop] edit sheet title: عدّل العنوان
+[desktop] edit prefilled: card="الشغل" labelMatches=true {"label":"الشغل","details":"٥ شارع مصطفى النحاس، الدور الأول، فوق محل البن","zone":"1","isDefault":true}
+[desktop] shot edit form: ok
+[desktop] default card before: الشغل
+[desktop] default card after make-default: {"title":"الاستراحة","hasBadge":true,"border":"rgb(232, 93, 31)"}
+[desktop] delete: deleted="الشغل" before=3 after=2 (dialog auto-accepted)
+[desktop] native button chrome: none
+[desktop] chip chrome: {"edit":{"borderStyle":"none","borderW":"0px","background":"rgb(247, 238, 231)","radius":"99px","deco":"none","minH":"36px"},"star":{"borderStyle":"none","borderW":"0px","background":"rgb(242, 245, 239)","radius":"99px","deco":"none","minH":"36px"},"danger":{"borderStyle":"none","borderW":"0px","background":"rgb(252, 234, 234)","radius":"99px","deco":"none","minH":"36px"},"addBtn":{"borderStyle":"dashed","borderW":"1px","background":"rgba(0, 0, 0, 0)","radius":"16px 16px 16px 4px","deco":"none","minH":"52px"},"logout":{"borderStyle":"none","borderW":"0px","background":"rgb(252, 234, 234)","radius":"99px","deco":"none","minH":"38px"}}

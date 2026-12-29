@@ -3,17 +3,27 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@shared/auth';
 import {
+  AddressDto,
   CartItemDto,
   CartService,
+  IdentityService,
   OrdersService,
   PricingType,
+  SelectionMode,
   ZoneDto,
   apiErrorDetail,
   toUserMessage,
 } from '@shared/data-access';
-import { QuantityStepper, provideIcons } from '@shared/ui';
-import { formatEgp, formatWeighedLineLabel, isEgyptianMobile } from '@shared/utils';
+import { CardAddControl, provideIcons } from '@shared/ui';
+import {
+  formatAmount,
+  formatApproxWeightKg,
+  formatEgp,
+  formatWeightKgLabel,
+  isEgyptianMobile,
+} from '@shared/utils';
 import { LucideAngularModule, ShoppingBag, ShoppingCart } from 'lucide-angular';
+import { DeliverySelectionService } from '../core/delivery-selection.service';
 
 /**
  * Cart (`/cart`) — the invoice-style list.
@@ -28,7 +38,7 @@ import { LucideAngularModule, ShoppingBag, ShoppingCart } from 'lucide-angular';
  */
 @Component({
   selector: 'mp-cart-page',
-  imports: [RouterLink, QuantityStepper, LucideAngularModule],
+  imports: [RouterLink, CardAddControl, LucideAngularModule],
   providers: [provideIcons({ ShoppingBag, ShoppingCart })],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
@@ -37,8 +47,10 @@ import { LucideAngularModule, ShoppingBag, ShoppingCart } from 'lucide-angular';
 export class CartPage {
   private readonly cartService = inject(CartService);
   private readonly orders = inject(OrdersService);
+  private readonly identity = inject(IdentityService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly deliverySelection = inject(DeliverySelectionService);
 
   protected readonly cart = this.cartService.cart;
   protected readonly loading = this.cartService.loading;
@@ -54,23 +66,43 @@ export class CartPage {
   protected readonly phoneError = signal<string | null>(null);
 
   protected readonly zones = signal<readonly ZoneDto[]>([]);
-  protected readonly selectedZoneId = signal<number | null>(null);
+  protected readonly savedAddresses = signal<readonly AddressDto[]>([]);
 
   /** A signed-in customer's cart comes from the token, not from a phone. */
   protected readonly isRegistered = computed(() => this.auth.role() === 'Customer');
+
+  /**
+   * Registered customers with saved addresses pick one of them (the fee comes
+   * from its zone); guests — and registered customers with no saved address —
+   * pick a delivery zone instead. Either way it is the same shared selection
+   * that the checkout preselects.
+   */
+  protected readonly usesAddressSelector = computed(
+    () => this.isRegistered() && this.savedAddresses().length > 0,
+  );
+
+  /** The one delivery selection, shared with the checkout. */
+  protected readonly selectedZoneId = this.deliverySelection.zoneId;
+  protected readonly selectedAddressId = this.deliverySelection.addressId;
+
+  protected readonly selectedAddress = computed(
+    () => this.savedAddresses().find((address) => address.id === this.selectedAddressId()) ?? null,
+  );
+
+  /** The zone the fee comes from: the chosen address's zone, else the zone pick. */
+  protected readonly effectiveZoneId = computed<number | null>(() => {
+    const address = this.selectedAddress();
+    return this.usesAddressSelector() && address ? address.zoneId : this.selectedZoneId();
+  });
 
   protected readonly needsGuestPhone = computed(
     () => !this.isRegistered() && this.guestPhone() === null,
   );
 
-  protected readonly quantities = computed<Record<number, number>>(() =>
-    Object.fromEntries(this.cart().items.map((item) => [item.id, item.quantity])),
-  );
-
   protected readonly subtotalText = computed(() => formatEgp(this.cart().estimatedTotal));
 
   protected readonly selectedZone = computed(
-    () => this.zones().find((zone) => zone.id === this.selectedZoneId()) ?? null,
+    () => this.zones().find((zone) => zone.id === this.effectiveZoneId()) ?? null,
   );
 
   protected readonly deliveryFeeText = computed(() => {
@@ -95,19 +127,56 @@ export class CartPage {
         error: () => this.zones.set([]),
       });
 
+    if (this.isRegistered()) this.loadAddresses();
     if (this.isRegistered() || this.guestPhone() !== null) this.loadCart();
-  }
-
-  protected weightLabel(item: CartItemDto): string {
-    return item.weightKg !== null ? formatWeighedLineLabel(item.weightKg) : '';
   }
 
   protected isWeighed(item: CartItemDto): boolean {
     return item.pricingType === PricingType.Weighed;
   }
 
-  protected unitPriceText(item: CartItemDto): string {
+  /**
+   * The line's per-unit detail under the name: the piece price, the chosen
+   * unit weight («½ كيلو»), or the approximate weight an EGP amount buys
+   * («≈ ٠٫٤٢ كجم»).
+   */
+  protected metaText(item: CartItemDto): string {
+    if (item.selectionMode === SelectionMode.Amount) {
+      const totalWeight = item.totalWeightKg ?? item.weightKg ?? 0;
+      return totalWeight > 0 ? `≈ ${formatApproxWeightKg(totalWeight)}` : '';
+    }
+    if (item.selectionMode === SelectionMode.Weight) {
+      return formatWeightKgLabel(item.selectionUnitValue);
+    }
     return formatEgp(item.pricePerUnit);
+  }
+
+  /**
+   * The stepper's value, formatted exactly like the card's: the piece count,
+   * the whole line's weight («½ كيلو»…) or the whole line's amount
+   * («١٠٠ جنيه»…).
+   */
+  protected valueLabel(item: CartItemDto): string {
+    if (item.selectionMode === SelectionMode.Amount) {
+      return `${formatAmount(item.selectionUnitValue * item.quantity)} جنيه`;
+    }
+    if (item.selectionMode === SelectionMode.Weight) {
+      const totalWeight = item.totalWeightKg ?? item.selectionUnitValue * item.quantity;
+      return formatWeightKgLabel(totalWeight);
+    }
+    return formatAmount(item.quantity);
+  }
+
+  /**
+   * The highest number of units the line may hold before it pushes the line's
+   * weight past the product's cap — so `+` can never request an over-max weight.
+   */
+  protected maxUnits(item: CartItemDto): number {
+    if (item.selectionMode === SelectionMode.Piece) return 99;
+    const unitWeight = item.weightKg;
+    if (unitWeight === null || unitWeight <= 0) return 99;
+    const maxWeight = item.maxWeightKg && item.maxWeightKg > 0 ? item.maxWeightKg : 10;
+    return Math.max(1, Math.floor(maxWeight / unitWeight));
   }
 
   protected lineTotalText(item: CartItemDto): string {
@@ -119,9 +188,19 @@ export class CartPage {
     return `${zone.name} — توصيل ${formatEgp(zone.deliveryFee)}`;
   }
 
+  protected addressZoneName(address: AddressDto): string {
+    return this.zones().find((zone) => zone.id === address.zoneId)?.name ?? '';
+  }
+
+  /** Writes to the shared selection so the checkout preselects the same zone. */
   protected onZoneChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    this.selectedZoneId.set(value ? Number(value) : null);
+    this.deliverySelection.setZone(value ? Number(value) : null);
+  }
+
+  /** Writes to the shared selection so the checkout preselects the same address. */
+  protected selectAddress(id: number): void {
+    this.deliverySelection.setAddress(id);
   }
 
   protected onPhoneInput(event: Event): void {
@@ -149,11 +228,14 @@ export class CartPage {
     if (quantity === item.quantity) return;
 
     this.busyItemId.set(item.id);
-    // The note is always echoed: omitting it would clear it server-side.
+    // The selection is re-stated so the server recomputes weight and estimate
+    // from it (never a client-side amount); the note is echoed because
+    // omitting it would clear it server-side.
     this.cartService
       .updateItem(item.id, {
         quantity,
-        weightKg: item.weightKg,
+        selectionMode: item.selectionMode,
+        selectionUnitValue: item.selectionUnitValue,
         itemNote: item.itemNote,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -191,6 +273,31 @@ export class CartPage {
           this.busyItemId.set(null);
           this.errorText.set(this.describe(error));
         },
+      });
+  }
+
+  /**
+   * Registered customers pick one of their saved addresses. The cart's own
+   * choice wins; the account default only fills the gap when nothing was chosen
+   * yet — never overriding the customer's pick. With no saved address the page
+   * keeps the guest-style zone pick (already carried from the checkout), so the
+   * selection is never reset.
+   */
+  private loadAddresses(): void {
+    this.identity
+      .getAddresses()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (addresses) => {
+          this.savedAddresses.set(addresses);
+          if (!addresses.length) return;
+          const chosen =
+            addresses.find((address) => address.id === this.deliverySelection.addressId()) ??
+            addresses.find((address) => address.isDefault) ??
+            addresses[0];
+          this.deliverySelection.setAddress(chosen.id);
+        },
+        error: () => this.savedAddresses.set([]),
       });
   }
 

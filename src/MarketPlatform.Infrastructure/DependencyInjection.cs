@@ -1,7 +1,9 @@
 using MarketPlatform.Application.Notifications;
 using MarketPlatform.Application.Identity;
+using MarketPlatform.Application.Uploads;
 using MarketPlatform.Infrastructure.Identity;
 using MarketPlatform.Infrastructure.External.Telegram;
+using MarketPlatform.Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,6 +28,10 @@ public static class DependencyInjection
         services.AddSingleton<ITelegramNotificationSettings, OptionsTelegramNotificationSettings>();
         services.AddSingleton<ITelegramSender, DevelopmentTelegramSender>();
         services.AddHostedService<TelegramNotificationWorker>();
+        services.Configure<StorageOptions>(
+            configuration.GetSection(StorageOptions.SectionName));
+        services.AddSingleton<IImageProcessor, MagickImageProcessor>();
+        services.AddSingleton<IImageStorage, SupabaseImageStorage>();
         return services;
     }
 }

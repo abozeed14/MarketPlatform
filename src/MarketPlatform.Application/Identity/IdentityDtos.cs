@@ -4,8 +4,17 @@ public sealed class RegisterRequest
 {
     public string Phone { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Optional — legal-name collection is deferred to checkout when missing.</summary>
+    public string? Name { get; set; }
+
     public string? Username { get; set; }
+}
+
+/// <summary>Phone-first auth step 1: does a registered (non-guest) account exist?</summary>
+public sealed class CheckPhoneRequest
+{
+    public string Phone { get; set; } = string.Empty;
 }
 
 public sealed class VerifyPhoneRequest
@@ -53,7 +62,8 @@ public sealed class UpdateAddressRequest
     public bool IsDefault { get; set; }
 }
 
-public sealed record RegisteredCustomerDto(int Id, string Phone);
+/// <summary>`Exists` is true only for a registered (non-guest) account with that phone.</summary>
+public sealed record CheckPhoneResponse(bool Exists);
 
 public sealed record IdentityTokenDto(
     string AccessToken,

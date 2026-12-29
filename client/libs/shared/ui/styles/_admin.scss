@@ -1,0 +1,327 @@
+// Admin-only screen vocabulary, loaded by the admin app's global stylesheet
+// (`projects/admin-app/src/styles.scss`). The customer app never loads this file.
+//
+// It holds the few controls the admin screens repeat — modal dialog, the big
+// availability switch, status/offer badges, image preview and the toolbar
+// select — so the catalog components stay markup-first and within their small
+// per-component style budget. Presentational only; every colour is a token.
+
+// --- modal dialog ---------------------------------------------------------
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(38, 59, 69, 0.45);
+}
+
+.modal {
+  inline-size: 100%;
+  max-inline-size: 580px;
+  max-block-size: 88dvh;
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 20px 20px 20px 5px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.modal h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+
+.modal > p {
+  margin: 0;
+  color: var(--ink2);
+  line-height: 1.6;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.modal-actions .btn {
+  flex: 1;
+  min-inline-size: 130px;
+}
+
+// --- big toggle switch (availability / featured / active) -----------------
+// A generous tap target: the whole row is the button, so a thumb never lands
+// on it by accident, and the state is unmistakable (green track + label).
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 56px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface);
+  color: var(--ink2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.switch-track {
+  position: relative;
+  flex: none;
+  inline-size: 62px;
+  block-size: 34px;
+  border-radius: 99px;
+  background: var(--line);
+  transition: background 0.15s ease;
+}
+
+.switch-thumb {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(38, 59, 69, 0.28);
+  transition: transform 0.15s ease;
+}
+
+.switch.on {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.switch.on .switch-track {
+  background: var(--success);
+}
+
+.switch.on .switch-thumb {
+  transform: translateX(-28px);
+}
+
+// The availability control is the dashboard's most-used switch, so it gets a
+// larger track and label than the inline toggles.
+.switch.switch-lg {
+  min-block-size: 64px;
+  inline-size: 100%;
+  justify-content: space-between;
+  font-size: 16px;
+}
+
+.switch.switch-lg .switch-track {
+  inline-size: 76px;
+  block-size: 42px;
+}
+
+.switch.switch-lg .switch-thumb {
+  inline-size: 36px;
+  block-size: 36px;
+}
+
+.switch.switch-lg.on .switch-thumb {
+  transform: translateX(-34px);
+}
+
+.switch[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.switch-label {
+  line-height: 1.3;
+  text-align: start;
+}
+
+// --- badges ---------------------------------------------------------------
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-featured {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.badge-offer {
+  background: var(--offer-soft);
+  color: var(--offer-d);
+}
+
+.badge-active {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.badge-muted {
+  background: var(--surface2);
+  color: var(--ink2);
+}
+
+// --- image preview --------------------------------------------------------
+.img-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  max-inline-size: 300px;
+  aspect-ratio: 16 / 10;
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1.5px dashed var(--line);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface2);
+  color: var(--ink2);
+}
+
+.img-preview img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.img-preview .ph {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  text-align: center;
+}
+
+// --- toolbar select -------------------------------------------------------
+.filter-select {
+  min-block-size: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+// --- two-column form grid -------------------------------------------------
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 18px;
+}
+
+// --- catalog card ---------------------------------------------------------
+.admin-card {
+  display: block;
+  margin-top: 12px;
+  padding: 16px 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px 18px 18px 4px;
+  background: var(--surface);
+}
+
+.admin-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.admin-card-head .spacer {
+  margin-inline-start: auto;
+}
+
+// --- inline action row ----------------------------------------------------
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.btn.sm {
+  min-block-size: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+// Action buttons sit inline, not full width (`.btn-green` is full width).
+.row-actions .btn,
+.toolbar .btn {
+  inline-size: auto;
+}
+
+// --- result count ---------------------------------------------------------
+.count {
+  margin: 16px 0 0;
+  color: var(--ink2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+// --- toast ----------------------------------------------------------------
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: 12px 12px 12px 4px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.toast.ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.toast.bad {
+  background: var(--offer-soft);
+  color: var(--offer-d);
+}
+
+.toast span {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.toast-x {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+// --- field-level error hint ----------------------------------------------
+.field .hint.bad {
+  color: var(--offer-d);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .modal {
+    padding: 16px;
+  }
+
+  .admin-card {
+    padding: 13px 14px;
+  }
+}

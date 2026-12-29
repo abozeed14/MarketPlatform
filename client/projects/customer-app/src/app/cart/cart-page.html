@@ -55,15 +55,16 @@
         <div class="crow-info">
           <span class="crow-name">{{ item.productName }}</span>
           <span class="crow-meta">
+            {{ metaText(item) }}
             @if (isWeighed(item)) {
-              {{ weightLabel(item) }} <span class="est">سعر تقديري</span>
-            } @else {
-              {{ unitPriceText(item) }}
+              <span class="est">سعر تقديري</span>
             }
           </span>
           <span class="stepper-slot">
-            <mp-quantity-stepper
-              [quantity]="quantities()[item.id]"
+            <mp-card-add-control
+              [quantity]="item.quantity"
+              [max]="maxUnits(item)"
+              [valueLabel]="valueLabel(item)"
               [label]="item.productName"
               [disabled]="busyItemId() === item.id"
               (quantityChange)="onQuantityChange(item, $event)"
@@ -75,17 +76,45 @@
     }
 
     <div class="panel">
-      <h3>منطقة التوصيل</h3>
-      <div class="field">
-        <label for="zone">المنطقة *</label>
-        <select id="zone" (change)="onZoneChange($event)">
-          <option value="">— اختر المنطقة —</option>
-          @for (zone of zones(); track zone.id) {
-            <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
-          }
-        </select>
-        <div class="hint">رسوم التوصيل بتتحدد حسب منطقتك.</div>
-      </div>
+      @if (usesAddressSelector()) {
+        <h3>عنوان التوصيل</h3>
+        <div class="field">
+          <label>العنوان *</label>
+          <div class="addrlist">
+            @for (address of savedAddresses(); track address.id) {
+              <button
+                type="button"
+                class="addr"
+                [class.on]="selectedAddressId() === address.id"
+                (click)="selectAddress(address.id)"
+              >
+                @if (address.label) {
+                  <b>{{ address.label }}</b>
+                }
+                @if (address.details) {
+                  <span>{{ address.details }}</span>
+                }
+                @if (addressZoneName(address)) {
+                  <span>{{ addressZoneName(address) }}</span>
+                }
+              </button>
+            }
+          </div>
+          <div class="hint">رسوم التوصيل بتتحدد حسب منطقة العنوان المختار.</div>
+        </div>
+      } @else {
+        <h3>منطقة التوصيل</h3>
+        <div class="field">
+          <label for="zone">المنطقة *</label>
+          <select id="zone" [value]="selectedZoneId() ?? ''" (change)="onZoneChange($event)">
+            <option value="">— اختر المنطقة —</option>
+            @for (zone of zones(); track zone.id) {
+              <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
+            }
+          </select>
+          <div class="hint">رسوم التوصيل بتتحدد حسب منطقتك.</div>
+        </div>
+      }
     </div>
 
     <div class="totals">

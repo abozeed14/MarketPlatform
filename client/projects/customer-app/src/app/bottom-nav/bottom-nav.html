@@ -24,18 +24,12 @@
       }
     </a>
 
-    <a routerLink="/orders" routerLinkActive="on">
-      <span class="nav-pill">
-        <lucide-icon name="clipboard-list" [size]="24" [strokeWidth]="2" />
-        طلباتي
-      </span>
-    </a>
-
     <!--
-      حسابي: guest → /login, signed in → /account. Active on both routes (and
-      their children); handled explicitly because the link target is dynamic.
+      حسابي: the account area (profile, orders and — for a guest — sign-in and
+      tracking). Active on both /account and /login; handled explicitly because
+      the two are separate routes.
     -->
-    <a [routerLink]="accountRoute()" [class.on]="accountActive()">
+    <a routerLink="/account" [class.on]="accountActive()">
       <span class="nav-pill">
         <lucide-icon name="circle-user-round" [size]="24" [strokeWidth]="2" />
         حسابي

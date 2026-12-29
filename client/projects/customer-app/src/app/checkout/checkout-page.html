@@ -37,7 +37,7 @@
         />
       </div>
 
-      <div class="field">
+      <div class="field" [class.invalid]="phoneError()">
         <label for="fPhone">رقم التليفون *</label>
         <input
           id="fPhone"
@@ -50,7 +50,11 @@
           [value]="phone()"
           (input)="onPhoneInput($event)"
         />
-        <div class="hint">١١ رقم بيبدأ بـ 01 — هنستخدمه لتأكيد الطلب وتتبّعه.</div>
+        @if (phoneError()) {
+          <p class="field-err" role="alert">{{ phoneError() }}</p>
+        } @else {
+          <div class="hint">١١ رقم بيبدأ بـ 01 — هنستخدمه لتأكيد الطلب وتتبّعه.</div>
+        }
       </div>
 
       @if (isRegistered() && savedAddresses().length) {
@@ -86,7 +90,7 @@
       }
 
       @if (showNewAddressForm()) {
-        <div class="field">
+        <div class="field" [class.invalid]="zoneError()">
           <label for="fZone">المنطقة *</label>
           <select id="fZone" [value]="selectedZoneId() ?? ''" (change)="onZoneChange($event)">
             <option value="">— اختر المنطقة —</option>
@@ -94,10 +98,13 @@
               <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
             }
           </select>
+          @if (zoneError()) {
+            <p class="field-err" role="alert">{{ zoneError() }}</p>
+          }
         </div>
 
         <div class="field">
-          <label for="fAddr">العنوان بالتفصيل *</label>
+          <label for="fAddr">العنوان بالتفصيل (اختياري)</label>
           <textarea
             id="fAddr"
             placeholder="اسم الشارع، رقم العمارة، الدور، الشقة، وأي علامة مميزة"
@@ -106,6 +113,8 @@
           ></textarea>
           @if (isRegistered()) {
             <div class="hint">العنوان الجديد بيتحفظ تلقائيًا في حسابك — بحد أقصى ٥ عناوين محفوظة.</div>
+          } @else {
+            <div class="hint">مش إلزامي، بس بيسهّل على المندوب يوصلك بسرعة.</div>
           }
         </div>
       }
@@ -144,7 +153,7 @@
             </div>
           </div>
 
-          <div class="field">
+          <div class="field" id="fSlot" tabindex="-1" [class.invalid]="slotError()">
             <label>الفترة (ساعتين)</label>
             @if (slotsLoading()) {
               <p class="state">بنحمّل الفترات…</p>
@@ -166,7 +175,11 @@
             } @else {
               <p class="state">مفيش فترات متاحة في اليوم ده. اختار «بكرة» أو ارجع للـ«فوري».</p>
             }
-            <div class="hint">الفترات من ١٢ ظهرًا لحد ٨ بالليل. الفترة المشطوبة محجوزة بالكامل.</div>
+            @if (slotError()) {
+              <p class="field-err" role="alert">{{ slotError() }}</p>
+            } @else {
+              <div class="hint">الفترات من ١٢ ظهرًا لحد ٨ بالليل. الفترة المشطوبة محجوزة بالكامل.</div>
+            }
           </div>
         </div>
       }
@@ -177,7 +190,7 @@
       <div class="paybox">
         <lucide-icon name="credit-card" [size]="30" [strokeWidth]="1.8" />
         <div>
-          <b>الدفع عند الاستلام — كاش بس</b
+          <b>{{ paymentMethodLabel }}</b
           ><span
             >ادفع للمندوب لما الطلب يوصلك، بعد ما تتأكد من الوزن الفعلي للمنتجات الموزونة.</span
           >
@@ -232,7 +245,7 @@
 
     <div class="sticky-cta">
       <button class="btn btn-green" type="submit" [disabled]="submitting()">
-        {{ submitting() ? 'بنأكد الطلب…' : 'أكّد الطلب — الدفع كاش عند الاستلام' }}
+        {{ submitting() ? 'بنأكد الطلب…' : 'أكّد الطلب — ' + paymentMethodLabel }}
       </button>
     </div>
   </form>

@@ -1,209 +1,341 @@
 <div class="page-head">
   <h1>حسابي</h1>
-  <p>بياناتك وعناوينك المحفوظة في مكان واحد.</p>
-</div>
-
-@if (loadError()) {
-  <div class="err" role="alert">{{ loadError() }}</div>
-}
-
-<!-- البروفايل -->
-<div class="panel">
-  <h3>البروفايل</h3>
-
-  @if (profileLoading()) {
-    <p class="state">بنحمّل بياناتك…</p>
-  } @else if (profile(); as p) {
-    <div class="prow">
-      <span>الاسم</span>
-      <b>{{ p.name }}</b>
-    </div>
-    <div class="prow">
-      <span>رقم التليفون</span>
-      <b dir="ltr">{{ p.phone }}</b>
-    </div>
-    @if (p.username) {
-      <div class="prow">
-        <span>اسم المستخدم</span>
-        <b dir="ltr">{{ p.username }}</b>
-      </div>
-    }
-    <div class="prow">
-      <span>حالة رقم التليفون</span>
-      <b>
-        @if (p.isPhoneVerified) {
-          متأكَّد
-        } @else {
-          لسه محتاج تأكيد — أكّده من كود التأكيد اللي وصلك.
-        }
-      </b>
-    </div>
-
-    <button type="button" class="btn btn-ghost logout" [disabled]="loggingOut()" (click)="onLogout()">
-      {{ loggingOut() ? 'بنخرجك…' : 'تسجيل الخروج' }}
-    </button>
+  @if (isCustomer()) {
+    <p>بياناتك وعناوينك وطلباتك في مكان واحد.</p>
   } @else {
-    <p class="state">معرفناش نجيب بياناتك. حدّث الصفحة وحاول تاني.</p>
+    <p>سجّل دخولك، أو تابع آخر طلب ليك برقم تليفونك من غير حساب.</p>
   }
 </div>
 
-<!-- العناوين -->
-<div class="panel">
-  <h3>العناوين</h3>
+@if (!isCustomer()) {
+  <!-- زائر: كارت الدخول / التسجيل -->
+  <section class="panel guest-card">
+    <div class="guest-avatar" aria-hidden="true">
+      <lucide-icon name="log-in" [size]="24" [strokeWidth]="2" />
+    </div>
+    <div class="guest-copy">
+      <b class="guest-title">عندك حساب؟</b>
+      <p>سجّل دخولك أو اعمل حساب برقم تليفونك في خطوتين، وتابع كل طلباتك من مكان واحد.</p>
+    </div>
+    <a class="btn btn-green guest-cta" routerLink="/login">تسجيل الدخول / حساب جديد</a>
+  </section>
 
-  @if (addressesLoading()) {
-    <p class="state">بنحمّل عناوينك…</p>
-  } @else if (addresses().length) {
-    @for (address of addresses(); track address.id) {
-      @if (editingId() === address.id) {
-        <form class="addr-form" (submit)="onEditSubmit($event)" novalidate>
-          <div class="field">
-            <label for="eZone">المنطقة *</label>
-            <select id="eZone" [value]="editZoneId() ?? ''" (change)="onEditZoneChange($event)">
-              <option value="">— اختر المنطقة —</option>
-              @for (zone of zones(); track zone.id) {
-                <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
-              }
-            </select>
-          </div>
+  <!-- زائر: تتبع الطلب برقم التليفون بس -->
+  <section class="guest-track">
+    <h2 class="sec-title">تتبع طلبك</h2>
+    <p class="guest-track-sub">اكتب رقم التليفون اللي طلبت بيه وهنجيبلك آخر طلب عليه.</p>
 
-          <div class="field">
-            <label for="eDetails">العنوان بالتفصيل *</label>
-            <textarea
-              id="eDetails"
-              placeholder="اسم الشارع، رقم العمارة، الدور، الشقة، وأي علامة مميزة"
-              [value]="editDetails()"
-              (input)="onEditDetailsInput($event)"
-            ></textarea>
-          </div>
+    <form class="track-form" (submit)="onTrackSubmit($event)" novalidate>
+      <div class="field">
+        <label for="gtPhone">رقم التليفون</label>
+        <input
+          id="gtPhone"
+          type="tel"
+          inputmode="tel"
+          autocomplete="tel"
+          dir="ltr"
+          placeholder="01xxxxxxxxx"
+          [value]="trackPhone()"
+          (input)="onTrackPhoneInput($event)"
+        />
+      </div>
 
-          <div class="field">
-            <label for="eLabel">اسم العنوان (اختياري)</label>
-            <input
-              id="eLabel"
-              type="text"
-              placeholder="مثال: البيت / الشغل"
-              [value]="editLabel()"
-              (input)="onEditLabelInput($event)"
-            />
-          </div>
+      @if (trackError()) {
+        <p class="err" role="alert">{{ trackError() }}</p>
+      }
 
-          <div class="field check">
-            <input
-              id="eDefault"
-              type="checkbox"
-              [checked]="editIsDefault()"
-              (change)="onEditDefaultChange($event)"
-            />
-            <label for="eDefault">خليه العنوان الافتراضي</label>
-          </div>
+      <button type="submit" class="btn btn-green" [disabled]="tracking()">
+        {{ tracking() ? 'بندوّر على طلبك…' : 'شوف آخر طلب' }}
+      </button>
+    </form>
 
-          @if (editError()) {
-            <p class="err" role="alert">{{ editError() }}</p>
+    @if (trackOrder(); as order) {
+      <div class="panel track-result">
+        <div class="hist-top">
+          <b>آخر طلب</b>
+          <span class="status" [class]="statusClass[order.status]">{{ statusLabel[order.status] }}</span>
+        </div>
+        <div class="hist-items">
+          {{ formatDateTime(order.createdAt) }}
+          @if (order.scheduledFor) {
+            · موعد التوصيل {{ formatDateTime(order.scheduledFor) }}
           }
+        </div>
+        <div class="hist-foot">
+          <span class="tot">{{ formatEgp(order.total) }}</span>
+        </div>
+        <div class="note-line contact-note">
+          <span>لو محتاج تعديل على الطلب، تواصل مع الماركت هاتفيًا</span>
+          <a class="tel-link" [href]="'tel:' + storePhone">
+            <lucide-icon name="phone" [size]="15" [strokeWidth]="2.2" />
+            <span dir="ltr">{{ storePhone }}</span>
+          </a>
+        </div>
+      </div>
+    } @else if (trackRegistered()) {
+      <div class="panel track-result">
+        <div class="track-msg">
+          <lucide-icon name="log-in" [size]="26" [strokeWidth]="1.8" />
+          <p>الرقم ده ليه حساب عندنا، سجل دخولك عشان تشوف طلباتك</p>
+        </div>
+        <a
+          class="btn btn-green"
+          [routerLink]="['/login']"
+          [queryParams]="{ phone: trackPhone() }"
+        >
+          تسجيل الدخول
+        </a>
+      </div>
+    } @else if (trackNotFound()) {
+      <div class="panel track-result">
+        <div class="track-msg">
+          <lucide-icon name="search-x" [size]="26" [strokeWidth]="1.8" />
+          <p>مفيش طلب مرتبط بالرقم ده. اتأكد من الرقم وحاول تاني.</p>
+        </div>
+        <div class="note-line contact-note">
+          <span>لو محتاج مساعدة، تواصل مع الماركت هاتفيًا</span>
+          <a class="tel-link" [href]="'tel:' + storePhone">
+            <lucide-icon name="phone" [size]="15" [strokeWidth]="2.2" />
+            <span dir="ltr">{{ storePhone }}</span>
+          </a>
+        </div>
+      </div>
+    }
+  </section>
+} @else if (pageError()) {
+  <div class="panel">
+    <h3>معرفناش نفتح حسابك</h3>
+    <p class="state">{{ pageError() }}</p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-green" (click)="onRetry()">حاول تاني</button>
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="loggingOut()"
+        (click)="onLogout()"
+      >
+        {{ loggingOut() ? 'بنخرجك…' : 'تسجيل الخروج' }}
+      </button>
+    </div>
+  </div>
+} @else {
+  <!-- البروفايل -->
+  <section class="panel profile-card">
+    @if (profileLoading()) {
+      <p class="state">بنحمّل بياناتك…</p>
+    } @else if (profile(); as p) {
+      <div class="avatar" aria-hidden="true">
+        @if (hasRealName()) {
+          {{ avatarLetter() }}
+        } @else {
+          <lucide-icon name="user-round" [size]="26" [strokeWidth]="2" />
+        }
+      </div>
 
-          <div class="form-actions">
-            <button type="submit" class="btn btn-green" [disabled]="editSubmitting()">
-              {{ editSubmitting() ? 'بنحفظ…' : 'احفظ التعديل' }}
-            </button>
-            <button type="button" class="btn btn-ghost" [disabled]="editSubmitting()" (click)="cancelEdit()">
-              إلغاء
-            </button>
+      <div class="who">
+        <b class="who-name">{{ displayName() }}</b>
+        <span class="who-phone" dir="ltr">{{ p.phone }}</span>
+      </div>
+
+      <button
+        type="button"
+        class="logout-pill"
+        [disabled]="loggingOut()"
+        (click)="onLogout()"
+      >
+        <lucide-icon name="log-out" [size]="16" [strokeWidth]="2.2" />
+        {{ loggingOut() ? 'بنخرجك…' : 'تسجيل الخروج' }}
+      </button>
+    }
+  </section>
+
+  <!-- العناوين -->
+  <section class="addresses">
+    <h2 class="sec-title">عناويني</h2>
+
+    @if (addressesLoading()) {
+      <p class="state">بنحمّل عناوينك…</p>
+    } @else if (addressesError()) {
+      <p class="err" role="alert">{{ addressesError() }}</p>
+    } @else if (addresses().length) {
+      @for (address of addresses(); track address.id) {
+        <article class="addr-card" [class.is-default]="address.isDefault">
+          <div class="addr-top">
+            <div class="addr-head">
+              <lucide-icon [name]="addressIcon(address)" [size]="17" [strokeWidth]="2" />
+              <b class="addr-title">{{ addressTitle(address) }}</b>
+              @if (address.isDefault) {
+                <span class="badge-default">افتراضي</span>
+              }
+            </div>
+            @if (addressMeta(address)) {
+              <span class="addr-meta">{{ addressMeta(address) }}</span>
+            }
           </div>
-        </form>
-      } @else {
-        <div class="addr-row">
-          <div class="addr-main">
-            @if (address.label) {
-              <b>{{ address.label }}</b>
-            }
-            <span>{{ address.details }}</span>
-            @if (addressZoneName(address)) {
-              <span>{{ addressZoneName(address) }}</span>
-            }
-            @if (address.isDefault) {
-              <span class="badge-default">افتراضي</span>
-            }
-          </div>
+
+          <p class="addr-details">{{ address.details }}</p>
 
           <div class="addr-actions">
-            <button type="button" class="linkbtn" (click)="startEdit(address)">تعديل</button>
+            <button type="button" class="action-chip edit" (click)="startEdit(address)">
+              <lucide-icon name="pencil" [size]="15" [strokeWidth]="2" />
+              تعديل
+            </button>
             @if (!address.isDefault) {
-              <button type="button" class="linkbtn" (click)="makeDefault(address)">اجعله افتراضي</button>
+              <button type="button" class="action-chip star" (click)="makeDefault(address)">
+                <lucide-icon name="star" [size]="15" [strokeWidth]="2" />
+                اجعله افتراضي
+              </button>
             }
-            <button type="button" class="linkbtn danger" (click)="removeAddress(address)">حذف</button>
+            <button type="button" class="action-chip danger" (click)="removeAddress(address)">
+              <lucide-icon name="trash-2" [size]="15" [strokeWidth]="2" />
+              حذف
+            </button>
           </div>
-        </div>
+        </article>
       }
+    } @else {
+      <div class="empty">
+        <lucide-icon name="map-pin" [size]="34" [strokeWidth]="1.6" />
+        <div class="big">لسه مفيش عناوين</div>
+        <p>ضيف عنوانك الأول عشان تطلب بسرعة المرة الجاية من غير ما تكتبه من جديد.</p>
+      </div>
     }
-  } @else {
-    <div class="empty">
-      <div class="big">لسه مفيش عناوين</div>
-      <p>ضيف عنوانك الأول عشان تطلب بسرعة المرة الجاية من غير ما تكتبه من جديد.</p>
-    </div>
-  }
-</div>
 
-<!-- ضيف عنوان جديد -->
-<div class="panel">
-  <h3>ضيف عنوان جديد</h3>
-
-  @if (isAtLimit()) {
-    <div class="note-line">
-      <b>وصلت إلى الحد الأقصى للعناوين:</b> ينفع تحفظ ٥ عناوين بالكتير. امسح عنوان قديم لو عايز تضيف واحد جديد.
-    </div>
-  }
-
-  <form (submit)="onAddSubmit($event)" novalidate>
-    <fieldset class="addr-fieldset" [disabled]="isAtLimit()">
-      <div class="field">
-        <label for="aZone">المنطقة *</label>
-        <select id="aZone" [value]="addZoneId() ?? ''" (change)="onAddZoneChange($event)">
-          <option value="">— اختر المنطقة —</option>
-          @for (zone of zones(); track zone.id) {
-            <option [value]="zone.id">{{ zoneLabel(zone) }}</option>
-          }
-        </select>
+    @if (isAtLimit()) {
+      <div class="note-line">
+        <b>وصلت للحد الأقصى:</b> ينفع تحفظ ٥ عناوين بالكتير. امسح عنوان قديم لو عايز تضيف واحد جديد.
       </div>
-
-      <div class="field">
-        <label for="aDetails">العنوان بالتفصيل *</label>
-        <textarea
-          id="aDetails"
-          placeholder="اسم الشارع، رقم العمارة، الدور، الشقة، وأي علامة مميزة"
-          [value]="addDetails()"
-          (input)="onAddDetailsInput($event)"
-        ></textarea>
-      </div>
-
-      <div class="field">
-        <label for="aLabel">اسم العنوان (اختياري)</label>
-        <input
-          id="aLabel"
-          type="text"
-          placeholder="مثال: البيت / الشغل"
-          [value]="addLabel()"
-          (input)="onAddLabelInput($event)"
-        />
-      </div>
-
-      <div class="field check">
-        <input
-          id="aDefault"
-          type="checkbox"
-          [checked]="addIsDefault()"
-          (change)="onAddDefaultChange($event)"
-        />
-        <label for="aDefault">خليه العنوان الافتراضي</label>
-      </div>
-
-      @if (addError()) {
-        <p class="err" role="alert">{{ addError() }}</p>
-      }
-
-      <button type="submit" class="btn btn-green" [disabled]="addSubmitting()">
-        {{ addSubmitting() ? 'بنحفظ…' : 'أضف العنوان' }}
+    } @else {
+      <button type="button" class="add-address-btn" [disabled]="zonesLoading()" (click)="openAdd()">
+        <lucide-icon name="plus" [size]="19" [strokeWidth]="2.4" />
+        إضافة عنوان جديد
       </button>
-    </fieldset>
-  </form>
-</div>
+    }
+
+    @if (zonesError()) {
+      <div class="note-line">{{ zonesError() }}</div>
+    }
+  </section>
+
+  <!-- طلباتي -->
+  <section class="orders">
+    <h2 class="sec-title">طلباتي</h2>
+
+    @if (myOrdersLoading()) {
+      <p class="state">بنحمّل طلباتك…</p>
+    } @else if (myOrdersError()) {
+      <p class="err" role="alert">{{ myOrdersError() }}</p>
+    } @else if (myOrders().length) {
+      @for (order of myOrders(); track order.orderNumber) {
+        <a
+          class="hist"
+          [routerLink]="['/track']"
+          [queryParams]="{ order: order.orderNumber, phone: order.customerPhone }"
+          [attr.aria-label]="'طلب ' + order.orderNumber + ' — ' + statusLabel[order.status]"
+        >
+          <div class="hist-top">
+            <b>طلب <span dir="ltr">{{ order.orderNumber }}</span></b>
+            <span class="status" [class]="statusClass[order.status]">{{ statusLabel[order.status] }}</span>
+          </div>
+
+          <div class="hist-items">
+            {{ formatDateTime(order.createdAt) }}
+            @if (order.scheduledFor) {
+              · موعد التوصيل المحجوز {{ formatDateTime(order.scheduledFor) }}
+            }
+          </div>
+
+          <div class="hist-foot">
+            <span class="tot">{{ formatEgp(order.total) }}</span>
+            <span class="linkbtn">تتبع</span>
+          </div>
+        </a>
+      }
+    } @else {
+      <div class="empty">
+        <lucide-icon name="file-text" [size]="34" [strokeWidth]="1.6" />
+        <div class="big">لسه مفيش طلبات</div>
+        <p>لما تعمل طلبك الأول، هتلاقيه هنا وتقدر تتابعه في أي وقت.</p>
+        <a class="btn btn-green" routerLink="/">ابدأ التسوق</a>
+      </div>
+    }
+  </section>
+}
+
+<!-- نموذج الإضافة/التعديل (ورقة سفلية على الموبايل، نافذة على الديسكتوب) -->
+@if (formOpen()) {
+  <div class="sheet-backdrop" (click)="onBackdropClick($event)">
+    <div
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="formMode() === 'add' ? 'إضافة عنوان جديد' : 'تعديل العنوان'"
+    >
+      <div class="sheet-head">
+        <h3>{{ formMode() === 'add' ? 'ضيف عنوان جديد' : 'عدّل العنوان' }}</h3>
+        <button type="button" class="sheet-x" aria-label="إغلاق" (click)="cancelEdit()">
+          <lucide-icon name="x" [size]="20" [strokeWidth]="2" />
+        </button>
+      </div>
+
+      <form (submit)="onFormSubmit($event)" novalidate>
+        <div class="field">
+          <label for="fLabel">اسم العنوان (اختياري)</label>
+          <input
+            id="fLabel"
+            type="text"
+            placeholder="مثال: البيت / الشغل"
+            [value]="formLabel()"
+            (input)="onFormLabelInput($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="fZone">المنطقة *</label>
+          <select id="fZone" (change)="onFormZoneChange($event)">
+            <option value="" [selected]="formZoneId() === null">— اختر المنطقة —</option>
+            @for (zone of zones(); track zone.id) {
+              <option [value]="zone.id" [selected]="zone.id === formZoneId()">{{ zoneLabel(zone) }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fDetails">العنوان بالتفصيل *</label>
+          <textarea
+            id="fDetails"
+            placeholder="اسم الشارع، رقم العمارة، الدور، الشقة، وأي علامة مميزة"
+            [value]="formDetails()"
+            (input)="onFormDetailsInput($event)"
+          ></textarea>
+        </div>
+
+        <label class="switch-row" for="fDefault">
+          <input
+            id="fDefault"
+            type="checkbox"
+            class="switch"
+            role="switch"
+            [checked]="formIsDefault()"
+            (change)="onFormDefaultChange($event)"
+          />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span class="switch-text">خليه العنوان الافتراضي</span>
+        </label>
+
+        @if (formError()) {
+          <p class="err" role="alert">{{ formError() }}</p>
+        }
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-green" [disabled]="formSubmitting()">
+            {{ formSubmitting() ? 'بنحفظ…' : (formMode() === 'add' ? 'أضف العنوان' : 'حفظ التعديلات') }}
+          </button>
+          <button type="button" class="btn btn-ghost" [disabled]="formSubmitting()" (click)="cancelEdit()">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

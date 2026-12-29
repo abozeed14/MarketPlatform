@@ -20,7 +20,6 @@ public sealed partial class OrderingService
         CancellationToken cancellationToken = default)
     {
         if (!TryNormalizePhone(request.Phone, out var phone) ||
-            string.IsNullOrWhiteSpace(request.Name) ||
             request.Items.Count == 0)
             return ValidationFailure<OrderDto>("بيانات الطلب غير صحيحة");
         if (request.DeliveryType == DeliveryType.Asap && request.SlotId.HasValue ||
@@ -53,11 +52,11 @@ public sealed partial class OrderingService
                 customer = new Customer
                 {
                     Phone = phone,
-                    Name = request.Name.Trim(),
+                    Name = (request.Name ?? string.Empty).Trim(),
                     IsGuest = true
                 };
             }
-            customerName = request.Name.Trim();
+            customerName = (request.Name ?? string.Empty).Trim();
         }
 
         var addressResult = await ResolveAddressAsync(
@@ -283,6 +282,45 @@ public sealed partial class OrderingService
         return Result<OrderDto>.Success(ToDto(order));
     }
 
+    public async Task<Result<TrackByPhoneResponse>> TrackLatestOrderByPhoneAsync(
+        string phone,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryNormalizePhone(phone, out var normalizedPhone))
+            return NotFound<TrackByPhoneResponse>();
+
+        // Same definition as identity check-phone: any account that can sign in
+        // counts as registered — a registered (non-guest) customer, or an
+        // Admin/Staff phone. A registered phone never receives order data.
+        var registered = await _db.Customers.AnyAsync(
+            customer => customer.Phone == normalizedPhone && !customer.IsGuest,
+            cancellationToken)
+            || await _db.AdminUsers.AnyAsync(
+                admin => admin.Phone == normalizedPhone, cancellationToken);
+        if (registered)
+            return Result<TrackByPhoneResponse>.Success(
+                new TrackByPhoneResponse(TrackByPhoneResults.Registered, null));
+
+        // No account: expose only the latest order's status, timing and total.
+        // The projection never touches lines, address, name or notes.
+        var latest = await _db.Orders
+            .Where(order => order.CustomerPhoneSnapshot == normalizedPhone)
+            .OrderByDescending(order => order.CreatedAt)
+            .ThenByDescending(order => order.Id)
+            .Select(order => new TrackLatestOrderDto(
+                order.Status,
+                order.DeliveryType,
+                order.ScheduledFor,
+                order.FinalTotal ?? order.Total,
+                order.CreatedAt))
+            .FirstOrDefaultAsync(cancellationToken);
+        if (latest is null)
+            return NotFound<TrackByPhoneResponse>();
+
+        return Result<TrackByPhoneResponse>.Success(
+            new TrackByPhoneResponse(TrackByPhoneResults.GuestLatestOrder, latest));
+    }
+
     private async Task<(OrderAddressSnapshot? Snapshot, Zone? Zone, Result<OrderDto>? Error)>
         ResolveAddressAsync(
             OrderAddressRequest addressRequest,
@@ -314,9 +352,10 @@ public sealed partial class OrderingService
                 null);
         }
 
-        if (addressRequest.ZoneId is null || string.IsNullOrWhiteSpace(addressRequest.Details))
-            return (null, null, ValidationFailure<OrderDto>("أدخل المنطقة وتفاصيل العنوان"));
+        if (addressRequest.ZoneId is null)
+            return (null, null, ValidationFailure<OrderDto>("حدّد منطقة التوصيل"));
 
+        var details = (addressRequest.Details ?? string.Empty).Trim();
         var zone = await _db.Zones.FirstOrDefaultAsync(
             candidate => candidate.Id == addressRequest.ZoneId && candidate.IsActive,
             cancellationToken);
@@ -341,13 +380,13 @@ public sealed partial class OrderingService
             {
                 CustomerId = customer!.Id,
                 ZoneId = zone.Id,
-                Details = addressRequest.Details.Trim(),
+                Details = details,
                 IsDefault = false
             });
         }
 
         return (
-            new OrderAddressSnapshot(null, zone.Id, zone.Name, addressRequest.Details.Trim()),
+            new OrderAddressSnapshot(null, zone.Id, zone.Name, details),
             zone,
             null);
     }

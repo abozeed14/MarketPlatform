@@ -1,9 +1,9 @@
 # MarketPlatform — API Endpoints Reference
 
 **Source:** repo `abozeed14/MarketPlatform`, branch **`main`**, latest commit checked **`3f36ac2`** — "Merge pull request #5 from abozeed14/feature/api-gap-fixes" (2026-12-09).
-**Date generated:** 2026-12-03; **§8 Notifications added 2026-12-06**; **the 12 gap-fixes endpoints added 2026-12-10** from the merged PR #5 code (§1.13–1.14, §2.9–2.15, §7.16–7.18).
+**Date generated:** 2026-12-03; **§8 Notifications added 2026-12-06**; **the 12 gap-fixes endpoints added 2026-12-10** from the merged PR #5 code (§1.13–1.14, §2.9–2.15, §7.16–7.18); **phone-first customer auth (no OTP) documented 2026-12-19** (§1.1, §1.3, §1.15 — branch `feature/admin-dashboard`); **admin image upload added 2026-12-22** (§2.16 — branch `feature/admin-dashboard`).
 **What is in main:** Phase 0 (base pieces), Phase 1 (Identity), Phase 2 (Ordering), Phase 3 (Delivery, including the two fixes: cash collection only by the assigned active courier; stale delivery-failure reason cleared on reassignment/delivery), Phase 4 (Notifications — Telegram Outbox for admin, see §8), plus **PR #5 (API gap fixes)**: delivery-failure-reasons list, store settings GET/PUT, `GET /identity/me`, `GET /identity/orders`, category update/deactivate, first-admin seeding, and the Featured / Most Requested / Today's Offers catalog endpoints.
-**Total endpoints documented: 73** (Identity 14, Catalog 15, Cart 5, Orders — customer 5, Health 1, Orders — admin 13, Delivery — admin 18, Notifications — admin 2).
+**Total endpoints documented: 75** (Identity 15, Catalog 16, Cart 5, Orders — customer 5, Health 1, Orders — admin 13, Delivery — admin 18, Notifications — admin 2).
 **How this file was made:** every controller under `src/MarketPlatform.Api/Controllers/` was read in full from GitHub, plus the DTOs and validators they use. Nothing here is guessed — where a detail could not be verified from the code read, it says so.
 
 ## Common contract (applies to every endpoint)
@@ -49,10 +49,15 @@ Query params only: `?page=1&pageSize=30`. Defaults: `page = 1` (clamped to ≥ 1
 |---|---|
 | `VALIDATION_ERROR`, `SLOT_UNAVAILABLE`, `OTP_EXPIRED`, `OTP_INVALID` | 400 |
 | `UNAUTHORIZED`, `INVALID_CREDENTIALS` | 401 |
-| `FORBIDDEN`, `PHONE_NOT_VERIFIED` | 403 |
+| `FORBIDDEN`, `PHONE_NOT_VERIFIED`* | 403 |
 | `NOT_FOUND` | 404 |
 | `CONFLICT`, `SLOT_FULL`, `PRODUCT_UNAVAILABLE`, `ADDRESS_LIMIT_REACHED`, `PHONE_ALREADY_REGISTERED` | 409 |
+| `RATE_LIMITED` | 429 |
+| `UPLOAD_FAILED` | 502 |
+| `UPLOAD_NOT_CONFIGURED` | 503 |
 | `INTERNAL_ERROR` or any unlisted code | 500 |
+
+\* `PHONE_NOT_VERIFIED` is no longer produced by `login` (the block was removed 2026-12-19); the code stays mapped for any remaining producer.
 
 Controller-level FluentValidation failures: **400**, `Message = "بيانات الطلب غير صحيحة"`, `Errors = ["VALIDATION_ERROR: <Arabic message>", …]` (one entry per failed rule).
 
@@ -70,41 +75,51 @@ Format **`MP-2026-000123`** — `MP-` + year + zero-padded 6-digit sequence (per
 - ASAP: `PendingConfirmation → InProgress → Completed`.
 - Scheduled: `PendingConfirmation → Scheduled → InProgress → Completed`.
 - `PaymentStatus`: `Pending`, `Paid`, `Failed`. **Cash on delivery only** — `Paid` only after cash is actually collected.
+- `PaymentMethod`: numeric enum (`PaymentMethod`). **`0 = CashOnDelivery`** is the only value in the MVP. Exposed as a number on the wire (no `JsonStringEnumConverter`); the enum exists so an electronic method is later added as a new value, not a refactor.
 - `DeliveryType`: `Asap`, `Scheduled`. `PricingType`: `Fixed`, `Weighed`.
+- `ProductUnit` / `ActorType`: numeric enums, same rule — see the Catalog (§2) and Orders (§4/§6) sections.
 
 ---
 
-## 1. Identity / Auth — `api/v1/identity` (14 endpoints)
+## 1. Identity / Auth — `api/v1/identity` (15 endpoints)
+
+> **Phone-first customer auth (2026-12-19).** The customer app is phone-first and OTP-free: it
+> starts from the phone alone (§1.15 `check-phone`), then either asks for the password (§1.3
+> `login`) or registers (§1.1 `register`) and signs in in the same response. Nothing in the
+> customer UI requires an OTP. `verify-phone` (1.2), `forgot-password` (1.6) and `reset-password`
+> (1.7) stay in place for future use, but **password reset is currently staff-assisted** — there
+> is no self-service reset without an OTP; the customer UI shows "نسيت كلمة المرور؟ كلمنا" instead.
 
 ### 1.1 POST `/api/v1/identity/register` — Public
-Creates a customer account and sends a 6-digit OTP to the phone.
+Creates a customer account and **signs it in immediately** — no OTP is generated or sent.
 - **Request body — `RegisterRequest`:**
   - `Phone: string` — required, valid Egyptian mobile.
   - `Password: string` — required, min 8 chars, no other complexity rule.
-  - `Name: string` — required, non-empty.
+  - `Name: string?` — **optional**; trimmed when supplied. When omitted (or blank) the account is created without a name and checkout collects it later.
   - `Username: string?` — optional; if provided, trimmed length 3–20.
-- **Rules:** if a guest row already exists with that phone, it is converted in place (same Id, `IsGuest = false`); if a registered (non-guest) account exists → error. Username must be unique (case-insensitive). New account starts with `IsPhoneVerified = false`. OTP lifetime 10 minutes. If OTP sending fails, registration is rolled back (new customer deleted, or guest row restored) and the exception propagates.
-- **Response:** **201**, `Data = RegisteredCustomerDto { Id: int, Phone: string }`, `Message: "تم إنشاء الحساب. يرجى تأكيد رقم الهاتف"`.
-- **Errors:** 400 `VALIDATION_ERROR` (bad phone/password/name/username); 409 `PHONE_ALREADY_REGISTERED` ("رقم الهاتف مسجل بالفعل"); 409 `CONFLICT` ("اسم المستخدم مستخدم بالفعل").
+- **Rules:** if a guest row already exists with that phone, it is converted in place (same Id, `IsGuest = false`), so the guest's past orders stay linkable. If a registered (non-guest) account exists → error. A phone already owned by an **Admin/Staff** account is also rejected (`PHONE_ALREADY_REGISTERED`) — otherwise a same-phone customer row would shadow the admin on the shared login (customers are matched first) and lock the admin out. Username must be unique (case-insensitive). The new account starts with `IsPhoneVerified = false` — the column is kept for a possible future verification feature, but it gates nothing today (no verification is faked).
+- **Response:** **201**, `Data = IdentityTokenDto { AccessToken: string, RefreshToken: string, ExpiresInSeconds: int }` (same shape as login, `ExpiresInSeconds` = 3600), `Message: "تم إنشاء الحساب وتسجيل الدخول"`.
+- **Errors:** 400 `VALIDATION_ERROR` (bad phone/password/username); 409 `PHONE_ALREADY_REGISTERED` ("رقم الهاتف مسجل بالفعل"); 409 `CONFLICT` ("اسم المستخدم مستخدم بالفعل").
 
-### 1.2 POST `/api/v1/identity/verify-phone` — Public
-Confirms the phone with the registration OTP.
+### 1.2 POST `/api/v1/identity/verify-phone` — Public *(future use — not used by the customer UI)*
+Confirms the phone with the registration OTP. Kept in place for a possible future verification feature; the phone-first flow never calls it.
 - **Request body — `VerifyPhoneRequest`:** `Phone: string` (required, Egyptian mobile); `Code: string` (required, exactly 6 digits, regex `^[0-9]{6}$`).
-- **Rules:** looks up a registered (non-guest) account by phone. OTP is single-use; max 5 wrong attempts, then the code is burned. Expired OTP is a different error from wrong OTP.
+- **Rules:** looks up a registered (non-guest) account by phone. OTP is single-use; max 5 wrong attempts, then the code is burned. Expired OTP is a different error from wrong OTP. Since `register` no longer issues an OTP, there is normally no code to verify.
 - **Response:** **200**, no `Data` field, `Message: "تم تأكيد رقم الهاتف"`.
 - **Errors:** 400 `VALIDATION_ERROR` (bad phone); 404 `NOT_FOUND` ("الحساب غير موجود"); 400 `OTP_INVALID` ("رمز التحقق غير صحيح" — wrong code, no code found, or attempts exhausted); 400 `OTP_EXPIRED` ("انتهت صلاحية رمز التحقق").
 
 ### 1.3 POST `/api/v1/identity/login` — Public
 Logs in a customer (phone or username) or an admin/staff user (phone only) and issues tokens.
 - **Request body — `LoginRequest`:** `Login: string` (required — phone in any accepted Egyptian format, or username; username match is case-insensitive); `Password: string` (required, non-empty).
-- **Rules:** if `Login` parses as an Egyptian mobile, it looks up a registered customer by phone, else an admin by phone; otherwise looks up a customer by username. Admin must be `IsActive` and role `Admin` or `Staff`. Lockout: 5 failed attempts → locked 15 minutes (same error as wrong password). A customer whose phone is not verified cannot log in. Successful login clears the failed-attempt record and stores a refresh token.
+- **Rules:** if `Login` parses as an Egyptian mobile, it looks up a registered customer by phone, else an admin by phone; otherwise looks up a customer by username. Admin must be `IsActive` and role `Admin` or `Staff`. Lockout: 5 failed attempts → locked 15 minutes (same error as wrong password). The phone-verified check has been **removed** — an account created under the old OTP regime (unverified, never verified) can log in normally; `IsPhoneVerified` is kept but gates nothing. Successful login clears the failed-attempt record and stores a refresh token.
 - **Response:** **200**, `Data = IdentityTokenDto { AccessToken: string, RefreshToken: string, ExpiresInSeconds: int }` — `ExpiresInSeconds` is **3600** (1 hour). Token `role` claim is `Customer` for customers, `Admin`/`Staff` for admins. `Message: "تم تسجيل الدخول بنجاح"`.
-- **Errors:** 400 `VALIDATION_ERROR` (empty login/password); 401 `INVALID_CREDENTIALS` ("بيانات الدخول غير صحيحة" — wrong password, unknown login, inactive admin, or locked out); 403 `PHONE_NOT_VERIFIED` ("يرجى تأكيد رقم الهاتف قبل تسجيل الدخول").
+- **Errors:** 400 `VALIDATION_ERROR` (empty login/password); 401 `INVALID_CREDENTIALS` ("بيانات الدخول غير صحيحة" — wrong password, unknown login, inactive admin, or locked out).
+- **Frontend note:** this endpoint is **shared** — it also returns `Admin`/`Staff` tokens. The customer app refuses such a session client-side (drops the tokens, shows "الحساب ده حساب إدارة — استخدم لوحة التحكم") and its guards require the `Customer` role; the admin app is unaffected.
 
 ### 1.4 POST `/api/v1/identity/refresh` — Public
 Rotates a refresh token and issues a new token pair.
 - **Request body — `RefreshTokenRequest`:** `RefreshToken: string` (required, non-empty).
-- **Rules:** rotation — old refresh token is revoked and linked to the new one (`ReplacedByTokenHash`); reusing a revoked token revokes the entire token family. Expired tokens are revoked on use. The token owner must still be active/verified (customer: registered, phone verified, has password; admin: active, role `Admin`/`Staff`).
+- **Rules:** rotation — old refresh token is revoked and linked to the new one (`ReplacedByTokenHash`); reusing a revoked token revokes the entire token family. Expired tokens are revoked on use. The token owner must still be active (customer: registered, has a password; admin: active, role `Admin`/`Staff`).
 - **Response:** **200**, `Data = IdentityTokenDto { AccessToken, RefreshToken, ExpiresInSeconds: 3600 }`, `Message: "تم تجديد الجلسة بنجاح"`.
 - **Errors:** 400 `VALIDATION_ERROR` (empty token); 401 `UNAUTHORIZED` ("رمز التجديد غير صالح" — unknown, revoked, expired, or owner-inactive token).
 
@@ -113,14 +128,14 @@ Revokes all active refresh tokens for the caller. No body.
 - **Response:** **200**, no `Data` field, `Message: "تم تسجيل الخروج بنجاح"`.
 - **Errors:** 401 `UNAUTHORIZED` ("يلزم تسجيل الدخول") if the `sub`/`role` claims are missing or unparseable. Does not revoke the access token itself — it stays valid until its 1-hour expiry.
 
-### 1.6 POST `/api/v1/identity/forgot-password` — Public
+### 1.6 POST `/api/v1/identity/forgot-password` — Public *(future use — password reset is currently staff-assisted)*
 Requests a password-reset OTP. **Always returns success** to avoid leaking whether a phone is registered.
 - **Request body — `ForgotPasswordRequest`:** `Phone: string` (required, Egyptian mobile).
 - **Rules:** if the phone is invalid, or no registered customer / active admin has it, it still returns success and sends nothing. If the phone belongs to a customer, the customer gets the OTP; otherwise an active admin with that phone gets it. OTP purpose is `PasswordReset`, 10-minute lifetime. An OTP-send failure is swallowed and logged (still returns success).
 - **Response:** **200**, no `Data` field, `Message: "إذا كان الرقم مسجلاً فسيتم إرسال رمز استعادة كلمة المرور"`.
 - **Errors:** 400 `VALIDATION_ERROR` (bad phone format). No other error is surfaced.
 
-### 1.7 POST `/api/v1/identity/reset-password` — Public
+### 1.7 POST `/api/v1/identity/reset-password` — Public *(future use — password reset is currently staff-assisted)*
 Resets the password with the reset OTP. Revokes all of the user's refresh tokens (forces re-login everywhere).
 - **Request body — `ResetPasswordRequest`:** `Phone: string` (required, Egyptian mobile); `Code: string` (required, exactly 6 digits); `NewPassword: string` (required, min 8 chars).
 - **Rules:** OTP purpose is `PasswordReset` (a registration OTP will not work). Works for customers and active admins.
@@ -155,8 +170,9 @@ Deletes one of the caller's addresses. Path `id: int`.
 
 ### 1.12 POST `/api/v1/identity/link-past-orders` — `[Authorize(Roles = "Customer")]`
 Links the caller's past guest orders (placed with the same phone before registering) to the account. No body.
+- **Rules:** only a guest row is refused; a registered account no longer needs a verified phone (the check was removed with the phone-first change). In practice a guest row from the same phone is already converted in place by `register` (§1.1), so its past orders are linkable without an extra call.
 - **Response:** **200**, `Data = LinkedGuestOrdersDto { LinkedCount: int }`, `Message: "تم ربط الطلبات السابقة بنجاح"`.
-- **Errors:** 404 `NOT_FOUND` ("الحساب غير موجود"); 403 `FORBIDDEN` ("يجب تأكيد رقم الهاتف للحساب المسجل" — guest account or phone not verified).
+- **Errors:** 404 `NOT_FOUND` ("الحساب غير موجود"); 403 `FORBIDDEN` ("يجب تأكيد رقم الهاتف للحساب المسجل" — guest account).
 
 ### 1.13 GET `/api/v1/identity/me` — `[Authorize(Roles = "Customer")]`
 Returns the logged-in customer's own profile. No body, no query.
@@ -171,12 +187,21 @@ Lists the caller's own order history (newest first, same ordering as the admin l
 - **Errors:** 401 `UNAUTHORIZED` ("يلزم تسجيل الدخول"); 403 `FORBIDDEN` (guest account); 404 `NOT_FOUND` (the account no longer exists).
 - **Frontend note:** this closes the old A1.3 gap — order history no longer requires a new backend endpoint.
 
+### 1.15 POST `/api/v1/identity/check-phone` — Public (anonymous), rate-limited
+Phone-first auth step 1: reports whether a **registered (non-guest) account** already uses this phone, so the customer app can branch to the password step or the register step. Added 2026-12-19.
+- **Request body — `CheckPhoneRequest`:** `Phone: string` (required, valid Egyptian mobile — `01…` / `+20…` / `0020…`, normalized as elsewhere).
+- **Rules:** a guest row is **not** an account — a phone that only has a guest row answers `Exists: false` (the register step then converts that row in place). A phone owned by an **Admin/Staff** account answers `Exists: true` (it is a registered account that can sign in via §1.3), so the customer app shows the password step and then refuses the non-customer session client-side instead of letting `register` create a same-phone customer. Returns only the boolean; it never returns a name or any account data before the password is entered.
+- **Rate limiting:** throttled **per client IP — 30 requests / 1 minute** (fixed window) so it cannot be used as a phone-enumeration oracle at scale. Over the limit → **429** with `Errors = ["RATE_LIMITED: محاولات كثيرة، جرّب تاني بعد شوية"]`. This is the same mitigation family as login lockout (§1.3), not a replacement for it.
+- **Response:** **200**, `Data = CheckPhoneResponse { Exists: bool }`, `Message: "تم التحقق من رقم الهاتف"`.
+- **Errors:** 400 `VALIDATION_ERROR` ("رقم الهاتف المصري غير صحيح"); 429 `RATE_LIMITED` (throttled).
+
 ---
 
-## 2. Catalog — `api/v1/catalog` + `api/v1/admin/catalog/products` (15 endpoints)
+## 2. Catalog — `api/v1/catalog` + `api/v1/admin/catalog/products` + `api/v1/admin/uploads` (16 endpoints)
 
 `PricingType` enum: `Fixed`, `Weighed`. **Preset weighed packs:** 0.25 / 0.5 / 1 / 2 kg; a weighed product **also** accepts a customer-requested custom amount within `MinWeightKg`–`MaxWeightKg` (see §3.2).
-`ProductDto { Id: int, CategoryId: int, CategoryNameAr: string, NameAr: string, NameEn: string?, Description: string?, ImageUrl: string?, PricingType: PricingType, Unit: string, PricePerUnit: decimal, IsActive: bool, IsAvailable: bool, IsFeatured: bool, DiscountPercent: decimal?, DiscountedPrice: decimal?, WeightOptions: ProductWeightOptionDto[], MinWeightKg: decimal?, MaxWeightKg: decimal? }`, where `ProductWeightOptionDto = { WeightKg: decimal, IsActive: bool, EstimatedPrice: decimal }` (`EstimatedPrice = effective per-kg price × WeightKg`, computed server-side; final price is fixed at packing on actual weight). Only active weight options are returned, ordered by weight ascending. **Prices are calculated in the backend only — the frontend must never compute prices itself.**
+`ProductUnit` enum (numeric on the wire, no `JsonStringEnumConverter`): **`0 = Piece`, `1 = Kg`, `2 = Liter`, `3 = Pack`**. The Arabic labels are rendered by the frontend (`Piece → قطعة`, `Kg → كجم`, `Liter → لتر`, `Pack → عبوة`); the wire value is always the number. Undefined numeric values are rejected with `VALIDATION_ERROR`.
+`ProductDto { Id: int, CategoryId: int, CategoryNameAr: string, NameAr: string, NameEn: string?, Description: string?, ImageUrl: string?, PricingType: PricingType, Unit: ProductUnit, PricePerUnit: decimal, IsActive: bool, IsAvailable: bool, IsFeatured: bool, DiscountPercent: decimal?, DiscountedPrice: decimal?, WeightOptions: ProductWeightOptionDto[], MinWeightKg: decimal?, MaxWeightKg: decimal? }`, where `ProductWeightOptionDto = { WeightKg: decimal, IsActive: bool, EstimatedPrice: decimal }` (`EstimatedPrice = effective per-kg price × WeightKg`, computed server-side; final price is fixed at packing on actual weight). Only active weight options are returned, ordered by weight ascending. **Prices are calculated in the backend only — the frontend must never compute prices itself.**
 `IsFeatured` / `DiscountPercent` / `DiscountedPrice` were added by PR #5. `DiscountedPrice` is the server-computed discounted **per-unit** price — `round(PricePerUnit × (100 − DiscountPercent) / 100, 2, AwayFromZero)` — and is `null` when the product has no discount. The customer app must display `DiscountedPrice` as returned and never recompute it. **Discount consistency (fixed in `feature/categories-and-ui`):** `WeightOptions[].EstimatedPrice` and the cart/order estimate were previously built from the **undiscounted** `PricePerUnit`; both now use the discounted per-kg price (`DiscountedPrice ?? PricePerUnit`), so a weighed product's pack estimate and its cart line total agree with `DiscountedPrice`. The order snapshot's `UnitPriceSnapshot` also stores the discounted unit price.
 `MinWeightKg` / `MaxWeightKg` (added in `feature/categories-and-ui`) are the bounds for a **customer-requested custom weight** (weighed products). Either may be `null`; the effective default is **0.1 kg min / 10 kg max** (see `CatalogRules.DefaultMinWeightKg` / `DefaultMaxWeightKg`). They are writable via §2.6.
 `CategoryDto { Id: int, NameAr: string, NameEn: string?, ImageUrl: string?, ParentId: int?, SortOrder: int, IsActive: bool, ProductCount: int }`. `ImageUrl` is optional (nullable) and, when present, is an absolute http/https URL. `ProductCount` is the number of **active** products in the category (`Product.IsActive`), computed in the query — it is `0` for a category with no active products and is unaffected by product availability. `ProductCount`/`ImageUrl` were added by the categories-page work (PR: `feature/categories-and-ui`).
@@ -209,16 +234,16 @@ Gets one product by id. Path `id: int`. Query `includeUnavailable: bool` (defaul
 
 ### 2.5 POST `/api/v1/catalog/products` — `[Authorize(Roles = "Admin,Staff")]`
 Creates a product. New products are created `IsActive = true`, `IsAvailable = true`.
-- **Request body — `CreateProductRequest`:** `CategoryId: int`, `NameAr: string`, `NameEn: string?`, `Description: string?`, `ImageUrl: string?`, `PricingType: PricingType` (`Fixed`/`Weighed`), `Unit: string` (e.g. `Piece`/`Kg`/`Liter`), `PricePerUnit: decimal`, `WeightKgOptions: decimal[]` (list of preset weights; only used when `PricingType = Weighed`).
-- **Validation (inline in service, all → 400 `VALIDATION_ERROR`, `Message: "بيانات الطلب غير صحيحة"`):** `NameAr` non-empty; `Unit` non-empty; `PricePerUnit > 0`; if `Weighed`: at least one weight option, no duplicates, every weight must be one of 0.25/0.5/1/2; if `Fixed`: `WeightKgOptions` must be empty ("Fixed-price products do not have weight options.").
+- **Request body — `CreateProductRequest`:** `CategoryId: int`, `NameAr: string`, `NameEn: string?`, `Description: string?`, `ImageUrl: string?`, `PricingType: PricingType` (`Fixed`/`Weighed`), `Unit: ProductUnit` (numeric: `0`=Piece / `1`=Kg / `2`=Liter / `3`=Pack), `PricePerUnit: decimal`, `WeightKgOptions: decimal[]` (list of preset weights; only used when `PricingType = Weighed`).
+- **Validation (inline in service, all → 400 `VALIDATION_ERROR`, `Message: "بيانات الطلب غير صحيحة"`):** `NameAr` non-empty; `Unit` must be a defined `ProductUnit` value ("Unit value is invalid."); `PricePerUnit > 0`; if `Weighed`: at least one weight option, no duplicates, every weight must be one of 0.25/0.5/1/2; if `Fixed`: `WeightKgOptions` must be empty ("Fixed-price products do not have weight options.").
 - **Rules:** category must exist and be active. Weight options are only stored for weighed products (duplicates are de-duplicated server-side).
 - **Response:** **201**, `Data = ProductDto`, `Message: "تم إنشاء المنتج بنجاح"`.
 - **Errors:** 400 `VALIDATION_ERROR` (see validation list above); 404 `NOT_FOUND` ("التصنيف غير موجود"); 409 `CONFLICT` ("لا يمكن إضافة المنتج إلى تصنيف غير نشط").
 
 ### 2.6 PUT `/api/v1/catalog/products/{id:int}` — `[Authorize(Roles = "Admin,Staff")]`
 Updates a product. **Does not change** pricing type, weight options, category, or availability — use the dedicated endpoints for those.
-- **Request body — `UpdateProductRequest`:** `NameAr: string`, `NameEn: string?`, `Description: string?`, `ImageUrl: string?`, `Unit: string`, `PricePerUnit: decimal`, `IsActive: bool`, `MinWeightKg: decimal? = null`, `MaxWeightKg: decimal? = null`. (No `CategoryId`, no `PricingType`, no `IsAvailable`.)
-- **Validation (inline, → 400 `VALIDATION_ERROR`):** `NameAr` non-empty; `Unit` non-empty; `PricePerUnit > 0`; if provided, `MinWeightKg`/`MaxWeightKg` must be `> 0` and `MinWeightKg ≤ MaxWeightKg`. Null keeps the default custom-weight bounds (0.1 / 10 kg).
+- **Request body — `UpdateProductRequest`:** `NameAr: string`, `NameEn: string?`, `Description: string?`, `ImageUrl: string?`, `Unit: ProductUnit` (numeric `ProductUnit`), `PricePerUnit: decimal`, `IsActive: bool`, `MinWeightKg: decimal? = null`, `MaxWeightKg: decimal? = null`. (No `CategoryId`, no `PricingType`, no `IsAvailable`.)
+- **Validation (inline, → 400 `VALIDATION_ERROR`):** `NameAr` non-empty; `Unit` must be a defined `ProductUnit` value ("Unit value is invalid."); `PricePerUnit > 0`; if provided, `MinWeightKg`/`MaxWeightKg` must be `> 0` and `MinWeightKg ≤ MaxWeightKg`. Null keeps the default custom-weight bounds (0.1 / 10 kg).
 - **Response:** **200**, `Data = ProductDto`, `Message: "تم تحديث المنتج بنجاح"`.
 - **Errors:** 400 `VALIDATION_ERROR`; 404 `NOT_FOUND` ("المنتج غير موجود").
 
@@ -289,12 +314,24 @@ Sets or clears a product's discount, which drives §2.11 and `DiscountedPrice` e
 - **Response:** **200**, `Data = ProductDto` (with `DiscountPercent` and the recomputed `DiscountedPrice`), `Message: "تم تحديث عرض المنتج بنجاح"`.
 - **Errors:** 400 `VALIDATION_ERROR` ("Discount percent must be between 0 and 100."); 404 `NOT_FOUND` ("المنتج غير موجود").
 
+### 2.16 POST `/api/v1/admin/uploads/image` — `[Authorize(Roles = "Admin,Staff")]`
+Uploads one image file and returns the public URL to store in a product's or category's `ImageUrl` (§2.2/§2.5/§2.6/§2.12). Added 2026-12-22 (branch `feature/admin-dashboard`) so a new/edited product or category can get an image **either by uploading a file** (stored in the platform's own Supabase Storage bucket) **or by pasting an external URL** — both end up as the same `ImageUrl` string, so `Product.ImageUrl` / `Category.ImageUrl` stay plain nullable strings and the create/update contracts do not change (no migration, no backfill; seeded/external URLs are untouched).
+- **Request:** `multipart/form-data` with **exactly one file field named `file`** — no other fields.
+- **Validation:** the bytes must be a real **JPEG, PNG or WebP** image (sniffed from content, **not** the file extension or the declared content-type); max **5 MB** (5 242 880 bytes). Anything else → 400 `VALIDATION_ERROR` with an Arabic message.
+- **Processing:** auto-oriented (EXIF rotation applied), resized to fit **800 × 800** keeping aspect ratio and **never upscaled**, EXIF stripped, re-encoded as **WebP** (quality 80). The stored object is therefore always `image/webp` and at most 800×800.
+- **Storage:** uploaded to Supabase Storage (REST API) under the **`products/`** prefix with a random object name — `<GUID>.webp`.
+- **Response:** **200**, `Data = { Url: string }` — the public URL of the stored object (the value to write into `ImageUrl`), `Message: "تم رفع الصورة بنجاح"`.
+- **Errors:** 400 `VALIDATION_ERROR` (no file — "اختار صورة الأول."; oversize — "حجم الصورة أكبر من ٥ ميجابايت."; not an image — "الملف مش صورة صالحة. المسموح: JPEG أو PNG أو WebP."); 401 (missing token) / 403 `FORBIDDEN` (non-admin/staff token); 502 `UPLOAD_FAILED` ("تعذّر رفع الصورة، حاول تاني بعد شوية." — the storage call failed); **503 `UPLOAD_NOT_CONFIGURED`** ("رفع الصور غير مفعّل حاليًا") when storage is not configured.
+- **Configuration:** `Storage:SupabaseUrl`, `Storage:SupabaseServiceKey`, `Storage:Bucket` — supplied via user-secrets / environment variables and **never committed** (`appsettings.json` holds empty placeholders only). The service-role key is used **server-side only** and never reaches the client, logs, or error messages.
+- **Frontend note:** storage may legitimately be unconfigured (503 from this endpoint); the **paste-an-external-URL** option must keep working everywhere, and the endpoint must never crash when unconfigured.
+
 ---
 
 ## 3. Cart — `api/v1/cart` (5 endpoints)
 
 **Auth pattern:** both Cart and Orders controllers are class-level `[AllowAnonymous]`, but they run a private `TryGetCustomerId`: unauthenticated → guest mode (`customerId = null`, identified by `?phone`); authenticated with `role == "Customer"` and an integer `sub` claim → `customerId` from the token; authenticated with any other role (e.g. Admin/Staff) or a non-integer `sub` → **403 `FORBIDDEN`** ("ليس لديك صلاحية لتنفيذ هذا الإجراء").
-`CartDto { Items: CartItemDto[], EstimatedTotal: decimal, ContainsWeighedItems: bool, EstimateNotice: string? }`. `CartItemDto { Id, ProductId, ProductName, PricingType (Fixed|Weighed), PricePerUnit, Quantity, WeightKg: decimal?, ItemNote: string?, EstimatedLineTotal }`. If any item is weighed, `EstimateNotice = "أسعار المنتجات الموزونة تقديرية، ويُحدد السعر النهائي بعد تسجيل الوزن الفعلي عند التجهيز"`.
+`CartDto { Items: CartItemDto[], EstimatedTotal: decimal, ContainsWeighedItems: bool, EstimateNotice: string? }`. `CartItemDto { Id, ProductId, ProductName, PricingType (Fixed|Weighed), PricePerUnit, Quantity, WeightKg: decimal?, ItemNote: string?, EstimatedLineTotal, SelectionMode (Piece=0|Weight=1|Amount=2), SelectionUnitValue: decimal, TotalWeightKg: decimal?, MaxWeightKg: decimal? }`. If any item is weighed, `EstimateNotice = "أسعار المنتجات الموزونة تقديرية، ويُحدد السعر النهائي بعد تسجيل الوزن الفعلي عند التجهيز"`.
+**Selection metadata (added 2026-12-27, branch `feature/admin-dashboard`):** every cart line now remembers **how** the customer picked it, so the client renders weight/amount without deriving money from `WeightKg × PricePerUnit`. `SelectionMode` is a numeric enum serialized like the rest: **`Piece = 0`, `Weight = 1`, `Amount = 2`**. `SelectionUnitValue` is the unit the shopper chose — `1` for a piece, the chosen **kg** in weight mode (e.g. `0.25`), the chosen **EGP** in amount mode (e.g. `50`). `TotalWeightKg` is the whole line's weight (`WeightKg × Quantity`; `null` for a piece line) and `MaxWeightKg` is the product's cap for a weighed line, so the client can cap `+` without a second lookup. **Legacy lines** (created before this migration, so with `SelectionMode`/`SelectionUnitValue` `NULL` in the DB) are projected from their existing fields rather than crashing: a weighed line (`PricingType = Weighed`) reads back as `SelectionMode = Weight` with `SelectionUnitValue = WeightKg`, and a fixed line reads back as `SelectionMode = Piece` with `SelectionUnitValue = 1`. The stored columns are nullable and additive — old carts keep working unchanged.
 All DTOs live in `src/MarketPlatform.Application/Ordering/OrderingDtos.cs` — there are **no** separate `CartDtos.cs`, `CheckoutDtos.cs`, or `OrderDtos.cs` files.
 
 ### 3.1 GET `/api/v1/cart?phone={phone}` — Public (guest via `?phone`, or logged-in Customer via token; other roles → 403)
@@ -304,18 +341,21 @@ Returns the caller's cart. Registered customer → cart looked up by `CustomerId
 - **Errors:** guest with missing/invalid phone → 400 `VALIDATION_ERROR` ("رقم الهاتف المصري غير صحيح"); authenticated non-Customer → 403 `FORBIDDEN`.
 
 ### 3.2 POST `/api/v1/cart/items?phone={phone}` — Public (same auth as 3.1)
-Adds one line to the cart (creating the cart if needed). **Adding the same product twice creates a second line — lines are never merged.** Estimated line = `effective per-unit price × Quantity` for Fixed, `effective per-unit price × WeightKg × Quantity` for Weighed, where the effective per-unit price is the discounted price (`DiscountedPrice ?? PricePerUnit`).
-- **Request body — `CartItemRequest`:** `ProductId: int`, `Quantity: int`, `WeightKg: decimal? = null`, `ItemNote: string? = null`.
+Adds one line to the cart (creating the cart if needed). **Adding the same product again increments the existing line when the selection matches** — i.e. the same `ProductId` **plus** the same `SelectionMode` **and** the same `SelectionUnitValue`. A **different selection is a separate line**: a ½ kg line and a 50 EGP line (or two different custom weights) are **never merged**. Estimated line = `effective per-unit price × Quantity` for a piece, `effective per-unit price × WeightKg × Quantity` for a weighed line, where the effective per-unit price is the discounted price (`DiscountedPrice ?? PricePerUnit`).
+- **Request body — `CartItemRequest`:** `ProductId: int`, `Quantity: int`, `WeightKg: decimal? = null`, `ItemNote: string? = null`, `SelectionMode: int? = null` (`0`/`1`/`2`), `SelectionUnitValue: decimal? = null`.
+- **Selection:** send `SelectionMode` + `SelectionUnitValue` to record **how** the shopper picked the line. `Weight` mode uses the chosen kg as `SelectionUnitValue` (the server derives `WeightKg` from it); `Amount` mode uses the chosen EGP (the server converts it to the in-bounds kg). When both are omitted the line is stored with no selection metadata (legacy path) and behaves exactly as before.
 - **Validation (`CartItemRequestValidator`):** `ProductId > 0`, `Quantity > 0`, `WeightKg > 0` if present, `ItemNote` max 200 chars → else 400 `VALIDATION_ERROR`.
 - **Rules:** product must exist, `IsActive && IsAvailable`; Fixed product must have **no** `WeightKg` (else 400 `VALIDATION_ERROR`, "لا يمكن تحديد وزن لمنتج بسعر ثابت"); for a Weighed product `WeightKg` must be **either** an active preset `WeightOption` **or** a custom amount within the product's `MinWeightKg`–`MaxWeightKg` (defaults 0.1–10 kg) — otherwise 400 `VALIDATION_ERROR` ("الوزن المطلوب غير صحيح — اختر وزناً من الأوزان المتاحة أو مبلغاً بين {min} و {max} كجم"). Blank `ItemNote` is stored as `null`.
-- **Custom amount:** the customer may send any in-bounds weight (e.g. `0.28` kg for a "٥٠ جنيه" request); it is priced with the same discounted per-kg logic as preset packs. The same product at a preset weight and at a custom weight are **two independent lines** (`feature/categories-and-ui`).
+- **Custom amount:** the customer may send any in-bounds weight (e.g. `0.28` kg for a "٥٠ جنيه" request); it is priced with the same discounted per-kg logic as preset packs. The same product at a preset weight and at a custom weight are **two independent lines** (`feature/categories-and-ui`), and with the selection columns they also carry distinct `SelectionMode`/`SelectionUnitValue`.
 - **Response:** **200**, `Data = CartDto` (full cart after adding).
 - **Errors:** 400 `VALIDATION_ERROR` (bad phone / validator / fixed-with-weight / weighed-without-valid-weight); 404 `NOT_FOUND` (product does not exist); 409 `PRODUCT_UNAVAILABLE` (product inactive or unavailable); 403 `FORBIDDEN` (non-Customer token).
 
 ### 3.3 PUT `/api/v1/cart/items/{itemId:int}?phone={phone}` — Public (same auth as 3.1)
 Changes quantity / weight / note of one cart line (`itemId` = cart-line `Id`, not `ProductId`). Re-validates the product (still active/available, weight still valid) and recomputes the estimated line.
-- **Request body — `UpdateCartItemRequest`:** `Quantity: int`, `WeightKg: decimal? = null`, `ItemNote: string? = null`.
+- **Request body — `UpdateCartItemRequest`:** `Quantity: int`, `WeightKg: decimal? = null`, `ItemNote: string? = null`, `SelectionMode: int? = null`, `SelectionUnitValue: decimal? = null`.
+- **Selection:** when `SelectionMode` + `SelectionUnitValue` are sent, the server recomputes `WeightKg` and the estimated line **from the selection** (the customer app's `+`/`−` path sends them back so the weight/estimate are always server-derived, never a client-side amount).
 - **Validation:** `Quantity > 0`, `WeightKg > 0` if present, `ItemNote` max 200 chars → else 400 `VALIDATION_ERROR`.
+- **Weight bounds:** a weighed line whose recomputed weight falls outside `MinWeightKg`–`MaxWeightKg` is **rejected** with the existing Arabic `VALIDATION_ERROR` — it is never clamped silently.
 - **Frontend must know:** omitting `WeightKg` **keeps the existing weight**; omitting/blanking `ItemNote` **clears the note** (stored as `null`).
 - **Response:** **200**, `Data = CartDto` (full cart).
 - **Errors:** 400 `VALIDATION_ERROR`; 404 `NOT_FOUND` (cart or line not found, or product gone); 409 `PRODUCT_UNAVAILABLE`; 403 `FORBIDDEN`.
@@ -332,9 +372,10 @@ Clears the whole cart. No body.
 
 ---
 
-## 4. Orders — customer — `api/v1/orders` (5 endpoints)
+## 4. Orders — customer — `api/v1/orders` (6 endpoints)
 
-`OrderDto { OrderNumber, CustomerName, CustomerPhone, Status, PaymentStatus, DeliveryType, Items: OrderItemDto[], EstimatedSubtotal, DeliveryFee, EstimatedTotal, CurrentTotal, FinalTotal: decimal?, Address: { AddressId: int?, ZoneId, ZoneName, Details }, SlotId: int?, ScheduledFor: DateTime? (UTC), OrderNote: string?, CreatedAt: DateTime }`. `OrderItemDto { Id, ProductId, ProductName, Quantity, RequestedWeightKg, ActualWeightKg (null at creation), UnitPrice, EstimatedLineTotal, FinalLineTotal (= estimate at creation), ItemNote, IsSubstituted (false) }`.
+`OrderDto { OrderNumber, CustomerName, CustomerPhone, Status, PaymentStatus, PaymentMethod: PaymentMethod, CancelledBy: ActorType?, DeliveryType, Items: OrderItemDto[], EstimatedSubtotal, DeliveryFee, EstimatedTotal, CurrentTotal, FinalTotal: decimal?, Address: { AddressId: int?, ZoneId, ZoneName, Details }, SlotId: int?, ScheduledFor: DateTime? (UTC), OrderNote: string?, CreatedAt: DateTime }`. `OrderItemDto { Id, ProductId, ProductName, Quantity, RequestedWeightKg, ActualWeightKg (null at creation), UnitPrice, EstimatedLineTotal, FinalLineTotal (= estimate at creation), ItemNote, IsSubstituted (false) }`.
+`PaymentMethod` is a numeric enum — `0 = CashOnDelivery` (the only MVP value). `CancelledBy` is `null` until the order is cancelled, then a numeric `ActorType` (`0 = System`, `1 = Customer`, `2 = Staff`, `3 = Courier`). Both are serialized as numbers; the frontend renders the Arabic labels (payment: `الدفع عند الاستلام`; actor: `النظام` / `العميل` / `فريق المتجر` / `المندوب`). The same numeric `ActorType` is stored on `OrderStatusHistory.ChangedBy` and `OrderChangeLog.ChangedBy`.
 **Weighed products:** all prices are estimates until packing; `FinalTotal` is `null` while any item's actual weight is unfixed.
 
 ### 4.1 GET `/api/v1/orders/zones?page=&pageSize=` — Public
@@ -347,8 +388,8 @@ Lists delivery zones for checkout, **active zones only** (`activeOnly: true`).
 Creates an order, reserves a slot for scheduled delivery, computes totals, creates a `Payment` row (`Status: Pending`, `AmountDue = total`, `AmountCollected = 0` — **cash on delivery only**), and **empties the caller's cart** (registered cart by `CustomerId`, guest cart by phone). Order number: **`MP-{year}-{6-digit sequence}`**.
 - **Request body — `CreateOrderRequest`:**
   - `Phone: string` (required) — must be a valid Egyptian mobile.
-  - `Name: string` (required, non-empty).
-  - `Address: OrderAddressRequest { AddressId: int?, ZoneId: int?, Details: string? }` (required) — **exactly one of**: saved address (`AddressId` set, `ZoneId` null, `Details` blank) **or** new address (`AddressId` null, `ZoneId` set, `Details` non-blank). Anything else → 400 `VALIDATION_ERROR` ("أدخل عنواناً محفوظاً أو المنطقة وتفاصيل العنوان").
+  - `Name: string?` — **optional**; trimmed when supplied. A missing/blank name stores an empty name snapshot (this closes the old UI/API mismatch); admin and order views fall back to the phone as the identifier. The only mandatory checkout data is **phone + delivery zone**.
+  - `Address: OrderAddressRequest { AddressId: int?, ZoneId: int?, Details: string? }` (required) — **exactly one of**: saved address (`AddressId` set, `ZoneId` null) **or** new address (`AddressId` null, `ZoneId` set). `Details` is **optional** and stored honestly (empty/null when omitted — never a placeholder). Anything else → 400 `VALIDATION_ERROR` ("أدخل عنواناً محفوظاً أو حدّد منطقة التوصيل").
   - `DeliveryType: enum` (required, must be a valid enum value: `Asap` or `Scheduled`).
   - `SlotId: int?` — **required when `Scheduled`, must be null when `Asap`** → else 400 `VALIDATION_ERROR`.
   - `Items: CartItemRequest[]` (required, non-empty; each item validated by `CartItemRequestValidator` — `ProductId > 0`, `Quantity > 0`, `WeightKg > 0` if present, `ItemNote` ≤ 200 chars).
@@ -363,7 +404,7 @@ Creates an order, reserves a slot for scheduled delivery, computes totals, creat
   - Totals: `EstimatedSubtotal` = Σ estimated lines; `DeliveryFee` = zone fee, or **0 if free delivery is enabled in StoreSettings and subtotal ≥ `FreeDeliveryThreshold`**; `EstimatedTotal = subtotal + fee`. If no `StoreSettings` row exists → 500 `INTERNAL_ERROR`. New order `Status = PendingConfirmation` (default), `FinalTotal = null` if any item is weighed, otherwise `= total`. `ScheduledFor` = slot start (UTC) for scheduled, `null` for ASAP.
 - **Frontend must know:** the order's `Items` come **from the request body, not from the cart** — the frontend must send the items explicitly; the cart is only cleared afterwards. There is no OTP step at checkout.
 - **Response:** **201**, `Data = OrderDto` (see shape above).
-- **Errors:** 400 `VALIDATION_ERROR` (phone/name/items/address/slot-type mismatches); 404 `NOT_FOUND` (registered account missing); 400 `SLOT_UNAVAILABLE`; 409 `SLOT_FULL`; 409 `PRODUCT_UNAVAILABLE`; 409 `ADDRESS_LIMIT_REACHED`; 500 `INTERNAL_ERROR`; 403 `FORBIDDEN` (non-Customer token).
+- **Errors:** 400 `VALIDATION_ERROR` (phone/items/address/slot-type mismatches); 404 `NOT_FOUND` (registered account missing); 400 `SLOT_UNAVAILABLE`; 409 `SLOT_FULL`; 409 `PRODUCT_UNAVAILABLE`; 409 `ADDRESS_LIMIT_REACHED`; 500 `INTERNAL_ERROR`; 403 `FORBIDDEN` (non-Customer token).
 
 ### 4.3 GET `/api/v1/orders/available-slots?date=YYYY-MM-DD` — Public
 Returns bookable slots for one date. It **creates missing slot instances on the fly** for all active templates for that date (inside a transaction with a template lock).
@@ -383,9 +424,22 @@ Track order. **Order number alone never opens details** — `phone` is required 
 ### 4.5 POST `/api/v1/orders/{orderNumber}/cancel?phone={phone}` — Public, phone-based
 Customer cancel order. No body.
 - **Request:** path `orderNumber: string`; query `phone: string` (required).
-- **Rules:** same phone matching as tracking (invalid/mismatched phone or missing order → 404 `NOT_FOUND`). Customer cancellation is allowed **only from `PendingConfirmation`** → otherwise 409 `CONFLICT`. On success the order becomes `Cancelled` with fixed reason `"إلغاء من العميل"` (`CancellationReason` / `CancelledBy = "Customer"`), and a reserved slot is released (`ReleaseSlotReservationAsync`).
+- **Rules:** same phone matching as tracking (invalid/mismatched phone or missing order → 404 `NOT_FOUND`). Customer cancellation is allowed **only from `PendingConfirmation`** → otherwise 409 `CONFLICT`. On success the order becomes `Cancelled` with fixed reason `"إلغاء من العميل"` (`CancellationReason` / `CancelledBy = ActorType.Customer` — numeric `1`), and a reserved slot is released (`ReleaseSlotReservationAsync`).
 - **Response:** **200**, `Data = OrderDto` (`Status: Cancelled`).
 - **Errors:** 404 `NOT_FOUND`; 409 `CONFLICT` (order no longer in `PendingConfirmation`).
+
+### 4.6 POST `/api/v1/orders/track-by-phone` — Public (anonymous), rate-limited
+Phone-only latest-order lookup powering the **guest** account page (added 2026-12-28). The guest enters a phone number **alone** — no order number — and the endpoint answers one of three outcomes. It is deliberately a narrow status peek, never a detail fetch: it **never returns product lines, address, name, notes or the order number**, for any case.
+- **Request body — `TrackByPhoneRequest`:** `Phone: string` (required, valid Egyptian mobile — `01…` / `+20…` / `0020…`, normalized to `+20…` exactly as identity does).
+- **Rules (in order):**
+  - Phone that does not normalize to a valid Egyptian mobile → 400 `VALIDATION_ERROR` ("رقم الهاتف المصري غير صحيح") from the controller validator; the service also answers 404 defensively if reached.
+  - **Registered** — the phone has a real (non-guest) `Customer` account **or** an `Admin/Staff` phone (the same definition as §1.15 `check-phone`) → `Result: "Registered"` and `Order: null`. **No order data at all**, even when that phone also placed guest orders before registering.
+  - **Guest with an order** — no account, and at least one order carries this phone as its snapshot → `Result: "GuestLatestOrder"` with only that phone's **latest** order (newest `CreatedAt`, then newest id): `Status`, `DeliveryType`, `ScheduledFor` (scheduled delivery timing, else null), `Total` and `CreatedAt`.
+  - **No account and no order** → 404 `NOT_FOUND`.
+- **Rate limiting (mandatory):** two independent 1-minute fixed windows — **per client IP: 20 requests / minute** (named policy `track-by-phone`, applied by the rate-limiting middleware) **and per phone: 5 requests / minute** (`PhoneLookupThrottle`, an in-memory fixed-window limiter keyed on the normalized number). The per-phone half lives in the controller because the number is in the body, which the middleware runs before. This keeps the endpoint from becoming a phone/order enumeration oracle. Over either limit → **429** `RATE_LIMITED`.
+- **Response:** **200**, `Data = TrackByPhoneResponse { Result: string ("Registered" | "GuestLatestOrder"), Order: { Status: OrderStatus, DeliveryType: DeliveryType, ScheduledFor: DateTime? (UTC), Total: decimal, CreatedAt: DateTime }? }`. `Total` is `FinalTotal ?? Total` — the estimate until packing fixes the actual weight.
+- **Errors:** 400 `VALIDATION_ERROR` (invalid phone); 404 `NOT_FOUND` (no account and no order); 429 `RATE_LIMITED` ("حاول تاني بعد شوية" from the endpoint's per-phone guard, "محاولات كثيرة، جرّب تاني بعد شوية" from the per-IP middleware).
+- **Frontend note:** the order-number + phone route (§4.4) is unchanged and still backs the checkout-success tracking link. This endpoint only powers the guest account-page «تتبع طلبك» form; a `Registered` answer carries no data and the page turns it into a login prompt with the phone prefilled.
 
 ---
 
@@ -445,7 +499,7 @@ Records the packed actual weight and sets `FinalPrice = UnitPrice × ActualWeigh
 - **Errors:** 400 `VALIDATION_ERROR` (weight ≤ 0; item is not a weighed item — "تسجيل الوزن الفعلي متاح للمنتجات الموزونة فقط"); 404 `NOT_FOUND` (order or item); 409 `CONFLICT` (order `Completed` or `Cancelled`).
 
 ### 6.8 POST `/api/v1/admin/orders/{orderNumber}/cancel` — `[Authorize(Roles = "Admin,Staff")]`
-Staff cancel with a mandatory reason. Sets `CancellationReason`, `CancelledBy = "Staff"`, releases the slot reservation if one existed. **Blocked once a courier is assigned:** if any `Delivery` row exists for the order → 409 (the delivery row is created at courier assignment).
+Staff cancel with a mandatory reason. Sets `CancellationReason`, `CancelledBy = ActorType.Staff` (numeric `2`), releases the slot reservation if one existed. **Blocked once a courier is assigned:** if any `Delivery` row exists for the order → 409 (the delivery row is created at courier assignment).
 - **Request body — `CancelOrderRequest`:** `Reason: string`. Validator: `Reason` not empty ("سبب الإلغاء مطلوب"), else 400 `VALIDATION_ERROR`.
 - **Response:** **200**, `Data = OrderDto`.
 - **Errors:** 400 `VALIDATION_ERROR` (blank reason); 404 `NOT_FOUND`; 409 `CONFLICT` (courier already assigned / delivery row exists; or status not cancellable — `Completed`/`Cancelled`).
@@ -636,7 +690,7 @@ Evidence is from the code read on `main` (`b12b550`, after PR #4 merged Phase 4)
 
 1. **Quantity update wipes a fixed weighed price.** `PUT /api/v1/admin/orders/{orderNumber}/items/{itemId}` sets `item.FinalPrice = item.EstimatedPrice` (`OrderingAdminService.cs`). If staff fixed the actual weight and then change the quantity, the fixed price is lost and `FinalTotal` goes back to an estimate. (Known from earlier reviews; still present on `main`.)
 2. **Checkout with a new address fails for a customer who already has 5 saved addresses.** `POST /api/v1/orders` auto-saves a new address for registered customers and returns 409 `ADDRESS_LIMIT_REACHED` when they already have 5 — so a customer with 5 addresses cannot check out with a new (unsaved) address at all. Needs a decision: allow checkout without saving, or keep blocking. (Verified: `OrderingCheckoutService.cs`.)
-3. **Cart duplicate lines.** Adding the same product twice creates a second cart line — lines are never merged (`OrderingCartService.cs`). The customer app must either merge lines client-side before display or live with duplicate rows.
+3. **Cart duplicate lines — RESOLVED for selection-aware adds (2026-12-27, branch `feature/admin-dashboard`).** Adding the same product now **increments the existing line when the selection matches** (`ProductId` + `SelectionMode` + `SelectionUnitValue`); only a **different selection** (½ kg vs 50 EGP, or two different custom weights) creates a second line, which is the intended behaviour so a weight and an amount are never silently merged (`OrderingCartService.cs`). The customer app sends the selection on every add/update, so it no longer has to merge rows client-side. (Legacy carts with no selection still render, projected from their existing fields — see §3.)
 4. **`delivery-failed` called twice silently overwrites the reason.** No check that the order already failed — the second call replaces `DeliveryFailedReasonId`/`DeliveryFailedAt` (it does log old → new). The admin app should disable the button after the first failure, or the backend should decide on a rule. (Verified: `DeliveryService.cs` — `MarkDeliveryFailedAsync`.)
 5. **A slot template can be created for a disabled zone.** `POST /api/v1/admin/delivery/slot-templates` checks only that the zone exists, not that it is active. Instances for it will still be generated. (Verified: `DeliveryService.cs` — `ValidateSlotTemplateAsync`.)
 6. **Checkout fails with 500 if no `StoreSettings` row exists.** `POST /api/v1/orders` returns 500 `INTERNAL_ERROR` when the settings row is missing (`OrderingCheckoutService.cs`). The frontend cannot distinguish this from a server crash; the row must be seeded/verified before launch.

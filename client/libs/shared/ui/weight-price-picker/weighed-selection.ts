@@ -1,4 +1,4 @@
-import { ProductDto, ProductWeightOptionDto } from '@shared/data-access';
+import { PricingType, ProductDto, ProductWeightOptionDto, SelectionMode } from '@shared/data-access';
 import { formatAmount, formatApproxWeightKg, formatPackLabel } from '@shared/utils';
 
 /**
@@ -109,6 +109,29 @@ export function pickWeightKg(product: ProductDto, pick: WeightPricePick): number
   return pick.mode === 'weight'
     ? pick.presetWeightKg
     : amountToWeightKg(product, pick.amountText);
+}
+
+/**
+ * How a pick maps onto the cart's selection columns: a fixed product is a
+ * piece, a preset is a kg weight, and a custom amount is an EGP amount. `null`
+ * while the pick cannot be resolved (no pack, or an unusable amount).
+ */
+export function pickSelection(
+  product: ProductDto,
+  pick: WeightPricePick,
+): { mode: SelectionMode; unitValue: number } | null {
+  if (product.pricingType !== PricingType.Weighed) {
+    return { mode: SelectionMode.Piece, unitValue: 1 };
+  }
+  if (pick.mode === 'weight') {
+    return pick.presetWeightKg === null
+      ? null
+      : { mode: SelectionMode.Weight, unitValue: pick.presetWeightKg };
+  }
+  const amount = parseAmount(pick.amountText);
+  return amount === null || amount <= 0
+    ? null
+    : { mode: SelectionMode.Amount, unitValue: amount };
 }
 
 /** A clear Arabic reason the pick cannot be added, or null when it is valid. */

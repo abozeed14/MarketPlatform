@@ -1,6 +1,7 @@
 // Checkout-page scoped styles. The heavy lifting (page head, panels, fields,
 // segments, slots, paybox, totals, sticky CTA) lives in the shared
-// `_order.scss` / `_browse.scss`; only the saved-address picker is new here.
+// `_order.scss` / `_browse.scss`; only the saved-address picker and the
+// invalid-field marks are new here.
 
 .addrlist {
   display: grid;
@@ -38,3 +39,22 @@
 .totals .trow.grand .est {
   margin-inline-start: 4px;
 }
+
+// Invalid-field marks: a red border on the control itself plus a short Arabic
+// message directly under it, so a failed confirm is seen where the customer is
+// looking — not only in the banner at the top of the page.
+.field.invalid {
+  input,
+  select,
+  textarea {
+    border-color: var(--offer);
+  }
+}
+
+.field-err {
+  margin-top: 6px;
+  color: var(--offer-d);
+  font-size: 13px;
+  font-weight: 600;
+}
+

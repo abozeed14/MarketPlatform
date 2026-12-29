@@ -3,50 +3,45 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {
   CircleUserRound,
-  ClipboardList,
   House,
   LayoutGrid,
   LucideAngularModule,
   ShoppingCart,
 } from 'lucide-angular';
 import { filter, map } from 'rxjs';
-import { AuthService } from '@shared/auth';
 import { CartService } from '@shared/data-access';
 import { provideIcons } from '@shared/ui';
 import { formatAmount } from '@shared/utils';
 
 /**
- * The persistent bottom navigation (الرئيسية / الأقسام / السلة / طلباتي / حسابي).
+ * The persistent bottom navigation (الرئيسية / الأقسام / السلة / حسابي).
  * The cart badge is the live server cart count — nothing here is stored
- * locally. Tracking moved inside "طلباتي"; its tab is gone.
+ * locally.
  *
- * "حسابي" is the way into the account area: it points at `/login` for a guest
- * and `/account` once signed in, reading the existing `AuthService` session
- * signal rather than inventing a new auth check.
+ * "حسابي" is the single way into the account area for everyone. The account
+ * page branches internally: a signed-in customer sees their profile and orders;
+ * a guest sees the login card and the phone-only tracking. Orders live inside
+ * the account page now, so there is no separate "طلباتي" tab.
  */
 @Component({
   selector: 'mp-bottom-nav',
   imports: [RouterLink, RouterLinkActive, LucideAngularModule],
-  providers: [provideIcons({ House, LayoutGrid, ShoppingCart, ClipboardList, CircleUserRound })],
+  providers: [provideIcons({ House, LayoutGrid, ShoppingCart, CircleUserRound })],
   templateUrl: './bottom-nav.html',
   styleUrl: './bottom-nav.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BottomNav {
   private readonly cart = inject(CartService);
-  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   protected readonly itemCount = this.cart.itemCount;
   protected readonly badgeText = computed(() => formatAmount(this.itemCount()));
 
-  /** Where "حسابي" leads: the account when signed in, otherwise the login. */
-  protected readonly accountRoute = computed(() => (this.auth.isAuthenticated() ? '/account' : '/login'));
-
   /**
-   * The tab is active on both `/login` and `/account` (and any child route).
-   * `routerLinkActive` cannot cover both because the link is dynamic, so the
-   * current URL is tracked explicitly.
+   * The tab is active on `/account` and on `/login` (signing in is part of the
+   * account section). `routerLinkActive` cannot cover both because the two are
+   * separate routes, so the current URL is tracked explicitly.
    */
   private readonly currentUrl = toSignal(
     this.router.events.pipe(

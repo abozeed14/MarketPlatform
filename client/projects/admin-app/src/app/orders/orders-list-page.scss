@@ -1,0 +1,197 @@
+// Orders-list scoped layout. The card vocabulary (.hist, .hist-top, .hist-foot,
+// .status/.st-*, .state, .err, .empty, .page-head, .btn) comes from the shared
+// stylesheets; only the toolbar, filter chips and card meta live here.
+:host {
+  display: block;
+}
+
+// --- toolbar: search + refresh ---
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 220px;
+  min-block-size: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  color: var(--ink2);
+}
+
+.search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.search-clear {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.toolbar .btn {
+  inline-size: auto;
+  min-inline-size: 92px;
+  min-block-size: 48px;
+}
+
+.refresh {
+  gap: 8px;
+}
+
+// --- status filter chips ---
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chip {
+  padding: 8px 15px;
+  border: 1.5px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+// --- result count ---
+.count {
+  margin: 16px 0 0;
+  color: var(--ink2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+// --- order card ---
+a.order-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.who b {
+  font-size: 15.5px;
+}
+
+.who small {
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  padding: 3px 11px;
+  border-radius: 99px;
+  background: var(--surface2);
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.tag.slot {
+  background: var(--secondary-soft);
+  color: var(--secondary);
+}
+
+.hist-foot .tot {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.hist-foot .tot small {
+  color: var(--ink2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.when {
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+// --- pager ---
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.pager .btn {
+  inline-size: auto;
+  min-inline-size: 96px;
+}
+
+.pager-info {
+  color: var(--ink2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .toolbar .btn {
+    min-inline-size: 72px;
+  }
+
+  .search {
+    min-block-size: 46px;
+  }
+
+  .chip {
+    font-size: 13px;
+  }
+}

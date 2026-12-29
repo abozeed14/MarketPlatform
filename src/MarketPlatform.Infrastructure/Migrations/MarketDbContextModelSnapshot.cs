@@ -121,9 +121,8 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.Property<int>("PricingType")
                         .HasColumnType("integer");
 
-                    b.Property<string>("Unit")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("Unit")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -903,6 +902,13 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<int?>("SelectionMode")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("SelectionUnitValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -930,8 +936,8 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.Property<string>("CancellationReason")
                         .HasColumnType("text");
 
-                    b.Property<string>("CancelledBy")
-                        .HasColumnType("text");
+                    b.Property<int?>("CancelledBy")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("ConfirmedAt")
                         .HasColumnType("timestamp with time zone");
@@ -983,9 +989,8 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("PaymentMethod")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("integer");
 
                     b.Property<int>("PaymentStatus")
                         .HasColumnType("integer");
@@ -1031,9 +1036,8 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.Property<DateTime>("ChangedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("ChangedBy")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("ChangedBy")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -1173,9 +1177,8 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.Property<DateTime>("ChangedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("ChangedBy")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("ChangedBy")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -1200,6 +1203,76 @@ namespace MarketPlatform.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("OrderStatusHistory");
+                });
+
+            modelBuilder.Entity("MarketPlatform.Infrastructure.Persistence.CatalogCategorySeedIdentity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("SeedNameAr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("SeedNameAr")
+                        .IsUnique();
+
+                    b.ToTable("CatalogCategorySeedIdentities");
+                });
+
+            modelBuilder.Entity("MarketPlatform.Infrastructure.Persistence.CatalogProductSeedIdentity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SeedCategoryNameAr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SeedNameAr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("SeedCategoryNameAr", "SeedNameAr")
+                        .IsUnique();
+
+                    b.ToTable("CatalogProductSeedIdentities");
                 });
 
             modelBuilder.Entity("MarketPlatform.Domain.Catalog.Category", b =>
@@ -1322,6 +1395,28 @@ namespace MarketPlatform.Infrastructure.Migrations
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("MarketPlatform.Infrastructure.Persistence.CatalogCategorySeedIdentity", b =>
+                {
+                    b.HasOne("MarketPlatform.Domain.Catalog.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("MarketPlatform.Infrastructure.Persistence.CatalogProductSeedIdentity", b =>
+                {
+                    b.HasOne("MarketPlatform.Domain.Catalog.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("MarketPlatform.Domain.Catalog.Category", b =>

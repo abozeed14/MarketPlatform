@@ -1,0 +1,43 @@
+@if (expanded()) {
+  <div class="bar" role="group" [attr.aria-label]="label()">
+    <button
+      type="button"
+      class="step"
+      [disabled]="disabled()"
+      [attr.aria-label]="label() + ' — إنقاص'"
+      (click)="decrement()"
+    >
+      <lucide-icon name="minus" [size]="18" [strokeWidth]="2.6" />
+    </button>
+    <span class="val" aria-live="polite">{{ valueLabel() }}</span>
+    <button
+      type="button"
+      class="step"
+      [disabled]="!canIncrement()"
+      [attr.aria-label]="label() + ' — زيادة'"
+      (click)="increment()"
+    >
+      <lucide-icon name="plus" [size]="18" [strokeWidth]="2.6" />
+    </button>
+  </div>
+} @else if (hasValue()) {
+  <button
+    type="button"
+    class="chip"
+    [disabled]="disabled()"
+    [attr.aria-label]="label() + ' — تعديل الكمية'"
+    (click)="reopen()"
+  >
+    {{ valueLabel() }}
+  </button>
+} @else {
+  <button
+    type="button"
+    class="plus"
+    [disabled]="!canAdd()"
+    [attr.aria-label]="label() + ' — إضافة'"
+    (click)="add()"
+  >
+    <lucide-icon name="plus" [size]="22" [strokeWidth]="2.6" />
+  </button>
+}

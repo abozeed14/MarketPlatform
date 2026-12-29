@@ -40,6 +40,9 @@ const PUBLIC_IDENTITY_POST = new Set([
   '/api/v1/identity/reset-password',
 ]);
 
+/** Public order endpoints: the guest phone-only lookup never carries a token. */
+const PUBLIC_ORDERS_POST = new Set(['/api/v1/orders/track-by-phone']);
+
 /** Endpoints that must never trigger a refresh (they are the auth endpoints). */
 const NEVER_REFRESH = new Set([
   '/api/v1/identity/login',
@@ -63,6 +66,7 @@ const PUBLIC_GET_PATHS = new Set([
  */
 function isPublicOnly(method: string, path: string): boolean {
   if (method === 'POST' && PUBLIC_IDENTITY_POST.has(path)) return true;
+  if (method === 'POST' && PUBLIC_ORDERS_POST.has(path)) return true;
   if (method === 'GET' && PUBLIC_GET_PATHS.has(path)) return true;
   if (method === 'GET' && /^\/api\/v1\/catalog\/products\/\d+$/.test(path)) return true;
   if (/^\/api\/v1\/orders\/MP-/.test(path)) return true; // track / cancel by number

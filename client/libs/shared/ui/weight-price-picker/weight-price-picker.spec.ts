@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { PricingType, ProductDto } from '@shared/data-access';
+import { PricingType, ProductDto, ProductUnit } from '@shared/data-access';
 import { WeightPricePicker } from './weight-price-picker';
 import { WeightPricePick } from './weighed-selection';
 
@@ -13,7 +13,7 @@ function product(overrides: Partial<ProductDto> = {}): ProductDto {
     description: null,
     imageUrl: null,
     pricingType: PricingType.Weighed,
-    unit: 'Kg',
+    unit: ProductUnit.Kg,
     pricePerUnit: 180,
     isActive: true,
     isAvailable: true,

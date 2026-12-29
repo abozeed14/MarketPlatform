@@ -1,28 +1,34 @@
 <article class="pcard">
-  <button type="button" class="pimg" (click)="onOpen()" [attr.aria-label]="product().nameAr">
-    @if (product().imageUrl) {
-      <img [src]="product().imageUrl" [alt]="product().nameAr" loading="lazy" />
-    } @else {
-      <span class="pimg-empty" aria-hidden="true">
-        <lucide-icon name="shopping-bag" [size]="46" [strokeWidth]="1.7" />
-      </span>
-    }
-  </button>
+  <div class="pimg-wrap">
+    <button type="button" class="pimg" (click)="onOpen()" [attr.aria-label]="product().nameAr">
+      @if (product().imageUrl) {
+        <img [src]="product().imageUrl" [alt]="product().nameAr" loading="lazy" />
+      } @else {
+        <span class="pimg-empty" aria-hidden="true">
+          <lucide-icon name="shopping-bag" [size]="46" [strokeWidth]="1.7" />
+        </span>
+      }
+    </button>
+
+    <div class="pimg-add">
+      <mp-card-add-control
+        [quantity]="currentQuantity()"
+        [max]="controlMax()"
+        [valueLabel]="controlValueLabel()"
+        [disabled]="!canAdjust()"
+        [label]="product().nameAr"
+        [resetKey]="pickRevision()"
+        (quantityChange)="emitQuantity($event)"
+      />
+    </div>
+  </div>
 
   <div class="pbody">
-    <button type="button" class="pname" (click)="onOpen()">{{ product().nameAr }}</button>
+    @if (product().categoryNameAr) {
+      <span class="pcat">{{ product().categoryNameAr }}</span>
+    }
 
-    <div class="prow-price">
-      <span class="pbase">
-        <span class="pprice">{{ priceValueText() }}</span>
-        @if (unitText()) {
-          <span class="punit">/ {{ unitText() }}</span>
-        }
-      </span>
-      @if (hasOffer()) {
-        <span class="pprice-old">{{ originalPriceText() }}</span>
-      }
-    </div>
+    <button type="button" class="pname" (click)="onOpen()">{{ product().nameAr }}</button>
 
     @if (deliveryLabel()) {
       <span class="pdtime">
@@ -40,16 +46,17 @@
         (pickChange)="onPickChange($event)"
       />
     }
-  </div>
 
-  <div class="pfoot">
-    <mp-quantity-stepper
-      variant="dark"
-      size="compact"
-      [quantity]="currentQuantity()"
-      [disabled]="!canAdjust()"
-      [label]="product().nameAr"
-      (quantityChange)="emitQuantity($event)"
-    />
+    <div class="prow-price">
+      <span class="pbase">
+        <span class="pprice">{{ priceValueText() }}</span>
+        @if (unitText()) {
+          <span class="punit">/ {{ unitText() }}</span>
+        }
+      </span>
+      @if (hasOffer()) {
+        <span class="pprice-old">{{ originalPriceText() }}</span>
+      }
+    </div>
   </div>
 </article>

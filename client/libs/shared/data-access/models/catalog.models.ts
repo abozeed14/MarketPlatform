@@ -1,5 +1,5 @@
 import { PagedQuery } from './api-response.models';
-import { PricingType } from './enums';
+import { PricingType, ProductUnit } from './enums';
 
 /** Preset weighed packs only: 0.25 / 0.5 / 1 / 2 kg. */
 export interface ProductWeightOptionDto {
@@ -18,7 +18,7 @@ export interface ProductDto {
   description: string | null;
   imageUrl: string | null;
   pricingType: PricingType;
-  unit: string;
+  unit: ProductUnit;
   pricePerUnit: number;
   isActive: boolean;
   isAvailable: boolean;
@@ -85,7 +85,7 @@ export interface CreateProductRequest {
   description?: string | null;
   imageUrl?: string | null;
   pricingType: PricingType;
-  unit: string;
+  unit: ProductUnit;
   pricePerUnit: number;
   /** Only used when `pricingType` is `Weighed`. */
   weightKgOptions: number[];
@@ -97,12 +97,20 @@ export interface UpdateProductRequest {
   nameEn?: string | null;
   description?: string | null;
   imageUrl?: string | null;
-  unit: string;
+  unit: ProductUnit;
   pricePerUnit: number;
   isActive: boolean;
   /** Custom-amount bounds for a weighed product, in kg (`null` = server default). */
   minWeightKg?: number | null;
   maxWeightKg?: number | null;
+}
+
+/** §2.12 — renames / re-images a category (no parent or sort change). */
+export interface UpdateCategoryRequest {
+  nameAr: string;
+  nameEn?: string | null;
+  /** Absolute http/https URL, or `null`/omitted to clear the image. */
+  imageUrl?: string | null;
 }
 
 export interface SetAvailabilityRequest {
@@ -111,4 +119,19 @@ export interface SetAvailabilityRequest {
 
 export interface SetWeightOptionsRequest {
   weightKgOptions: number[];
+}
+
+/** §2.13 — must always be sent explicitly (never omitted). */
+export interface SetCategoryActiveRequest {
+  isActive: boolean;
+}
+
+/** §2.14 — the admin-chosen featured flag. */
+export interface SetFeaturedRequest {
+  isFeatured: boolean;
+}
+
+/** §2.15 — the offer percentage; `null` clears the offer. */
+export interface SetOfferRequest {
+  discountPercent: number | null;
 }

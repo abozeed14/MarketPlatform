@@ -1,18 +1,20 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from '@shared/auth';
-import { ApiError, CartService, apiErrorDetail, toUserMessage } from '@shared/data-access';
+import {
+  ApiError,
+  CartSelection,
+  CartService,
+  apiErrorDetail,
+  toUserMessage,
+} from '@shared/data-access';
 import { WeightPricePick } from '@shared/ui';
 
 interface PendingAdd {
   readonly productId: number;
   readonly quantity: number;
-  readonly weightKg: number | null;
-  /**
-   * `set` replaces the product's line; `add` appends/merges an exact weight;
-   * `weighed` sets the exact quantity of the line holding one weight.
-   */
-  readonly mode: 'set' | 'add' | 'weighed';
+  /** How the customer picked the unit: piece, kg weight, or EGP amount. */
+  readonly selection: CartSelection;
 }
 
 /**
@@ -20,8 +22,10 @@ interface PendingAdd {
  *
  * The home/catalog card steppers and the product-details picker all funnel
  * through here, so the "ask a guest for their phone once, then add" rule and
- * the Arabic error copy live in one place. No amount is ever computed here —
- * every price comes back from the API inside the returned cart.
+ * the Arabic error copy live in one place. Every call carries the shopper's
+ * selection (piece / kg / EGP amount) so the server records how the line was
+ * chosen; no amount is ever computed here — every price comes back from the API
+ * inside the returned cart.
  */
 @Injectable({ providedIn: 'root' })
 export class AddToCartService {
@@ -52,27 +56,19 @@ export class AddToCartService {
     this.picksState.update((map) => ({ ...map, [productId]: pick }));
   }
 
-  /** Sets the desired quantity for one product (0 or less removes its line). */
-  setQuantity(productId: number, quantity: number, weightKg: number | null): void {
-    if (!this.hasIdentity()) {
-      this.pending = { productId, quantity, weightKg, mode: 'set' };
-      this.phoneRequested.set(true);
-      return;
-    }
-    this.run(() => this.cart.setProductQuantity(productId, quantity, weightKg));
-  }
-
   /**
-   * Sets the exact quantity of one weighed line (the in-card stepper for a
-   * preset or a custom weight). Every weight keeps its own independent line.
+   * Sets the exact unit count for one product as the customer picked it. The
+   * server merges only when the product, mode and unit value all match, so a
+   * ½ kg line and a 50 EGP line stay separate lines; a count of zero removes
+   * the matching line.
    */
-  setWeighedQuantity(productId: number, weightKg: number, quantity: number): void {
+  setQuantity(productId: number, quantity: number, selection: CartSelection): void {
     if (!this.hasIdentity()) {
-      this.pending = { productId, quantity, weightKg, mode: 'weighed' };
+      this.pending = { productId, quantity, selection };
       this.phoneRequested.set(true);
       return;
     }
-    this.run(() => this.cart.setWeighedQuantity(productId, weightKg, quantity));
+    this.run(() => this.cart.setLineQuantity(productId, selection, quantity));
   }
 
   /** True when the number was accepted; the pending add then runs. */
@@ -81,11 +77,7 @@ export class AddToCartService {
     this.phoneRequested.set(false);
     const pending = this.pending;
     this.pending = null;
-    if (pending?.mode === 'weighed' && pending.weightKg !== null) {
-      this.setWeighedQuantity(pending.productId, pending.weightKg, pending.quantity);
-    } else if (pending) {
-      this.setQuantity(pending.productId, pending.quantity, pending.weightKg);
-    }
+    if (pending) this.setQuantity(pending.productId, pending.quantity, pending.selection);
     return true;
   }
 

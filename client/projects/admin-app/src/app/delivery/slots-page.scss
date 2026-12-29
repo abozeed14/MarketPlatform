@@ -1,0 +1,134 @@
+// Delivery slots. Shared vocabulary (.page-head, .panel, .admin-card, .badge,
+// .tag, .modal*, .toast, .btn, .field, .hint, .state, .err, .empty, .count,
+// .note-line, .row-actions, .form-grid) comes from the shared stylesheets; only
+// the section head, day switch and slot rows live here.
+:host {
+  display: block;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.section-head h3 {
+  margin: 0;
+}
+
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.section-head .btn,
+.section-actions .btn {
+  inline-size: auto;
+}
+
+.retry {
+  inline-size: auto;
+  margin-top: 12px;
+}
+
+.tpl-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.3;
+}
+
+.names b {
+  font-size: 16px;
+}
+
+.names small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+// --- day switch ---
+.day-switch {
+  display: inline-flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.day {
+  min-block-size: 44px;
+  padding: 8px 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px 12px 12px 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.day.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+// --- slot rows ---
+.slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+}
+
+.slot-row.full {
+  opacity: 0.7;
+}
+
+.slot-time {
+  font-family: var(--font-heading);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.slot-label {
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.slot-count {
+  margin-inline-start: auto;
+  color: var(--ink2);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .section-head {
+    align-items: flex-start;
+  }
+
+  .slot-count {
+    margin-inline-start: 0;
+  }
+}

@@ -1,16 +1,28 @@
 import { PagedQuery } from './api-response.models';
 
-/** `POST /api/v1/identity/register` */
+/**
+ * `POST /api/v1/identity/register` — phone-first registration, no OTP.
+ * `name` is optional; when omitted the account is created without one and
+ * checkout collects it later.
+ */
 export interface RegisterRequest {
   phone: string;
   password: string;
-  name: string;
+  name?: string | null;
   username?: string | null;
 }
 
-export interface RegisteredCustomerDto {
-  id: number;
+/** `POST /api/v1/identity/check-phone` — phone-first auth step 1. */
+export interface CheckPhoneRequest {
   phone: string;
+}
+
+/**
+ * `Exists` is true only for a registered (non-guest) account with that phone,
+ * so a guest-only row is treated as new.
+ */
+export interface CheckPhoneResponse {
+  exists: boolean;
 }
 
 /** `POST /api/v1/identity/verify-phone` */

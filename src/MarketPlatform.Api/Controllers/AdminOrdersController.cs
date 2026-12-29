@@ -209,10 +209,9 @@ public sealed class AdminOrdersController : ControllerBase
                 result.Errors.Select(error => $"VALIDATION_ERROR: {error.ErrorMessage}")));
     }
 
-    private string GetActor()
+    private ActorType GetActor()
     {
-        var role = User.FindFirstValue("role") ?? "Staff";
-        var subject = User.FindFirstValue("sub") ?? "unknown";
-        return $"{role}:{subject}";
+        var role = User.FindFirstValue("role");
+        return role == "Courier" ? ActorType.Courier : ActorType.Staff;
     }
 }

@@ -1,6 +1,6 @@
 import { PagedQuery } from './api-response.models';
 import { CartItemRequest } from './cart.models';
-import { DeliveryType, OrderStatus, PaymentStatus, PricingType } from './enums';
+import { ActorType, DeliveryType, OrderStatus, PaymentMethod, PaymentStatus, PricingType } from './enums';
 
 export interface ZoneDto {
   id: number;
@@ -39,6 +39,10 @@ export interface OrderDto {
   customerPhone: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  /** The MVP always delivers cash on delivery; the wire value is numeric. */
+  paymentMethod: PaymentMethod;
+  /** `null` until the order is cancelled; otherwise who cancelled it. */
+  cancelledBy: ActorType | null;
   deliveryType: DeliveryType;
   items: OrderItemDto[];
   estimatedSubtotal: number;
@@ -65,7 +69,8 @@ export interface OrderAddressRequest {
 
 export interface CreateOrderRequest {
   phone: string;
-  name: string;
+  /** Optional — the only mandatory checkout data is phone + delivery zone. */
+  name?: string | null;
   address: OrderAddressRequest;
   deliveryType: DeliveryType;
   /** Required when `deliveryType` is `Scheduled`, must be null when `Asap`. */
@@ -93,6 +98,34 @@ export interface ZoneQuery extends PagedQuery {}
 
 export interface TrackOrderQuery {
   phone: string;
+}
+
+/**
+ * `POST /api/v1/orders/track-by-phone` — the guest self-service lookup.
+ * The response says whether the phone owns an account (`Registered`), and only
+ * for a phone without one returns its latest order (`GuestLatestOrder`) as the
+ * minimal slice below. A phone with neither is a `NOT_FOUND` error.
+ */
+export type TrackByPhoneResult = 'Registered' | 'GuestLatestOrder';
+
+/**
+ * The deliberately small slice the lookup exposes for a guest's latest order:
+ * status, timing and total only — never lines, address, name or notes.
+ */
+export interface TrackLatestOrderDto {
+  status: OrderStatus;
+  deliveryType: DeliveryType;
+  /** UTC; null for ASAP orders. */
+  scheduledFor: string | null;
+  total: number;
+  /** UTC. */
+  createdAt: string;
+}
+
+export interface TrackByPhoneResponse {
+  result: TrackByPhoneResult;
+  /** Present only when `result` is `GuestLatestOrder`. */
+  order: TrackLatestOrderDto | null;
 }
 
 // --- Admin ordering -------------------------------------------------------

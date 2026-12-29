@@ -2,6 +2,41 @@
 // the sticky CTA) lives in the shared `_order.scss`; only the few cart-only
 // adjustments belong here.
 
+// The saved-address picker a registered customer sees in place of the zone
+// selector (same shape as the checkout's).
+.addrlist {
+  display: grid;
+  gap: 8px;
+}
+
+.addr {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &.on {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
+
+  b {
+    font-size: 15.5px;
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--ink2);
+    font-size: 13px;
+  }
+}
+
 .guest-gate {
   max-inline-size: 460px;
 
@@ -9,6 +44,16 @@
     inline-size: 100%;
     margin-top: 14px;
   }
+}
+
+/*
+ * The cart reuses the card's add control, so the stepper the shopper learned on
+ * a product card works identically on a cart line. The card floats it over the
+ * image (inline-end); on a cart line it sits under the line name, so it aligns
+ * to the line's start edge instead.
+ */
+.stepper-slot mp-card-add-control {
+  justify-content: flex-start;
 }
 
 .totals .trow.grand .est {

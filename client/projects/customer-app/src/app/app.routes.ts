@@ -1,10 +1,15 @@
 import { Routes } from '@angular/router';
-import { authGuard } from '@shared/auth';
+import { customerGuard } from './core/customer.guard';
 
 /**
  * Customer app routes. Browse (Phase 5B) plus the ordering flow (Phase 5C):
- * cart, checkout, tracking and the account area. Account and order history are
- * behind `authGuard`; the API remains the security boundary.
+ * cart, checkout, tracking and the account area.
+ *
+ * `/account` serves both audiences: a signed-in customer sees their profile,
+ * addresses and orders, while a guest sees the login card and the phone-only
+ * tracking form. It therefore lets an anonymous visitor through but still
+ * refuses a signed-in non-customer token. The API remains the security
+ * boundary.
  */
 export const routes: Routes = [
   {
@@ -57,13 +62,8 @@ export const routes: Routes = [
   {
     path: 'account',
     title: 'حسابي — ماركت الاقصي',
-    canActivate: [authGuard],
+    canActivate: [customerGuard(true)],
     loadComponent: () => import('./account/account-page').then((m) => m.AccountPage),
-  },
-  {
-    path: 'orders',
-    title: 'طلباتي — ماركت الاقصي',
-    loadComponent: () => import('./orders/orders-page').then((m) => m.OrdersPage),
   },
   { path: '**', redirectTo: '' },
 ];

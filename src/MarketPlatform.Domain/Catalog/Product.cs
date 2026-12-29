@@ -10,7 +10,7 @@ public class Product : BaseEntity<int>
     public string? Description { get; set; }
     public string? ImageUrl { get; set; }
     public PricingType PricingType { get; set; }
-    public string Unit { get; set; } = "Piece";     // Piece / Kg / Liter …
+    public ProductUnit Unit { get; set; } = ProductUnit.Piece;
     public decimal PricePerUnit { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsAvailable { get; set; } = true;   // manual toggle — the ONLY availability mechanism in the MVP

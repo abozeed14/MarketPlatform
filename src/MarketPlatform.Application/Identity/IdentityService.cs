@@ -46,12 +46,36 @@ public sealed class IdentityService : IIdentityService
         _logger = logger;
     }
 
-    public async Task<Result<RegisteredCustomerDto>> RegisterAsync(
+    public async Task<Result<CheckPhoneResponse>> CheckPhoneAsync(
+        CheckPhoneRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!PhoneNumberNormalizer.TryNormalizeEgyptianMobile(request.Phone, out var phone))
+            return Result<CheckPhoneResponse>.Failure(
+                "VALIDATION_ERROR", "رقم الهاتف المصري غير صحيح",
+                ["VALIDATION_ERROR: رقم الهاتف المصري غير صحيح"]);
+
+        // Any account that can sign in through the shared login endpoint counts as
+        // existing: a registered (non-guest) customer, or an Admin/Staff account.
+        // The admin case matters for the customer app — it routes Admin/Staff to the
+        // password step, where the login screen refuses them and stores no tokens,
+        // instead of falling through to register and creating a same-phone customer.
+        var registeredCustomer = await _database.Customers.AnyAsync(
+            customer => customer.Phone == phone && !customer.IsGuest,
+            cancellationToken);
+        var staffAccount = !registeredCustomer && await _database.AdminUsers.AnyAsync(
+            admin => admin.Phone == phone,
+            cancellationToken);
+        return Result<CheckPhoneResponse>.Success(
+            new CheckPhoneResponse(registeredCustomer || staffAccount));
+    }
+
+    public async Task<Result<IdentityTokenDto>> RegisterAsync(
         RegisterRequest request,
         CancellationToken cancellationToken)
     {
         if (!PhoneNumberNormalizer.TryNormalizeEgyptianMobile(request.Phone, out var phone))
-            return Result<RegisteredCustomerDto>.Failure(
+            return Result<IdentityTokenDto>.Failure(
                 "VALIDATION_ERROR", "بيانات التسجيل غير صحيحة",
                 ["VALIDATION_ERROR: رقم الهاتف المصري غير صحيح"]);
 
@@ -60,32 +84,45 @@ public sealed class IdentityService : IIdentityService
             cancellationToken);
         if (customer is { IsGuest: false })
         {
-            return Result<RegisteredCustomerDto>.Failure(
+            return Result<IdentityTokenDto>.Failure(
+                "PHONE_ALREADY_REGISTERED", "رقم الهاتف مسجل بالفعل");
+        }
+
+        // A phone owned by an Admin/Staff account is taken too: without this, a
+        // customer row with the same phone would shadow the admin on the shared
+        // login (customers are matched first), locking the admin out.
+        if (await _database.AdminUsers.AnyAsync(
+                admin => admin.Phone == phone, cancellationToken))
+        {
+            return Result<IdentityTokenDto>.Failure(
                 "PHONE_ALREADY_REGISTERED", "رقم الهاتف مسجل بالفعل");
         }
         var convertingGuest = customer is not null;
-        var guestName = customer?.Name;
-        var guestPasswordHash = customer?.PasswordHash;
-        var guestUsername = customer?.Username;
-        var guestPhoneVerified = customer?.IsPhoneVerified ?? false;
 
         var username = string.IsNullOrWhiteSpace(request.Username)
             ? null
             : request.Username.Trim();
         if (username is not null && await UsernameExistsAsync(username, cancellationToken))
         {
-            return Result<RegisteredCustomerDto>.Failure(
+            return Result<IdentityTokenDto>.Failure(
                 "CONFLICT", "اسم المستخدم مستخدم بالفعل");
         }
+
+        // Name is optional now: a guest conversion keeps the name captured at
+        // checkout, and a brand-new account is allowed to leave it blank.
+        var providedName = string.IsNullOrWhiteSpace(request.Name) ? null : request.Name.Trim();
 
         customer ??= new Customer
         {
             Phone = phone,
         };
-        customer.Name = request.Name.Trim();
+        customer.Name = providedName
+            ?? (string.IsNullOrWhiteSpace(customer.Name) ? string.Empty : customer.Name.Trim());
         customer.IsGuest = false;
         customer.PasswordHash = _passwords.Hash(request.Password);
         customer.Username = username;
+        // No OTP: the account is created unverified-but-allowed. The flag stays
+        // for a possible future verification feature — never faked.
         customer.IsPhoneVerified = false;
 
         if (!convertingGuest)
@@ -100,46 +137,32 @@ public sealed class IdentityService : IIdentityService
                     existing => existing.Phone == phone && !existing.IsGuest,
                     cancellationToken))
             {
-                return Result<RegisteredCustomerDto>.Failure(
+                return Result<IdentityTokenDto>.Failure(
                     "PHONE_ALREADY_REGISTERED", "رقم الهاتف مسجل بالفعل");
             }
 
             if (username is not null && await UsernameExistsAsync(username, cancellationToken))
             {
-                return Result<RegisteredCustomerDto>.Failure(
+                return Result<IdentityTokenDto>.Failure(
                     "CONFLICT", "اسم المستخدم مستخدم بالفعل");
             }
 
             throw;
         }
 
-        var (verification, code) = await CreateOtpAsync(
-            phone, RegistrationPurpose, cancellationToken);
-        try
+        // Register and log in in one response — the caller receives tokens directly.
+        var issued = _tokens.Issue(customer.Id, "Customer", customer.Phone);
+        _database.RefreshTokens.Add(new RefreshToken
         {
-            await _otpSender.SendAsync(phone, code, cancellationToken);
-        }
-        catch
-        {
-            _database.PhoneVerifications.Remove(verification);
-            if (convertingGuest)
-            {
-                customer.Name = guestName!;
-                customer.IsGuest = true;
-                customer.PasswordHash = guestPasswordHash;
-                customer.Username = guestUsername;
-                customer.IsPhoneVerified = guestPhoneVerified;
-            }
-            else
-            {
-                _database.Customers.Remove(customer);
-            }
-            await _database.SaveChangesAsync(cancellationToken);
-            throw;
-        }
+            TokenHash = issued.RefreshTokenHash,
+            UserId = customer.Id,
+            UserType = IdentityUserType.Customer,
+            FamilyId = issued.FamilyId,
+            ExpiresAt = issued.RefreshTokenExpiresAt
+        });
+        await _database.SaveChangesAsync(cancellationToken);
 
-        return Result<RegisteredCustomerDto>.Success(
-            new RegisteredCustomerDto(customer.Id, customer.Phone));
+        return Result<IdentityTokenDto>.Success(ToTokenDto(issued));
     }
 
     public async Task<Result> VerifyPhoneAsync(
@@ -239,13 +262,8 @@ public sealed class IdentityService : IIdentityService
         if (attempt is not null)
             _database.LoginAttempts.Remove(attempt);
 
-        if (customer is not null && !customer.IsPhoneVerified)
-        {
-            await _database.SaveChangesAsync(cancellationToken);
-            return Result<IdentityTokenDto>.Failure(
-                "PHONE_NOT_VERIFIED", "يرجى تأكيد رقم الهاتف قبل تسجيل الدخول");
-        }
-
+        // No phone-verification gate: without OTP an unverified account (including
+        // every account created under the old OTP regime) is allowed to log in.
         var userId = customer?.Id ?? admin!.Id;
         var userType = customer is not null
             ? IdentityUserType.Customer
@@ -561,9 +579,11 @@ public sealed class IdentityService : IIdentityService
             .SingleOrDefaultAsync(item => item.Id == customerId, cancellationToken);
         if (customer is null)
             return Result<LinkedGuestOrdersDto>.Failure("NOT_FOUND", "الحساب غير موجود");
-        if (customer.IsGuest || !customer.IsPhoneVerified)
+        // No OTP, so a registered (non-guest) account may link its past guest
+        // orders without a verification step.
+        if (customer.IsGuest)
             return Result<LinkedGuestOrdersDto>.Failure(
-                "FORBIDDEN", "يجب تأكيد رقم الهاتف للحساب المسجل");
+                "FORBIDDEN", "هذه الخدمة متاحة للحسابات المسجلة فقط");
 
         var normalizedPhone = PhoneNumberNormalizer.TryNormalizeEgyptianMobile(
             customer.Phone, out var phone)
@@ -695,7 +715,8 @@ public sealed class IdentityService : IIdentityService
         {
             var customer = await _database.Customers.AsNoTracking()
                 .SingleOrDefaultAsync(item => item.Id == userId, cancellationToken);
-            return customer is { IsGuest: false, IsPhoneVerified: true } &&
+            // Registered with a password — phone verification is no longer required.
+            return customer is { IsGuest: false } &&
                    !string.IsNullOrEmpty(customer.PasswordHash)
                 ? ("Customer", customer.Phone, true)
                 : (null, null, false);

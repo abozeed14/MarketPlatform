@@ -70,7 +70,7 @@ public sealed partial class OrderingService
 
     public async Task<Result<OrderDto>> ConfirmOrderAsync(
         string orderNumber,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         var order = await _db.Orders.AsNoTracking()
@@ -87,7 +87,7 @@ public sealed partial class OrderingService
     public async Task<Result<OrderDto>> TransitionOrderStatusAsync(
         string orderNumber,
         OrderStatus status,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(status) || status == OrderStatus.Cancelled)
@@ -125,7 +125,7 @@ public sealed partial class OrderingService
         string orderNumber,
         int itemId,
         int quantity,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         if (quantity <= 0)
@@ -161,7 +161,7 @@ public sealed partial class OrderingService
         string orderNumber,
         int itemId,
         OrderItemDecisionRequest request,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         if (request.Choice is not ("Delete" or "Substitute") ||
@@ -236,7 +236,7 @@ public sealed partial class OrderingService
     public async Task<Result<OrderDto>> FixOrderWeightAsync(
         string orderNumber,
         FixOrderWeightRequest request,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         if (request.ActualWeightKg <= 0)
@@ -272,7 +272,7 @@ public sealed partial class OrderingService
     public async Task<Result<OrderDto>> CancelAdminOrderAsync(
         string orderNumber,
         string reason,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(reason))
@@ -292,7 +292,7 @@ public sealed partial class OrderingService
             return failure;
 
         order.CancellationReason = reason.Trim();
-        order.CancelledBy = "Staff";
+        order.CancelledBy = ActorType.Staff;
         AddChangeLog(
             order.Id, actor, "OrderCancelled", oldStatus.ToString(), "Cancelled", reason.Trim());
         var releaseFailure = await ReleaseSlotReservationAsync(order, cancellationToken);
@@ -319,11 +319,11 @@ public sealed partial class OrderingService
 
         const string reason = "إلغاء من العميل";
         var failure = TransitionOrderStatusAsync(
-            order, OrderStatus.Cancelled, "Customer", staffActor: false, reason);
+            order, OrderStatus.Cancelled, ActorType.Customer, staffActor: false, reason);
         if (failure is not null)
             return failure;
         order.CancellationReason = reason;
-        order.CancelledBy = "Customer";
+        order.CancelledBy = ActorType.Customer;
         var releaseFailure = await ReleaseSlotReservationAsync(order, cancellationToken);
         if (releaseFailure is not null)
             return releaseFailure;
@@ -408,7 +408,7 @@ public sealed partial class OrderingService
 
     private void AddChangeLog(
         int orderId,
-        string actor,
+        ActorType actor,
         string field,
         string? oldValue,
         string? newValue,

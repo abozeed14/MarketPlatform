@@ -1,3 +1,4 @@
+using MarketPlatform.Domain.Catalog;
 using MarketPlatform.Domain.Common;
 
 namespace MarketPlatform.Application.Catalog;
@@ -45,7 +46,7 @@ public record ProductDto(
     string? Description,
     string? ImageUrl,
     PricingType PricingType,
-    string Unit,
+    ProductUnit Unit,
     decimal PricePerUnit,
     bool IsActive,
     bool IsAvailable,
@@ -71,7 +72,7 @@ public record CreateProductRequest(
     string? Description,
     string? ImageUrl,
     PricingType PricingType,
-    string Unit,
+    ProductUnit Unit,
     decimal PricePerUnit,
     IReadOnlyList<decimal> WeightKgOptions);
 
@@ -80,7 +81,7 @@ public record UpdateProductRequest(
     string? NameEn,
     string? Description,
     string? ImageUrl,
-    string Unit,
+    ProductUnit Unit,
     decimal PricePerUnit,
     bool IsActive,
     /// <summary>Custom-weight bounds (weighed products). Null keeps the default 0.1 / 10 kg.</summary>

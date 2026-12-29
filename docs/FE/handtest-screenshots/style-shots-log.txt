@@ -1,0 +1,16 @@
+seed customer: phone=+201133544150 status=201 hasToken=true
+zones: status=200 firstZoneId=1
+address #1 (default): status=201
+address #2 (non-default): status=201
+[mobile] phone step: shot
+[mobile] password step: shot
+[mobile] login button chrome: {"back":{"text":"→ تغيير الرقم","border":"none 0px","background":"rgba(0, 0, 0, 0)","radius":"0px","deco":"none"},"reveal":{"aria":"إخفاء كلمة السر","border":"none 0px","background":"rgba(0, 0, 0, 0)","radius":"0px","deco":"none"}}
+[mobile] address chips found: 5
+[mobile] account name row: "عميل ماركت الاقصي"
+[mobile] account chip chrome: [{"text":"تعديل","border":"none 0px","background":"rgb(247, 238, 231)","radius":"99px","deco":"none","minH":"34px"},{"text":"حذف","border":"none 0px","background":"rgb(252, 234, 234)","radius":"99px","deco":"none","minH":"34px"},{"text":"تعديل","border":"none 0px","background":"rgb(247, 238, 231)","radius":"99px","deco":"none","minH":"34px"},{"text":"اجعله افتراضي","border":"none 0px","background":"rgb(247, 238, 231)","radius":"99px","deco":"none","minH":"34px"},{"text":"حذف","border":"none 0px","background":"rgb(252, 234, 234)","radius":"99px","deco":"none","minH":"34px"}]
+[desktop] phone step: shot
+[desktop] password step: shot
+[desktop] login button chrome: {"back":{"text":"→ تغيير الرقم","border":"none 0px","background":"rgba(0, 0, 0, 0)","radius":"0px","deco":"none"},"reveal":{"aria":"إخفاء كلمة السر","border":"none 0px","background":"rgba(0, 0, 0, 0)","radius":"0px","deco":"none"}}
+[desktop] address chips found: 5
+[desktop] account name row: "عميل ماركت الاقصي"
+[desktop] account chip chrome: [{"text":"تعديل","border":"none 0px","background":"rgb(247, 238, 231)","radius":"99px","deco":"none","minH":"34px"},{"text":"حذف","border":"none 0px","background":"rgb(252, 234, 234)","radius":"99px","deco":"none","minH":"34px"},{"text":"تعديل","border":"none 0px","background":"rgb(247, 238, 231)","radius":"99px","deco":"none","minH":"34px"},{"text":"اجعله افتراضي","border":"none 0px","background":"rgb(247, 238, 231)","radius":"99px","deco":"none","minH":"34px"},{"text":"حذف","border":"none 0px","background":"rgb(252, 234, 234)","radius":"99px","deco":"none","minH":"34px"}]

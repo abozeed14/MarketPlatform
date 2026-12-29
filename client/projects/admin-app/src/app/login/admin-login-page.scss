@@ -1,0 +1,82 @@
+// Chrome-free admin login. The form primitives (panel, field, buttons, the
+// error line) come from the shared stylesheets; only the framing lives here.
+:host {
+  display: block;
+}
+
+.login-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 100dvh;
+  padding: 24px 16px;
+  border-block-start: 4px solid var(--inkblock);
+  background: var(--bg);
+}
+
+.login-card {
+  inline-size: 100%;
+  max-inline-size: 420px;
+  padding: 26px 24px;
+  border: 1.5px solid var(--line);
+  border-radius: 22px 22px 22px 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.login-logo {
+  display: block;
+}
+
+.login-brand b {
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.login-brand span {
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.login-title {
+  margin: 18px 0 4px;
+  font-size: 21px;
+  text-align: center;
+}
+
+.login-sub {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13.5px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.login-form {
+  margin-top: 6px;
+}
+
+// The phone and password values are LTR and read right-aligned.
+.login-form .field input {
+  text-align: end;
+}
+
+.login-form .btn {
+  margin-top: 16px;
+}
+
+@media (max-width: 420px) {
+  .login-card {
+    padding: 20px 16px;
+  }
+}

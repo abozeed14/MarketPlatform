@@ -1,0 +1,199 @@
+// Notifications list. Shared vocabulary (.page-head, .admin-card, .badge,
+// .toast, .btn, .state, .err, .empty, .count, .row-actions, .status) comes from
+// the shared stylesheets; only the toolbar, chips, notice and status chips
+// live here.
+:host {
+  display: block;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--secondary-soft);
+  color: var(--secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.notice lucide-icon {
+  flex: none;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 220px;
+  min-block-size: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  color: var(--ink2);
+}
+
+.search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.search-clear {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.toolbar .btn {
+  inline-size: auto;
+  min-inline-size: 92px;
+  min-block-size: 48px;
+}
+
+.refresh {
+  gap: 8px;
+}
+
+.retry {
+  inline-size: auto;
+  margin-top: 12px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chip {
+  padding: 8px 15px;
+  border: 1.5px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.notif-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 46px;
+  block-size: 46px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.3;
+}
+
+.names b {
+  font-family: var(--font-heading);
+  font-size: 16px;
+}
+
+.names small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.notif-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 8px;
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.notif-meta b {
+  color: var(--ink);
+}
+
+// Status chips (the shared `.status` base comes from _order.scss).
+.n-pending {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.n-sent {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.n-failed {
+  background: var(--offer-soft);
+  color: var(--offer-d);
+}
+
+.n-retried {
+  background: var(--secondary-soft);
+  color: var(--secondary);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.pager .btn {
+  inline-size: auto;
+  min-inline-size: 96px;
+}
+
+.pager-info {
+  color: var(--ink2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .toolbar .btn {
+    min-inline-size: 72px;
+  }
+
+  .chip {
+    font-size: 13px;
+  }
+}

@@ -108,11 +108,24 @@ export interface UpdateCourierRequest {
 }
 
 /**
- * Seeded delivery-failure reasons (Ids 1–4). There is no endpoint that lists
- * them, so they must not be hardcoded in the frontend — see the Phase 5D notes.
+ * A delivery-failure reason (§7.16). Ids are **never** hardcoded on the client —
+ * the list is read from `GET /api/v1/admin/delivery/failure-reasons`.
  */
 export interface DeliveryFailureReasonDto {
   id: number;
-  reasonAr: string;
+  /** Arabic label, mapped from the entity's `ReasonAr`. */
+  nameAr: string;
   isActive: boolean;
+}
+
+/** Store settings (§7.17/§7.18): free-delivery toggle + threshold in EGP. */
+export interface StoreSettingsDto {
+  freeDeliveryEnabled: boolean;
+  freeDeliveryThreshold: number;
+}
+
+/** `PUT /api/v1/admin/settings` — the threshold must be ≥ 0 (2 dp on the server). */
+export interface UpdateStoreSettingsRequest {
+  freeDeliveryEnabled: boolean;
+  freeDeliveryThreshold: number;
 }

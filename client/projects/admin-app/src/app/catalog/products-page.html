@@ -1,0 +1,234 @@
+<div class="page-head">
+  <h1>المنتجات</h1>
+  <p>
+    كل المنتجات — الظاهر والمخفي. بدّل التوفر بضغطة، وصفّي بالقسم أو ابحث بالاسم.
+    السعر المعروض هو اللي العملاء شايفينه.
+  </p>
+</div>
+
+<form class="toolbar" (submit)="onSearchSubmit($event)" role="search">
+  <label class="search">
+    <lucide-icon name="search" [size]="18" aria-hidden="true" />
+    <input
+      type="search"
+      dir="auto"
+      placeholder="اسم المنتج"
+      aria-label="بحث في المنتجات"
+      [value]="searchBox()"
+      (input)="onSearchInput($event)"
+    />
+    @if (searchBox()) {
+      <button type="button" class="search-clear" aria-label="مسح البحث" (click)="clearSearch()">
+        <lucide-icon name="x" [size]="16" aria-hidden="true" />
+      </button>
+    }
+  </label>
+
+  <select class="filter-select" aria-label="تصفية بالقسم" (change)="onCategoryChange($event)">
+    <option value="" [selected]="categoryFilter() === null">كل الأقسام</option>
+    @for (category of categories(); track category.id) {
+      <option [value]="category.id" [selected]="categoryFilter() === category.id">
+        {{ category.nameAr }}{{ category.isActive ? '' : ' (موقوف)' }}
+      </option>
+    }
+  </select>
+
+  <button type="submit" class="btn btn-ghost">بحث</button>
+
+  <button type="button" class="btn btn-ghost refresh" [disabled]="loading()" (click)="refresh()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    <span>تحديث</span>
+  </button>
+
+  <a class="btn btn-green add" routerLink="/catalog/products/new">
+    <lucide-icon name="package-plus" [size]="18" aria-hidden="true" />
+    <span>منتج جديد</span>
+  </a>
+</form>
+
+@if (toast(); as t) {
+  <div class="toast" [class.ok]="t.kind === 'ok'" [class.bad]="t.kind === 'err'" role="status">
+    <lucide-icon
+      [name]="t.kind === 'ok' ? 'circle-check' : 'triangle-alert'"
+      [size]="18"
+      aria-hidden="true"
+    />
+    <span>{{ t.text }}</span>
+    <button type="button" class="toast-x" aria-label="إغلاق التنبيه" (click)="dismissToast()">
+      <lucide-icon name="x" [size]="16" aria-hidden="true" />
+    </button>
+  </div>
+}
+
+@if (loading() && !data().length) {
+  <p class="state">بنحمّل المنتجات…</p>
+} @else if (errorText()) {
+  <div class="err" role="alert">{{ errorText() }}</div>
+  <button type="button" class="btn btn-ghost retry" (click)="refresh()">
+    <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+    حاول تاني
+  </button>
+} @else if (data().length) {
+  <p class="count">
+    {{ formatAmount(totalCount()) }} منتج
+    @if (hasFilters()) {
+      <span>— نتيجة التصفية الحالية</span>
+    }
+  </p>
+
+  @for (product of data(); track product.id) {
+    <div class="admin-card prod" [class.off]="!product.isAvailable">
+      <div class="prod-top">
+        <span class="prod-thumb">
+          @if (product.imageUrl) {
+            <img [src]="product.imageUrl" [alt]="product.nameAr" />
+          } @else {
+            <lucide-icon name="package" [size]="24" aria-hidden="true" />
+          }
+        </span>
+
+        <div class="prod-main">
+          <div class="prod-name">
+            <b>{{ product.nameAr }}</b>
+            @if (product.nameEn) {
+              <small dir="ltr">{{ product.nameEn }}</small>
+            }
+          </div>
+
+          <div class="prod-tags">
+            <span class="tag">{{ product.categoryNameAr }}</span>
+            <span class="tag">{{ pricingTypeLabel[product.pricingType] }}</span>
+            @if (product.isFeatured) {
+              <span class="badge badge-featured">
+                <lucide-icon name="star" [size]="12" aria-hidden="true" />
+                مميز
+              </span>
+            }
+            @if (hasOffer(product)) {
+              <span class="badge badge-offer">
+                <lucide-icon name="badge-percent" [size]="12" aria-hidden="true" />
+                {{ offerBadge(product) }}
+              </span>
+            }
+            @if (!product.isActive) {
+              <span class="badge badge-muted">موقوف</span>
+            }
+          </div>
+
+          <div class="prod-price">
+            <b>{{ formatPricePerUnit(displayPrice(product), product.unit) }}</b>
+            @if (hasOffer(product)) {
+              <s>{{ formatPricePerUnit(product.pricePerUnit, product.unit) }}</s>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-controls">
+        <button
+          type="button"
+          class="switch switch-lg"
+          role="switch"
+          [class.on]="product.isAvailable"
+          [attr.aria-checked]="product.isAvailable"
+          [disabled]="isPending(product.id)"
+          (click)="toggleAvailability(product)"
+        >
+          <span class="switch-label">
+            {{ product.isAvailable ? 'متوفر للبيع — يظهر للعملاء' : 'غير متوفر — مخفي عن العملاء' }}
+          </span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+
+        <div class="row-actions">
+          <a class="btn btn-ghost sm" [routerLink]="['/catalog/products', product.id]">
+            <lucide-icon name="pencil" [size]="16" aria-hidden="true" />
+            تعديل
+          </a>
+          <button type="button" class="btn btn-ghost sm" [disabled]="busy()" (click)="toggleFeatured(product)">
+            <lucide-icon name="star" [size]="16" aria-hidden="true" />
+            {{ product.isFeatured ? 'إلغاء التمييز' : 'تمييز' }}
+          </button>
+          <button type="button" class="btn btn-ghost sm" [disabled]="busy()" (click)="openOffer(product)">
+            <lucide-icon name="badge-percent" [size]="16" aria-hidden="true" />
+            {{ hasOffer(product) ? 'تعديل العرض' : 'إضافة عرض' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (totalPages() > 1) {
+    <div class="pager">
+      <button type="button" class="btn btn-ghost" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
+        السابق
+      </button>
+      <span class="pager-info">صفحة {{ formatAmount(page()) }} من {{ formatAmount(totalPages()) }}</span>
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="page() >= totalPages()"
+        (click)="goToPage(page() + 1)"
+      >
+        التالي
+      </button>
+    </div>
+  }
+} @else {
+  <div class="empty">
+    <lucide-icon name="package" [size]="46" [strokeWidth]="1.6" aria-hidden="true" />
+    @if (hasFilters()) {
+      <div class="big">مفيش منتجات مطابقة</div>
+      <p>جرّب تغيّر القسم أو تمسح البحث تشوف كل المنتجات.</p>
+    } @else {
+      <div class="big">لسه مفيش منتجات</div>
+      <p>ابدأ بإضافة أول منتج وحدّد له قسم وسعر.</p>
+    }
+  </div>
+}
+
+<!-- quick offer editor -->
+@if (offerDialog(); as dialog) {
+  <div class="modal-scrim" role="dialog" aria-modal="true" aria-label="عرض المنتج">
+    <div class="modal">
+      <h3>عرض على "{{ dialog.product.nameAr }}"</h3>
+      <p>اكتب نسبة الخصم من ١ لـ ١٠٠٪. السعر بعد الخصم بيتحسب في السيرفر ومش بنحسبه هنا.</p>
+
+      <form (submit)="saveOffer($event)" novalidate>
+        <div class="field">
+          <label for="offerPct">نسبة الخصم ٪</label>
+          <input
+            id="offerPct"
+            type="number"
+            min="1"
+            max="100"
+            step="1"
+            dir="ltr"
+            inputmode="decimal"
+            [value]="dialog.percent"
+            (input)="onOfferInput($event)"
+            placeholder="15"
+          />
+          @if (dialog.product.discountPercent !== null) {
+            <p class="hint">
+              العرض الحالي {{ offerBadge(dialog.product) }} — السعر بعد الخصم:
+              {{ formatPricePerUnit(displayPrice(dialog.product), dialog.product.unit) }}
+            </p>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-green" [disabled]="busy()">تطبيق الخصم</button>
+          @if (dialog.product.discountPercent !== null) {
+            <button type="button" class="btn btn-offer" [disabled]="busy()" (click)="clearOffer()">
+              إزالة العرض
+            </button>
+          }
+          <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="closeOffer()">
+            رجوع
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

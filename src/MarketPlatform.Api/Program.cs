@@ -9,6 +9,8 @@ using MarketPlatform.Application.Ordering;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +60,46 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         JwtTokenService.ConfigureValidation(options, signingKey));
 builder.Services.AddAuthorization();
 
+// Per-phone throttle store for the anonymous order lookup (the in-memory cache
+// holds one short-lived fixed-window limiter per phone number).
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IPhoneLookupThrottle, PhoneLookupThrottle>();
+
+// Per-IP fixed-window throttle for the anonymous phone-lookup endpoint, so it
+// cannot be abused as a cheap phone-enumeration oracle at scale.
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy(RateLimitPolicies.CheckPhone, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    // Anonymous guest order lookup: per-IP fixed window. The per-phone half of
+    // the limit is applied at the endpoint by PhoneLookupThrottle, because the
+    // phone is in the body and is not available to this middleware.
+    options.AddPolicy(RateLimitPolicies.TrackByPhone, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            ApiResponseMapper.Failure(
+                context.HttpContext, "RATE_LIMITED", "محاولات كثيرة، جرّب تاني بعد شوية"),
+            cancellationToken);
+    };
+});
+
 // PostgreSQL only (Npgsql). No SQL Server code in this project.
 builder.Services.AddDbContext<MarketDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -77,6 +119,16 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue("Seed:Catalog", true))
+{
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
+        await database.Database.MigrateAsync();
+    }
+    await CatalogSeeder.SeedAsync(app.Services, Path.Combine(AppContext.BaseDirectory, "Seed", "seed-data.json"));
+}
+
 await AdminUserSeeder.SeedAsync(app.Services, app.Configuration);
 
 app.UseMiddleware<CorrelationIdMiddleware>();
@@ -88,6 +140,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AngularDev");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

@@ -112,3 +112,22 @@ export function usernameValidator(): ValidatorFn {
     return isValidUsername(control.value) ? null : { username: true };
   };
 }
+
+/**
+ * True only for an absolute `http`/`https` URL with a host — the rule the API
+ * applies to `ImageUrl` on categories (§2.2/§2.12) and products (§2.5/§2.6),
+ * which otherwise answers 400 "Image URL must be an absolute http or https URL.".
+ * A blank/absent value is the caller's concern: this only judges what it is given.
+ */
+export function isAbsoluteHttpUrl(value: string | null | undefined): boolean {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return false;
+  }
+  return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname !== '';
+}

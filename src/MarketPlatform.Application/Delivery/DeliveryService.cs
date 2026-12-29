@@ -409,7 +409,7 @@ public sealed class DeliveryService : IDeliveryService
     public async Task<Result<DeliveryRecordDto>> AssignCourierAsync(
         string orderNumber,
         int courierId,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         await using var transaction =
@@ -470,7 +470,7 @@ public sealed class DeliveryService : IDeliveryService
 
     public async Task<Result<DeliveryRecordDto>> DeliverOrderAsync(
         string orderNumber,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         await using var transaction =
@@ -510,7 +510,7 @@ public sealed class DeliveryService : IDeliveryService
     public async Task<Result<DeliveryRecordDto>> CollectPaymentAsync(
         string orderNumber,
         CollectPaymentRequest request,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         await using var transaction =
@@ -560,7 +560,7 @@ public sealed class DeliveryService : IDeliveryService
     public async Task<Result<DeliveryRecordDto>> MarkDeliveryFailedAsync(
         string orderNumber,
         DeliveryFailedRequest request,
-        string actor,
+        ActorType actor,
         CancellationToken cancellationToken = default)
     {
         if (request.DeliveryFailureReasonId <= 0)
@@ -681,7 +681,7 @@ public sealed class DeliveryService : IDeliveryService
 
     private void AddChangeLog(
         int orderId,
-        string actor,
+        ActorType actor,
         string field,
         string? oldValue,
         string? newValue,

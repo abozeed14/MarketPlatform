@@ -1,0 +1,68 @@
+// Couriers manager. Shared vocabulary (.page-head, .admin-card, .badge, .modal*,
+// .toast, .btn, .field, .hint, .state, .err, .empty, .count, .row-actions) comes
+// from the shared stylesheets; only the thumb, phone and notes live here.
+:host {
+  display: block;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.add,
+.refresh {
+  gap: 8px;
+}
+
+.retry {
+  inline-size: auto;
+  margin-top: 12px;
+}
+
+.courier-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--secondary-soft);
+  color: var(--secondary);
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.3;
+}
+
+.names b {
+  font-size: 16px;
+}
+
+.phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.notes {
+  margin: 10px 0 0;
+  color: var(--ink2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .courier-thumb {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}

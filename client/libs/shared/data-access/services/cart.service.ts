@@ -3,7 +3,7 @@ import { Observable, of, tap } from 'rxjs';
 import { normalizePhone } from '@shared/utils';
 import { ApiService } from '../api/api.service';
 import { ApiError } from '../api/api-error';
-import { CartDto, CartItemDto, CartItemRequest, UpdateCartItemRequest } from '../models';
+import { CartDto, CartItemDto, CartItemRequest, CartSelection, UpdateCartItemRequest } from '../models';
 
 const CART_BASE = '/api/v1/cart';
 
@@ -143,52 +143,48 @@ export class CartService {
   }
 
   /**
-   * Sets the desired quantity for one product — what the browse cards and the
-   * product-details picker need.
-   *
-   * `POST /cart/items` appends a line and **never merges** (see the endpoint
-   * reference, §3.2), so this looks for the product's existing line and updates
-   * or removes it; only a product with no line yet is added. The cart should be
-   * loaded first so the existing lines are visible.
+   * Sets the desired unit count for one product as the customer picked it — a
+   * plain piece, a kg weight, or an EGP amount. The server records the mode and
+   * unit value and merges only when the product, mode and unit all match (a
+   * ½ kg line and a 50 EGP line stay separate lines). A count of zero removes
+   * the matching line. The cart should be loaded first so the lines are known.
    */
-  setProductQuantity(
+  setLineQuantity(
     productId: number,
+    selection: CartSelection,
     quantity: number,
-    weightKg: number | null = null,
   ): Observable<CartDto> {
-    const line = this.cartState().items.find((item) => item.productId === productId) ?? null;
+    const line = this.findLine(productId, selection) ?? null;
 
     if (quantity <= 0) return line ? this.removeItem(line.id) : of(this.cartState());
 
     if (line) {
-      // The note is echoed: omitting it would clear it server-side.
-      return this.updateItem(line.id, { quantity, weightKg, itemNote: line.itemNote });
+      // The note is echoed: omitting it would clear it server-side. The
+      // selection is re-stated so the server recomputes from it, never from a
+      // client-side amount.
+      return this.updateItem(line.id, {
+        quantity,
+        selectionMode: selection.mode,
+        selectionUnitValue: selection.unitValue,
+        itemNote: line.itemNote,
+      });
     }
-    return this.addItem({ productId, quantity, weightKg });
+    return this.addItem({
+      productId,
+      quantity,
+      selectionMode: selection.mode,
+      selectionUnitValue: selection.unitValue,
+    });
   }
 
-  /**
-   * Sets the exact quantity of one weighed line — the in-card control's
-   * stepper. It targets the line holding that exact weight, so a preset and a
-   * custom amount for the same product stay independent; a weight with no line
-   * yet is added, and a quantity of zero removes its line.
-   */
-  setWeighedQuantity(productId: number, weightKg: number, quantity: number): Observable<CartDto> {
-    const line =
-      this.cartState().items.find(
-        (item) =>
-          item.productId === productId &&
-          item.weightKg !== null &&
-          Math.abs(item.weightKg - weightKg) < 0.0001,
-      ) ?? null;
-
-    if (quantity <= 0) return line ? this.removeItem(line.id) : of(this.cartState());
-
-    if (line) {
-      // The note is echoed: omitting it would clear it server-side.
-      return this.updateItem(line.id, { quantity, weightKg, itemNote: line.itemNote });
-    }
-    return this.addItem({ productId, quantity, weightKg });
+  /** The cart line for a product picked a particular way, if any. */
+  private findLine(productId: number, selection: CartSelection): CartItemDto | undefined {
+    return this.cartState().items.find(
+      (item) =>
+        item.productId === productId &&
+        item.selectionMode === selection.mode &&
+        Math.abs(item.selectionUnitValue - selection.unitValue) < 0.0001,
+    );
   }
 
   private track(request: Observable<CartDto>): Observable<CartDto> {

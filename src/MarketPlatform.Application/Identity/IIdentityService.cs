@@ -16,7 +16,11 @@ public interface IIdentityService
         PaginationParams pagination,
         CancellationToken cancellationToken);
 
-    Task<Result<RegisteredCustomerDto>> RegisterAsync(
+    Task<Result<CheckPhoneResponse>> CheckPhoneAsync(
+        CheckPhoneRequest request,
+        CancellationToken cancellationToken);
+
+    Task<Result<IdentityTokenDto>> RegisterAsync(
         RegisterRequest request,
         CancellationToken cancellationToken);
 

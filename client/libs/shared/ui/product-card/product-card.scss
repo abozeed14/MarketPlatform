@@ -17,18 +17,23 @@
 }
 
 /*
- * One fixed image band for every card — the same 4/3 rectangle regardless of
- * the product, so the image never dominates and no card is taller because of
- * its picture.
+ * The image band. The add control floats over its bottom corner, so the band
+ * must establish the positioning context. One fixed square for every card —
+ * bigger than before, and the same for every product so no card is taller
+ * because of its picture.
  */
+.pimg-wrap {
+  position: relative;
+}
+
 .pimg {
   position: relative;
   display: block;
   inline-size: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   padding: 0;
   border: 0;
-  border-radius: 10px 10px 10px 3px;
+  border-radius: 10px;
   background: var(--surface2);
   overflow: hidden;
   cursor: pointer;
@@ -56,14 +61,40 @@
   max-inline-size: 38px;
 }
 
-/* One tight 6px rhythm between name, price, the picker and the footer. */
+/* The add control's overlay: full width, anchored to the bottom of the image. */
+.pimg-add {
+  position: absolute;
+  inset-inline: 6px;
+  inset-block-end: 6px;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.pimg-add > * {
+  pointer-events: auto;
+}
+
+/* One tight rhythm between category, name, picker and the pinned price. */
 .pbody {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-inline-size: 0;
-  padding: 6px 1px 0;
+  padding: 7px 1px 0;
+}
+
+/* Category name — small and muted, directly under the image. */
+.pcat {
+  display: block;
+  overflow: hidden;
+  color: var(--ink2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .pname {
@@ -87,15 +118,18 @@
 }
 
 /*
- * Price row. `.pbase` holds the amount and its unit as one non-wrapping group,
- * so the unit can never drop onto a line of its own; the struck-through old
- * price is a sibling that wraps *below* when it does not fit beside it.
+ * Price row, pinned to the card's bottom so prices line up across a row no
+ * matter how many lines the name took. `.pbase` holds the amount and its unit
+ * as one non-wrapping group, so the unit can never drop onto a line of its own;
+ * the struck-through old price wraps *below* when it does not fit beside it.
  */
 .prow-price {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 5px;
+  margin-block-start: auto;
+  padding-block-start: 6px;
   min-inline-size: 0;
 }
 
@@ -153,22 +187,17 @@
   display: block;
 }
 
-/* The add/stepper sticks to the bottom so footers line up across a row. */
-.pfoot {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: auto;
-  padding-top: 4px;
-}
-
-/* Rail variant — narrower card: same 4/3 image band, type a touch smaller. */
+/* Rail variant — narrower card: the same square image band, type a touch smaller. */
 :host(.size-rail) .pcard {
   padding: 9px;
 }
 
 :host(.size-rail) .pname {
   font-size: 13px;
+}
+
+:host(.size-rail) .pcat {
+  font-size: 10.5px;
 }
 
 :host(.size-rail) .pprice {

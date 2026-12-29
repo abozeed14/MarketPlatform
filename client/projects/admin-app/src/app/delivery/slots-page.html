@@ -1,0 +1,313 @@
+<div class="page-head">
+  <h1>مواعيد التوصيل</h1>
+  <p>
+    قوالب المواعيد المتاحة للتوصيل المجدول، والمواعيد المولّدة لليوم وبكرة. القالب بيحدّد
+    وقت البداية والنهاية وأقصى عدد طلبات، والتوليد بينشئ المواعيد اللي العملاء يختاروا منها.
+  </p>
+</div>
+
+@if (toast(); as t) {
+  <div class="toast" [class.ok]="t.kind === 'ok'" [class.bad]="t.kind === 'err'" role="status">
+    <lucide-icon
+      [name]="t.kind === 'ok' ? 'circle-check' : 'triangle-alert'"
+      [size]="18"
+      aria-hidden="true"
+    />
+    <span>{{ t.text }}</span>
+    <button type="button" class="toast-x" aria-label="إغلاق التنبيه" (click)="dismissToast()">
+      <lucide-icon name="x" [size]="16" aria-hidden="true" />
+    </button>
+  </div>
+}
+
+<!-- templates -->
+<section class="panel">
+  <div class="section-head">
+    <h3>قوالب المواعيد</h3>
+    <div class="section-actions">
+      <button type="button" class="btn btn-green sm" [disabled]="busy()" (click)="openCreate()">
+        <lucide-icon name="plus" [size]="18" aria-hidden="true" />
+        <span>موعد جديد</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost sm"
+        [disabled]="loadingTemplates()"
+        (click)="reloadTemplates()"
+      >
+        <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+        <span>تحديث</span>
+      </button>
+    </div>
+  </div>
+
+  <p class="note-line">
+    المواعيد بين الساعة ١٢ الظهر والساعة ٨ بالليل، ومفيش موعدين نشطين يتداخلوا في نفس المنطقة.
+  </p>
+
+  @if (loadingTemplates() && !templates().length) {
+    <p class="state">بنحمّل القوالب…</p>
+  } @else if (errorTemplates()) {
+    <div class="err" role="alert">{{ errorTemplates() }}</div>
+    <button type="button" class="btn btn-ghost sm retry" (click)="reloadTemplates()">
+      <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+      حاول تاني
+    </button>
+  } @else if (templates().length) {
+    <p class="count">
+      {{ formatAmount(templates().length) }} قالب — {{ formatAmount(activeTemplateCount()) }} نشط
+    </p>
+
+    @for (template of templates(); track template.id) {
+      <div class="admin-card">
+        <div class="admin-card-head">
+          <span class="tpl-thumb">
+            <lucide-icon name="clock" [size]="20" aria-hidden="true" />
+          </span>
+
+          <span class="names">
+            <b>{{ template.label }}</b>
+            <small>
+              {{ hhmm(template.startTime) }} - {{ hhmm(template.endTime) }} ·
+              {{ zoneLabel(template.zoneId) }}
+            </small>
+          </span>
+
+          @if (template.isActive) {
+            <span class="badge badge-active">نشط</span>
+          } @else {
+            <span class="badge badge-muted">موقوف</span>
+          }
+
+          <span class="spacer"></span>
+
+          <span class="tag" title="أقصى عدد طلبات للموعد">
+            {{ formatAmount(template.maxOrdersPerSlot) }} طلب
+          </span>
+        </div>
+
+        <div class="row-actions">
+          <button
+            type="button"
+            class="btn btn-ghost sm"
+            [disabled]="busy()"
+            (click)="openEdit(template)"
+          >
+            <lucide-icon name="pencil" [size]="16" aria-hidden="true" />
+            تعديل
+          </button>
+          @if (template.isActive) {
+            <button
+              type="button"
+              class="btn btn-offer sm"
+              [disabled]="busy()"
+              (click)="requestToggleActive(template)"
+            >
+              <lucide-icon name="power" [size]="16" aria-hidden="true" />
+              إيقاف
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-green sm"
+              [disabled]="busy()"
+              (click)="requestToggleActive(template)"
+            >
+              <lucide-icon name="power" [size]="16" aria-hidden="true" />
+              تشغيل
+            </button>
+          }
+        </div>
+      </div>
+    }
+  } @else {
+    <div class="empty">
+      <lucide-icon name="calendar-clock" [size]="46" [strokeWidth]="1.6" aria-hidden="true" />
+      <div class="big">لسه مفيش قوالب مواعيد</div>
+      <p>ابدأ بإضافة قالب موعد عشان تقدر تولّد مواعيد لليوم وبكرة.</p>
+    </div>
+  }
+</section>
+
+<!-- instances -->
+<section class="panel">
+  <div class="section-head">
+    <h3>المواعيد المولّدة</h3>
+    <button
+      type="button"
+      class="btn btn-green sm"
+      [disabled]="generating() || !activeTemplateCount()"
+      (click)="generate()"
+    >
+      <lucide-icon name="sparkles" [size]="18" aria-hidden="true" />
+      <span>توليد مواعيد اليوم ده</span>
+    </button>
+  </div>
+
+  <div class="day-switch" role="tablist" aria-label="اختيار اليوم">
+    <button
+      type="button"
+      role="tab"
+      class="day"
+      [class.on]="dayOffset() === 0"
+      [attr.aria-selected]="dayOffset() === 0"
+      (click)="setDay(0)"
+    >
+      اليوم
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="day"
+      [class.on]="dayOffset() === 1"
+      [attr.aria-selected]="dayOffset() === 1"
+      (click)="setDay(1)"
+    >
+      بكرة
+    </button>
+  </div>
+
+  <p class="count">
+    مواعيد يوم {{ formatDate(instanceDate()) }} —
+    {{ formatAmount(instances().length) }} موعد
+  </p>
+
+  @if (!activeTemplateCount()) {
+    <p class="note-line">
+      <b>ملاحظة:</b> مفيش قوالب نشطة، فلازم تخلّي قالب واحد على الأقل نشط قبل التوليد.
+    </p>
+  }
+
+  @if (loadingInstances() && !instances().length) {
+    <p class="state">بنحمّل المواعيد…</p>
+  } @else if (errorInstances()) {
+    <div class="err" role="alert">{{ errorInstances() }}</div>
+    <button type="button" class="btn btn-ghost sm retry" (click)="reloadInstances()">
+      <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
+      حاول تاني
+    </button>
+  } @else if (instances().length) {
+    @for (slot of instances(); track slot.id) {
+      <div class="slot-row" [class.full]="slot.isFull">
+        <span class="slot-time" dir="ltr">{{ hhmm(slot.startTime) }} - {{ hhmm(slot.endTime) }}</span>
+        <span class="slot-label">{{ slot.label }}</span>
+        <span class="slot-count">
+          {{ formatAmount(slot.reservedCount) }} / {{ formatAmount(slot.capacity) }}
+        </span>
+        @if (slot.isFull) {
+          <span class="badge badge-muted">مكتمل</span>
+        } @else {
+          <span class="badge badge-active">متاح</span>
+        }
+      </div>
+    }
+  } @else {
+    <p class="state">لسه مفيش مواعيد مولّدة لليوم ده. اضغط "توليد مواعيد اليوم ده".</p>
+  }
+</section>
+
+<!-- create / edit dialog -->
+@if (editor(); as draft) {
+  <div class="modal-scrim" role="dialog" aria-modal="true" aria-label="بيانات الموعد">
+    <div class="modal">
+      <h3>{{ draft.mode === 'create' ? 'موعد جديد' : 'تعديل الموعد' }}</h3>
+      <p>الموعد لازم يكون بين ١٢ الظهر و٨ بالليل، ووقت البداية قبل وقت النهاية.</p>
+
+      <form (submit)="saveEditor($event)" novalidate>
+        <div class="field">
+          <label for="tplLabel">اسم الموعد</label>
+          <input
+            id="tplLabel"
+            type="text"
+            dir="auto"
+            autocomplete="off"
+            [value]="draft.label"
+            (input)="onLabelInput($event)"
+            placeholder="مثال: من ١٢ لـ ٢"
+          />
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="tplStart">وقت البداية</label>
+            <input
+              id="tplStart"
+              type="time"
+              dir="ltr"
+              step="60"
+              [value]="draft.startTime"
+              (input)="onStartInput($event)"
+            />
+          </div>
+          <div class="field">
+            <label for="tplEnd">وقت النهاية</label>
+            <input
+              id="tplEnd"
+              type="time"
+              dir="ltr"
+              step="60"
+              [value]="draft.endTime"
+              (input)="onEndInput($event)"
+            />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="tplCapacity">أقصى عدد طلبات</label>
+            <input
+              id="tplCapacity"
+              type="number"
+              min="1"
+              step="1"
+              dir="ltr"
+              inputmode="numeric"
+              [value]="draft.capacity"
+              (input)="onCapacityInput($event)"
+            />
+            <p class="hint">الافتراضي ١٠ طلبات للموعد.</p>
+          </div>
+          <div class="field">
+            <label for="tplZone">المنطقة (اختياري)</label>
+            <select id="tplZone" [value]="draft.zoneId" (change)="onZoneInput($event)">
+              <option value="">كل المناطق</option>
+              @for (zone of zones(); track zone.id) {
+                <option [value]="zone.id">
+                  {{ zone.name }}{{ zone.isActive ? '' : ' (موقوفة)' }}
+                </option>
+              }
+            </select>
+            <p class="hint">سيبه على "كل المناطق" لو الموعد متاح لكل المناطق.</p>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-green" [disabled]="busy()">
+            {{ draft.mode === 'create' ? 'إنشاء الموعد' : 'حفظ التعديل' }}
+          </button>
+          <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="closeEditor()">
+            رجوع
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- confirm dialog -->
+@if (confirmState(); as c) {
+  <div class="modal-scrim" role="dialog" aria-modal="true" [attr.aria-label]="c.title">
+    <div class="modal">
+      <h3>{{ c.title }}</h3>
+      <p>{{ c.body }}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-offer" [disabled]="busy()" (click)="confirmYes()">
+          {{ c.confirmLabel }}
+        </button>
+        <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="confirmNo()">
+          رجوع
+        </button>
+      </div>
+    </div>
+  </div>
+}

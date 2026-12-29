@@ -22,4 +22,8 @@
     <ProjectReference Include="..\MarketPlatform.Infrastructure\MarketPlatform.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Update="Seed\seed-data.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

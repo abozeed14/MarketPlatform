@@ -13,6 +13,12 @@ public sealed class CartItemRequestValidator : AbstractValidator<CartItemRequest
         RuleFor(request => request.WeightKg).GreaterThan(0).When(request => request.WeightKg.HasValue)
             .WithMessage("الوزن يجب أن يكون أكبر من صفر");
         RuleFor(request => request.ItemNote).MaximumLength(200).WithMessage("ملاحظة المنتج لا تتجاوز 200 حرف");
+        RuleFor(request => request.SelectionMode).IsInEnum()
+            .When(request => request.SelectionMode.HasValue)
+            .WithMessage("طريقة الاختيار غير صحيحة");
+        RuleFor(request => request.SelectionUnitValue).GreaterThan(0)
+            .When(request => request.SelectionUnitValue.HasValue)
+            .WithMessage("قيمة الاختيار يجب أن تكون أكبر من صفر");
     }
 }
 
@@ -24,6 +30,12 @@ public sealed class UpdateCartItemRequestValidator : AbstractValidator<UpdateCar
         RuleFor(request => request.WeightKg).GreaterThan(0).When(request => request.WeightKg.HasValue)
             .WithMessage("الوزن يجب أن يكون أكبر من صفر");
         RuleFor(request => request.ItemNote).MaximumLength(200).WithMessage("ملاحظة المنتج لا تتجاوز 200 حرف");
+        RuleFor(request => request.SelectionMode).IsInEnum()
+            .When(request => request.SelectionMode.HasValue)
+            .WithMessage("طريقة الاختيار غير صحيحة");
+        RuleFor(request => request.SelectionUnitValue).GreaterThan(0)
+            .When(request => request.SelectionUnitValue.HasValue)
+            .WithMessage("قيمة الاختيار يجب أن تكون أكبر من صفر");
     }
 }
 
@@ -34,15 +46,18 @@ public sealed class CreateOrderRequestValidator : AbstractValidator<CreateOrderR
         RuleFor(request => request.Phone)
             .Must(phone => PhoneNumberNormalizer.TryNormalizeEgyptianMobile(phone, out _))
             .WithMessage("رقم الهاتف المصري غير صحيح");
-        RuleFor(request => request.Name).NotEmpty().WithMessage("الاسم مطلوب");
         RuleFor(request => request.Items).NotEmpty().WithMessage("السلة فارغة");
         RuleFor(request => request.DeliveryType).IsInEnum().WithMessage("نوع التوصيل غير صحيح");
 
+        // The only mandatory checkout data is phone + delivery zone. Name and the
+        // address details are optional; a saved address (AddressId) and a new
+        // address (ZoneId) are still mutually exclusive.
         RuleFor(request => request.Address)
             .Must(address => address is not null &&
-                ((address.AddressId.HasValue && !address.ZoneId.HasValue && string.IsNullOrWhiteSpace(address.Details)) ||
-                 (!address.AddressId.HasValue && address.ZoneId.HasValue && !string.IsNullOrWhiteSpace(address.Details))))
-            .WithMessage("أدخل عنواناً محفوظاً أو المنطقة وتفاصيل العنوان");
+                (address.AddressId.HasValue
+                    ? !address.ZoneId.HasValue
+                    : address.ZoneId.HasValue))
+            .WithMessage("أدخل عنواناً محفوظاً أو حدّد منطقة التوصيل");
 
         RuleFor(request => request.SlotId)
             .NotNull().When(request => request.DeliveryType == DeliveryType.Scheduled)
@@ -90,4 +105,12 @@ public sealed class CancelOrderRequestValidator : AbstractValidator<CancelOrderR
 {
     public CancelOrderRequestValidator() =>
         RuleFor(request => request.Reason).NotEmpty().WithMessage("سبب الإلغاء مطلوب");
+}
+
+public sealed class TrackByPhoneRequestValidator : AbstractValidator<TrackByPhoneRequest>
+{
+    public TrackByPhoneRequestValidator() =>
+        RuleFor(request => request.Phone)
+            .Must(phone => PhoneNumberNormalizer.TryNormalizeEgyptianMobile(phone, out _))
+            .WithMessage("رقم الهاتف المصري غير صحيح");
 }

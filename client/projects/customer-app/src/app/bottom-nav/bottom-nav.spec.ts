@@ -46,13 +46,13 @@ describe('BottomNav', () => {
     await fixture.whenStable();
   });
 
-  it('renders the five navigation tabs with their Arabic labels', () => {
+  it('renders the four navigation tabs with their Arabic labels', () => {
     const labels = navLinks(fixture).map((link) => link.textContent?.trim());
-    expect(labels).toEqual(['الرئيسية', 'الأقسام', 'السلة', 'طلباتي', 'حسابي']);
+    expect(labels).toEqual(['الرئيسية', 'الأقسام', 'السلة', 'حسابي']);
   });
 
-  it('points "حسابي" at /login for a guest', () => {
-    expect(accountTab(fixture).getAttribute('href')).toBe('/login');
+  it('points "حسابي" at /account for a guest (the page shows the login card)', () => {
+    expect(accountTab(fixture).getAttribute('href')).toBe('/account');
   });
 
   it('points "حسابي" at /account once signed in', async () => {
