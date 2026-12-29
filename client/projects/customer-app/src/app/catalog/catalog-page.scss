@@ -1,5 +1,157 @@
 // Catalog screen. Section/empty/state classes are global (shared browse
-// styles); the ghost button and the pager are specific to this screen.
+// styles); the search field, the filter chips and the pager are specific to
+// this screen. Colours come from the shared tokens (orange is an accent).
+
+/* ── In-category search field ───────────────────────────────────────────── */
+.cat-search {
+  margin: 10px 0 16px;
+}
+
+.cf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 46px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface2);
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.cf:focus-within {
+  border-color: var(--brand);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.cf-icon {
+  flex: none;
+  color: var(--ink2);
+}
+
+.cf:focus-within .cf-icon {
+  color: var(--brand-d);
+}
+
+.cf-input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  outline: none;
+}
+
+.cf-input::placeholder {
+  color: var(--ink2);
+}
+
+.cf-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.cf-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.cf-clear:hover {
+  background: var(--surface2);
+  color: var(--ink);
+}
+
+/* ── Filter chips ───────────────────────────────────────────────────────── */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 13px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip.on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+.chip-sort {
+  padding-inline-end: 10px;
+}
+
+// The native select is stripped to read as a chip; the chevron icon below
+// provides the affordance (appearance: none removes the platform arrow).
+.chip-select {
+  appearance: none;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.seg {
+  display: inline-flex;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.seg.on {
+  border-color: var(--brand);
+}
+
+.seg-btn {
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seg-btn.on {
+  background: var(--brand-soft);
+  color: var(--brand-d);
+}
+
+/* ── Empty-state action + pager ─────────────────────────────────────────── */
 .btn-ghost {
   display: inline-flex;
   align-items: center;

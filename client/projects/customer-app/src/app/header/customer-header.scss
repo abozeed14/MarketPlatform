@@ -55,6 +55,31 @@
   white-space: nowrap;
 }
 
+// The action cluster on the inline-end side: search (peach tint) then cart.
+// Both buttons share the same square footprint and radius so the row reads as
+// one rhythm; `flex: none` keeps them from being squeezed at 360px.
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+}
+
+// Search — same size/shape as the cart button, but peach-tinted (brand-soft
+// surface + brand glyph) so it reads as a secondary action.
+.searchbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--brand-soft);
+  color: var(--brand-d);
+  cursor: pointer;
+}
+
 .cartbtn {
   position: relative;
   display: flex;
@@ -104,5 +129,9 @@
 @media (max-width: 360px) {
   .brand-name {
     font-size: 19px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
   }
 }

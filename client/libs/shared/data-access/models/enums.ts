@@ -12,6 +12,17 @@ export enum PricingType {
 }
 
 /**
+ * Order of a product list / search result. `Popular` is the default and ranks
+ * by non-cancelled order-line count (the "Most Requested" definition), then
+ * availability, then name. Mirrors `MarketPlatform.Application.Catalog.ProductSort`.
+ */
+export enum ProductSort {
+  Popular = 0,
+  PriceAsc = 1,
+  PriceDesc = 2,
+}
+
+/**
  * How the customer picked a cart line: a plain piece count, a weight in kg, or
  * an amount in EGP. Mirrors `MarketPlatform.Domain.Common.SelectionMode`.
  */

@@ -23,6 +23,11 @@ export const routes: Routes = [
     loadComponent: () => import('./catalog/catalog-page').then((m) => m.CatalogPage),
   },
   {
+    path: 'search',
+    title: 'البحث — ماركت الاقصي',
+    loadComponent: () => import('./search/search-page').then((m) => m.SearchPage),
+  },
+  {
     path: 'categories',
     title: 'الأقسام — ماركت الاقصي',
     loadComponent: () => import('./categories/categories-page').then((m) => m.CategoriesPage),

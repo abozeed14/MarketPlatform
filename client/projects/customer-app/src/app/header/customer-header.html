@@ -5,11 +5,17 @@
       <span class="brand-name">ماركت الاقصي</span>
     </a>
 
-    <a class="cartbtn" routerLink="/cart" aria-label="سلة المشتريات">
-      <lucide-icon name="shopping-cart" [size]="21" [strokeWidth]="2" />
-      @if (itemCount() > 0) {
-        <span class="cartbadge">{{ badgeText() }}</span>
-      }
-    </a>
+    <div class="topbar-actions">
+      <a class="searchbtn" routerLink="/search" aria-label="ابحث عن منتج">
+        <lucide-icon name="search" [size]="21" [strokeWidth]="2" />
+      </a>
+
+      <a class="cartbtn" routerLink="/cart" aria-label="سلة المشتريات">
+        <lucide-icon name="shopping-cart" [size]="21" [strokeWidth]="2" />
+        @if (itemCount() > 0) {
+          <span class="cartbadge">{{ badgeText() }}</span>
+        }
+      </a>
+    </div>
   </div>
 </header>

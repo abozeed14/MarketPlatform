@@ -1,3 +1,4 @@
+using MarketPlatform.Application.Catalog;
 using MarketPlatform.Application.Common.Interfaces;
 using MarketPlatform.Application.Ordering;
 using MarketPlatform.Domain.Catalog;
@@ -59,6 +60,16 @@ public class MarketDbContext : DbContext, IApplicationDbContext, IOrderingDbCont
                 entry.Property(nameof(IAuditableEntity.CreatedAt)).IsModified = false;
                 entity.UpdatedAt = DateTime.UtcNow;
             }
+        }
+
+        // Keep the search-folded copy of the Arabic name in lock-step with
+        // NameAr for every insert/rename, paths included that bypass the
+        // catalog service (seeding, tests).
+        foreach (var entry in ChangeTracker.Entries<Product>())
+        {
+            if (entry.State == EntityState.Added ||
+                (entry.State == EntityState.Modified && entry.Property(p => p.NameAr).IsModified))
+                entry.Entity.SearchName = ArabicTextNormalizer.Normalize(entry.Entity.NameAr);
         }
 
         return base.SaveChangesAsync(cancellationToken);
@@ -171,6 +182,15 @@ public class MarketDbContext : DbContext, IApplicationDbContext, IOrderingDbCont
 
         b.Entity<Category>().HasOne(c => c.Parent).WithMany(c => c.Children)
             .HasForeignKey(c => c.ParentId).OnDelete(DeleteBehavior.Restrict);
+
+        // Search: the folded name feeds prefix/substring/trigram matching.
+        // pg_trgm + a GIN trigram index make the similarity()/LIKE clauses fast
+        // across the ~837-product catalog.
+        b.HasPostgresExtension("pg_trgm");
+        b.Entity<Product>().Property(p => p.SearchName).IsRequired();
+        b.Entity<Product>().HasIndex(p => p.SearchName)
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops");
 
         // Preserve order history: deleting a product / customer must not delete old orders.
         b.Entity<OrderItem>().HasOne<Order>().WithMany(o => o.Items)

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using MarketPlatform.Application.Common;
 using MarketPlatform.Application.Common.Interfaces;
 using MarketPlatform.Application.Common.Models;
@@ -10,6 +11,12 @@ namespace MarketPlatform.Application.Catalog;
 
 public class CatalogService : ICatalogService
 {
+    /// <summary>Minimum length (after normalization) of a query that is searched.</summary>
+    private const int MinQueryLength = 2;
+
+    /// <summary>Trigram word-similarity floor for the typo tier.</summary>
+    private const double SearchSimilarityThreshold = 0.3;
+
     private readonly IApplicationDbContext _db;
 
     public CatalogService(IApplicationDbContext db) => _db = db;
@@ -118,43 +125,191 @@ public class CatalogService : ICatalogService
 
     public async Task<Result<PagedResult<ProductDto>>> ListProductsAsync(
         PaginationParams pagination, int? categoryId, string? search, bool includeUnavailable,
+        ProductSort? sort = null,
+        bool? availableOnly = null,
+        PricingType? pricingType = null,
         CancellationToken cancellationToken = default)
     {
+        var normalized = ArabicTextNormalizer.Normalize(search);
+        var hasQuery = normalized.Length >= MinQueryLength;
+
+        // A query that was supplied but folds to fewer than 2 characters (one
+        // letter, only diacritics…) is a successful empty page — not an error.
+        if (!string.IsNullOrEmpty(search) && !hasQuery)
+            return SuccessPage([], pagination, 0);
+
         var query = _db.Products
             .Include(p => p.Category)
             .Include(p => p.WeightOptions)
             .AsQueryable();
 
-        if (!includeUnavailable)
-            query = query.Where(p => p.IsActive && p.IsAvailable);
+        query = ApplyAvailability(query, includeUnavailable, availableOnly);
 
         if (categoryId is not null)
             query = query.Where(p => p.CategoryId == categoryId.Value);
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var term = search.Trim();
-            query = query.Where(p =>
-                p.NameAr.Contains(term) ||
-                (p.NameEn != null && p.NameEn.Contains(term)));
-        }
+        if (pricingType is not null)
+            query = query.Where(p => p.PricingType == pricingType.Value);
 
-        var totalCount = await query.CountAsync(cancellationToken);
-        var products = await query
-            .OrderBy(p => p.Category.SortOrder)
-            .ThenBy(p => p.NameAr)
+        if (hasQuery)
+            query = ApplyMatch(query, normalized);
+
+        // With no new parameter sent at all, keep the legacy ordering exactly.
+        var isLegacyListing = !hasQuery && sort is null && availableOnly is null && pricingType is null;
+        var ordered = ApplyOrdering(query, sort, hasQuery, normalized, isLegacyListing);
+
+        var totalCount = await ordered.CountAsync(cancellationToken);
+        var productIds = await ordered
             .Skip(GetOffset(pagination))
             .Take(pagination.PageSize)
+            .Select(p => p.Id)
+            .ToListAsync(cancellationToken);
+        var items = await LoadProductsInOrderAsync(productIds, cancellationToken);
+        return SuccessPage(items, pagination, totalCount);
+    }
+
+    public async Task<Result<PagedResult<ProductDto>>> SearchProductsAsync(
+        PaginationParams pagination, string? query, CancellationToken cancellationToken = default)
+    {
+        var normalized = ArabicTextNormalizer.Normalize(query);
+        if (normalized.Length < MinQueryLength)
+            return SuccessPage([], pagination, 0);
+
+        // Global search spans the whole catalog. Unavailable products are kept
+        // but ranked below available ones (same tier), per the approved design.
+        var products = _db.Products
+            .Include(p => p.Category)
+            .Include(p => p.WeightOptions)
+            .Where(p => p.IsActive);
+        products = ApplyMatch(products, normalized);
+        var ordered = ApplyOrdering(products, ProductSort.Popular, hasQuery: true, normalized, isLegacyListing: false);
+
+        var totalCount = await ordered.CountAsync(cancellationToken);
+        var productIds = await ordered
+            .Skip(GetOffset(pagination))
+            .Take(pagination.PageSize)
+            .Select(p => p.Id)
+            .ToListAsync(cancellationToken);
+        var items = await LoadProductsInOrderAsync(productIds, cancellationToken);
+        return SuccessPage(items, pagination, totalCount);
+    }
+
+    public async Task<Result<IReadOnlyList<SearchSuggestDto>>> SuggestProductsAsync(
+        string? query, int limit = 8, CancellationToken cancellationToken = default)
+    {
+        var normalized = ArabicTextNormalizer.Normalize(query);
+        if (normalized.Length < MinQueryLength)
+            return Result<IReadOnlyList<SearchSuggestDto>>.Success([]);
+
+        var products = _db.Products.Where(p => p.IsActive);
+        products = ApplyMatch(products, normalized);
+        var ordered = ApplyOrdering(products, ProductSort.Popular, hasQuery: true, normalized, isLegacyListing: false);
+
+        var items = await ordered
+            .Take(Math.Max(1, limit))
+            .Select(p => new SearchSuggestDto(
+                p.Id,
+                p.NameAr,
+                p.ImageUrl,
+                p.PricePerUnit,
+                p.Unit,
+                p.PricingType,
+                p.IsAvailable,
+                p.Category.NameAr))
             .ToListAsync(cancellationToken);
 
-        return Result<PagedResult<ProductDto>>.Success(new PagedResult<ProductDto>
-        {
-            Items = products.Select(ToDto).ToList(),
-            Page = pagination.Page,
-            PageSize = pagination.PageSize,
-            TotalCount = totalCount
-        });
+        return Result<IReadOnlyList<SearchSuggestDto>>.Success(items);
     }
+
+    /// <summary>
+    /// Availability filter shared by every product list. An explicit
+    /// <paramref name="availableOnly"/> wins; when it is absent the legacy
+    /// <paramref name="includeUnavailable"/> behaviour is preserved so a request
+    /// with no new parameters behaves exactly as before.
+    /// </summary>
+    private static IQueryable<Product> ApplyAvailability(
+        IQueryable<Product> query, bool includeUnavailable, bool? availableOnly) =>
+        availableOnly switch
+        {
+            true => query.Where(p => p.IsActive && p.IsAvailable),
+            false => query.Where(p => p.IsActive),
+            null => includeUnavailable ? query : query.Where(p => p.IsActive && p.IsAvailable)
+        };
+
+    /// <summary>
+    /// Multi-word AND matching, order-independent: every word in the normalized
+    /// query must appear in the folded name either as a substring or within a
+    /// trigram word-similarity threshold (typos). Requires pg_trgm on PostgreSQL.
+    /// </summary>
+    private static IQueryable<Product> ApplyMatch(IQueryable<Product> query, string normalized)
+    {
+        foreach (var word in normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var term = word;
+            query = query.Where(p =>
+                p.SearchName.Contains(term) ||
+                EF.Functions.TrigramsWordSimilarity(term, p.SearchName) >= SearchSimilarityThreshold);
+        }
+        return query;
+    }
+
+    private IQueryable<Product> ApplyOrdering(
+        IQueryable<Product> query,
+        ProductSort? sort,
+        bool hasQuery,
+        string normalized,
+        bool isLegacyListing)
+    {
+        if (isLegacyListing)
+            return query.OrderBy(p => p.Category.SortOrder).ThenBy(p => p.NameAr);
+
+        // Tier first (search only): 1 prefix, 2 substring, 3 trigram/typo.
+        IOrderedQueryable<Product> ordered = hasQuery
+            ? query.OrderBy(p =>
+                p.SearchName.StartsWith(normalized) || p.SearchName.Contains(" " + normalized)
+                    ? 1
+                    : p.SearchName.Contains(normalized) ? 2 : 3)
+            : OrderBySort(query, sort ?? ProductSort.Popular);
+
+        // When searching, the chosen sort breaks ties inside the tier; otherwise
+        // it is already the primary order above.
+        if (hasQuery)
+            ordered = ThenBySort(ordered, sort ?? ProductSort.Popular);
+
+        return ordered
+            .ThenByDescending(p => p.IsAvailable)
+            .ThenBy(p => p.NameAr)
+            .ThenBy(p => p.Id);
+    }
+
+    private IOrderedQueryable<Product> OrderBySort(IQueryable<Product> query, ProductSort sort) =>
+        sort switch
+        {
+            ProductSort.PriceAsc => query.OrderBy(PriceSortKey),
+            ProductSort.PriceDesc => query.OrderByDescending(PriceSortKey),
+            _ => query.OrderByDescending(PopularitySortKey())
+        };
+
+    private IOrderedQueryable<Product> ThenBySort(IOrderedQueryable<Product> query, ProductSort sort) =>
+        sort switch
+        {
+            ProductSort.PriceAsc => query.ThenBy(PriceSortKey),
+            ProductSort.PriceDesc => query.ThenByDescending(PriceSortKey),
+            _ => query.ThenByDescending(PopularitySortKey())
+        };
+
+    /// <summary>The per-unit price the customer actually pays (offer-aware).</summary>
+    private static readonly Expression<Func<Product, decimal>> PriceSortKey =
+        p => p.DiscountPercent.HasValue
+            ? p.PricePerUnit * (100m - p.DiscountPercent.Value) / 100m
+            : p.PricePerUnit;
+
+    /// <summary>Non-cancelled order-line count — the "Most Requested" definition.</summary>
+    private Expression<Func<Product, int>> PopularitySortKey() =>
+        p => _db.OrderItems.Count(orderItem =>
+            orderItem.ProductId == p.Id &&
+            _db.Orders.Any(order =>
+                order.Id == orderItem.OrderId && order.Status != OrderStatus.Cancelled));
 
     public async Task<Result<PagedResult<ProductDto>>> ListFeaturedProductsAsync(
         PaginationParams pagination, CancellationToken cancellationToken = default)

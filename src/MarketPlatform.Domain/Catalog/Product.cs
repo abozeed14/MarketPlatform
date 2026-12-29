@@ -6,6 +6,13 @@ public class Product : BaseEntity<int>
 {
     public int CategoryId { get; set; }
     public string NameAr { get; set; } = null!;
+    /// <summary>
+    /// Search-folded copy of <see cref="NameAr"/> (Arabic normalization: ة→ه,
+    /// ى→ي, hamza forms →ا, diacritics/tatweel stripped, whitespace collapsed,
+    /// Latin lowercased). Kept in sync automatically on create/update and
+    /// indexed with a GIN trigram index; never set by hand.
+    /// </summary>
+    public string SearchName { get; set; } = string.Empty;
     public string? NameEn { get; set; }
     public string? Description { get; set; }
     public string? ImageUrl { get; set; }

@@ -5,6 +5,71 @@
   }
 </div>
 
+<div class="cat-search">
+  <div class="cf">
+    <lucide-icon class="cf-icon" name="search" [size]="19" [strokeWidth]="2" />
+    <input
+      class="cf-input"
+      type="search"
+      dir="auto"
+      inputmode="search"
+      enterkeyhint="search"
+      autocomplete="off"
+      [placeholder]="searchPlaceholder()"
+      [attr.aria-label]="searchPlaceholder()"
+      [value]="search()"
+      (input)="onTermInput($event)"
+    />
+    @if (search()) {
+      <button type="button" class="cf-clear" (click)="clearSearch()" aria-label="مسح البحث">
+        <lucide-icon name="x" [size]="17" [strokeWidth]="2.2" />
+      </button>
+    }
+  </div>
+
+  @if (hasCategory()) {
+    <div class="chips" role="group" aria-label="تصفية وترتيب النتائج">
+      <label class="chip chip-sort">
+        <select
+          class="chip-select"
+          (change)="onSortChange($event)"
+          aria-label="ترتيب النتائج"
+        >
+          <option [value]="sortPopular" [selected]="sort() === sortPopular">الأكثر طلبًا</option>
+          <option [value]="sortPriceAsc" [selected]="sort() === sortPriceAsc">السعر من الأقل</option>
+          <option [value]="sortPriceDesc" [selected]="sort() === sortPriceDesc">السعر من الأعلى</option>
+        </select>
+        <lucide-icon name="chevron-down" [size]="15" [strokeWidth]="2.2" />
+      </label>
+
+      <button
+        type="button"
+        class="chip"
+        [class.on]="availableOnly()"
+        [attr.aria-pressed]="availableOnly()"
+        (click)="toggleAvailable()"
+      >المتاح بس</button>
+
+      <div class="seg" [class.on]="pricingType() !== null" role="group" aria-label="نوع المنتج">
+        <button
+          type="button"
+          class="seg-btn"
+          [class.on]="pricingType() === pieceType"
+          [attr.aria-pressed]="pricingType() === pieceType"
+          (click)="setPricingType(pieceType)"
+        >قطعة</button>
+        <button
+          type="button"
+          class="seg-btn"
+          [class.on]="pricingType() === weighedType"
+          [attr.aria-pressed]="pricingType() === weighedType"
+          (click)="setPricingType(weighedType)"
+        >بالوزن</button>
+      </div>
+    </div>
+  }
+</div>
+
 <mp-guest-phone-prompt
   [open]="addToCart.phoneRequested()"
   (submitted)="addToCart.submitPhone($event)"
@@ -48,4 +113,3 @@
     </nav>
   }
 }
-
