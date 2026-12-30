@@ -28,7 +28,7 @@
 // /api/* is never swallowed by the index.html fallback.
 
 // The Monster ASP.NET API origin (HTTP for now — see the note above).
-const API_ORIGIN = 'http://market-alaqsa.doasp.net';
+const API_ORIGIN = 'https://market-alaqsa.doasp.net';
 
 export async function onRequest(context) {
   const { request } = context;
