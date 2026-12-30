@@ -19,11 +19,12 @@ public sealed class CatalogSeederTests
     private static readonly string SeedPath = Path.Combine(AppContext.BaseDirectory, "Seed", "seed-data.json");
 
     [Theory]
-    [InlineData("Production", "true")]
-    [InlineData("Development", "false")]
-    public async Task StartupDoesNotSeedOutsideEnabledDevelopment(string environment, string enabled)
+    [InlineData("Production", null, null)]
+    [InlineData("Development", "false", "false")]
+    public async Task StartupDoesNotMigrateOrSeedWhenFlagsAreOff(
+        string environment, string? seedCatalog, string? migrateOnStartup)
     {
-        using var factory = new GateTestFactory(environment, enabled);
+        using var factory = new GateTestFactory(environment, seedCatalog, migrateOnStartup);
         using var client = factory.CreateClient();
         using var response = await client.GetAsync("/not-an-endpoint");
         Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
@@ -173,7 +174,8 @@ public sealed class CatalogSeederTests
         }
     }
 
-    private sealed class GateTestFactory(string environment, string enabled) : WebApplicationFactory<Program>
+    private sealed class GateTestFactory(string environment, string? seedCatalog, string? migrateOnStartup)
+        : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -181,7 +183,8 @@ public sealed class CatalogSeederTests
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
-                    ["Seed:Catalog"] = enabled,
+                    ["Seed:Catalog"] = seedCatalog,
+                    ["Database:MigrateOnStartup"] = migrateOnStartup,
                     ["ConnectionStrings:DefaultConnection"] = "Host=127.0.0.1;Port=1;Database=test;Username=test;Password=test;Timeout=1",
                     ["Jwt:SigningKey"] = "catalog-seed-gate-test-key-at-least-32-bytes",
                     ["Admin:SeedPhone"] = "",

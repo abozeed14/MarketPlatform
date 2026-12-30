@@ -108,24 +108,48 @@ builder.Services.AddScoped<IApplicationDbContext>(
 builder.Services.AddScoped<IOrderingDbContext>(
     services => services.GetRequiredService<MarketDbContext>());
 
-// CORS for the future Angular apps (customer :4200, admin :4201).
+// CORS for the Angular apps. Localhost origins are always kept so local
+// development keeps working; production origins (the two Cloudflare Pages
+// sites) are supplied through configuration as Cors:AllowedOrigins (an array),
+// e.g. Cors__AllowedOrigins__0 / Cors__AllowedOrigins__1 environment variables.
+// The array is an empty placeholder in appsettings.json until the host sets it.
+var allowedOrigins = new List<string>
+{
+    "http://localhost:4200",
+    "http://localhost:4201"
+};
+allowedOrigins.AddRange(
+    builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? []);
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AngularDev", policy => policy
-        .WithOrigins("http://localhost:4200", "http://localhost:4201")
+    options.AddPolicy("FrontendApps", policy => policy
+        .WithOrigins(allowedOrigins.ToArray())
         .AllowAnyHeader()
         .AllowAnyMethod());
 });
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment() && app.Configuration.GetValue("Seed:Catalog", true))
+// Startup data work is explicit and off by default outside Development, so a
+// fresh production host is never mutated unless the operator opts in. Order is
+// migrate -> seed catalog -> seed admin. On the first deploy Mohamed turns both
+// flags on (Database__MigrateOnStartup / Seed__Catalog) then turns them off.
+// Development keeps its current behaviour: both default on via IsDevelopment().
+var isDevelopment = app.Environment.IsDevelopment();
+var migrateOnStartup = app.Configuration.GetValue("Database:MigrateOnStartup", isDevelopment);
+var seedCatalog = app.Configuration.GetValue("Seed:Catalog", isDevelopment);
+
+if (migrateOnStartup)
 {
     await using (var scope = app.Services.CreateAsyncScope())
     {
         var database = scope.ServiceProvider.GetRequiredService<MarketDbContext>();
         await database.Database.MigrateAsync();
     }
+}
+
+if (seedCatalog)
+{
     await CatalogSeeder.SeedAsync(app.Services, Path.Combine(AppContext.BaseDirectory, "Seed", "seed-data.json"));
 }
 
@@ -139,7 +163,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseCors("AngularDev");
+app.UseCors("FrontendApps");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
