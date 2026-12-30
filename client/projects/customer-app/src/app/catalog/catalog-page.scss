@@ -165,7 +165,7 @@ $chip-h: 38px;
   color: var(--on-brand);
 }
 
-/* ── Empty-state action + pager ─────────────────────────────────────────── */
+/* ── Empty-state action ─────────────────────────────────────────────────── */
 .btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -182,31 +182,68 @@ $chip-h: 38px;
   cursor: pointer;
 }
 
-.pager {
+/* ── Infinite scroll: sentinel, loading, inline retry, end note ─────────── */
+// The sentinel is the (invisible) marker the observer watches under the last
+// row; it is only mounted while another page can still be pulled.
+.sentinel {
+  block-size: 1px;
+}
+
+// A quiet loading strip under the last products while the next page is on its
+// way — never shown unless a page is actually in flight.
+.more-loading {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin-top: 26px;
-}
-
-.pager-btn {
-  min-block-size: 44px;
-  padding: 8px 20px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px 12px 12px 3px;
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.pager-btn[disabled] {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.pager-label {
+  gap: 9px;
+  margin-top: 22px;
   color: var(--ink2);
+  font-size: 14px;
   font-weight: 600;
+}
+
+.spinner {
+  inline-size: 18px;
+  block-size: 18px;
+  border: 2.5px solid var(--line);
+  border-block-start-color: var(--brand);
+  border-radius: 999px;
+  animation: spin 720ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.4s;
+  }
+}
+
+// A failed append keeps the loaded products and offers a retry right here.
+.more-err {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 2px dashed var(--line);
+  border-radius: 16px 16px 16px 4px;
+  text-align: center;
+}
+
+.more-err p {
+  margin: 0 0 12px;
+  color: var(--ink2);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+// The closing line once every page has been loaded — no spinner, no requests.
+.end-note {
+  margin-top: 26px;
+  color: var(--ink2);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
 }
