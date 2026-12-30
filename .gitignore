@@ -15,6 +15,10 @@ secrets.json
 *.local.json
 .env
 
+## Publishing credentials — never commit (Monster/IIS WebDeploy)
+*.publishSettings
+**/Properties/PublishProfiles/
+
 ## Angular (when the client apps are scaffolded later)
 node_modules/
 dist/
