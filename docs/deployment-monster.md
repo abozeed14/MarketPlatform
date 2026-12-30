@@ -99,27 +99,67 @@ Verify:
 Set `Database__MigrateOnStartup` and `Seed__Catalog` back to `false` (or remove
 them). Subsequent restarts then start without migrating or seeding.
 
-### 7. Set the frontend API base URL
+### 7. Frontend API base URL and the Pages API proxy
 
-In **both** apps set the single production constant to the Monster HTTPS URL,
-then rebuild:
+The API is HTTP-only until step 3 is done, and the apps are served over HTTPS,
+so browsers cannot call the API directly (mixed content). Instead each app calls
+the API on its **own** Cloudflare Pages origin, and a Pages Function proxies
+`/api/*` server-side to Monster.
 
-- Customer: `client/projects/customer-app/src/environments/environment.prod.ts`
-  → `apiBaseUrl`
-- Admin: `client/projects/admin-app/src/environments/environment.prod.ts`
-  → `apiBaseUrl`
+- The production constant is therefore already set to the **relative**
+  `/api/v1` (same origin) in both apps:
+  - Customer: `client/projects/customer-app/src/environments/environment.prod.ts`
+    → `apiBaseUrl: '/api/v1'`
+  - Admin: `client/projects/admin-app/src/environments/environment.prod.ts`
+    → `apiBaseUrl: '/api/v1'`
+- The proxy is `client/functions/api/[[path]].js`. It forwards every `/api/*`
+  request to `http://market-alaqsa.doasp.net` + the same path and query string,
+  preserving the method, all headers (including `Authorization`) and the body,
+  and returns the API response unchanged. API responses are never cached.
+- **SPA deep links** (e.g. `/categories`, `/product/123`, `/admin/...`) are
+  handled by Cloudflare Pages' **built-in SPA fallback**: when no static asset
+  matches a request, Pages serves the root `index.html` and Angular's router
+  takes over. No `_redirects` rule is needed — the `/*  /index.html  200`
+  catch-all is rejected by Pages as an infinite loop (error 100324) and can
+  fail production deploys, so it is intentionally **not** used.
+  - Cloudflare Pages runs the Function for `/api/*` **before** the static-asset
+    / fallback lookup, so `/api/*` is never rewritten to `index.html`.
+  - Do **not** add a top-level `404.html`; its presence disables the built-in
+    SPA fallback.
 
-Example value: `https://<your-site>.monsterasp.net`. Never hardcode a guessed
-URL and never put secrets in these files.
+**When Monster HTTPS is active the proxy can be removed** — a one-line change
+per app:
+
+1. Set `apiBaseUrl` in both `environment.prod.ts` files to the HTTPS API origin
+   + `/api/v1`, e.g.
+   `apiBaseUrl: 'https://<your-site>.monsterasp.net/api/v1'`.
+2. Delete `client/functions/`.
+3. Redeploy both Pages projects.
+
+Never hardcode a guessed URL and never put secrets in these files.
 
 ### 8. Deploy the two Cloudflare Pages projects
 
-1. Create a Pages project for the customer app and one for the admin app.
-2. Build command per project: `ng build <app>` (production configuration).
-3. Output directory: the app's `dist/<app>/browser` folder.
-4. Note the two resulting `https://<project>.pages.dev` origins.
+Create one Pages project per app. Both build from the same `client` workspace,
+so both use **root directory `client`** — that is also where Cloudflare picks up
+the shared `functions/` proxy.
+
+| Setting          | Customer app                | Admin app                    |
+| ---------------- | --------------------------- | ---------------------------- |
+| Root directory   | `client`                    | `client`                     |
+| Build command    | `npx ng build customer-app` | `npx ng build admin-app`     |
+| Build output dir | `dist/customer-app/browser` | `dist/admin-app/browser`     |
+| Functions        | `client/functions` (shared) | `client/functions` (shared)  |
+
+Note the two resulting `https://<project>.pages.dev` origins.
 
 ### 9. Add the Pages origins to `Cors__AllowedOrigins`
+
+Browsers only ever talk HTTPS to Cloudflare Pages, so from the browser the API
+calls are **same-origin** and need no CORS; the proxy makes the server-to-server
+call, which is not subject to CORS. Keep the allow-list for **direct API
+access** (tools, mobile apps, the API's own OpenAPI/Swagger, and the eventual
+HTTPS cut-over).
 
 Back on the Monster site, set:
 
