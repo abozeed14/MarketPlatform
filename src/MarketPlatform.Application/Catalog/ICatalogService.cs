@@ -1,5 +1,6 @@
 using MarketPlatform.Application.Common;
 using MarketPlatform.Application.Common.Models;
+using MarketPlatform.Domain.Common;
 
 namespace MarketPlatform.Application.Catalog;
 
@@ -27,7 +28,27 @@ public interface ICatalogService
 
     Task<Result<PagedResult<ProductDto>>> ListProductsAsync(
         PaginationParams pagination, int? categoryId, string? search, bool includeUnavailable,
+        ProductSort? sort = null,
+        bool? availableOnly = null,
+        PricingType? pricingType = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Global search: the same Arabic normalization, matching tiers and ranking
+    /// as the in-category search, but across the whole catalog. Returns the full
+    /// product card DTO so the customer app can render the standard grid.
+    /// </summary>
+    Task<Result<PagedResult<ProductDto>>> SearchProductsAsync(
+        PaginationParams pagination, string? query,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Instant-search dropdown: the top <paramref name="limit"/> matches for the
+    /// query as a slim DTO. A query shorter than 2 normalized characters returns
+    /// an empty success, never an error.
+    /// </summary>
+    Task<Result<IReadOnlyList<SearchSuggestDto>>> SuggestProductsAsync(
+        string? query, int limit = 8, CancellationToken cancellationToken = default);
 
     Task<Result<PagedResult<ProductDto>>> ListFeaturedProductsAsync(
         PaginationParams pagination, CancellationToken cancellationToken = default);

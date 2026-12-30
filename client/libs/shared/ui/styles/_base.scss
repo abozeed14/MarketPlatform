@@ -72,6 +72,20 @@ lucide-angular {
   justify-content: center;
 }
 
+/*
+ * No underlines on app links/buttons by default. Every `<a>` in the app is
+ * drawn as a control (`.btn`, `.linkbtn`, `.chip`, `.backbtn`, `.tab`, …) and
+ * the browser's default link underline struck through the label — most visible
+ * on the search screen's "شوف كل النتائج" link. The brand colour already marks
+ * these as actions; a screen that truly wants an underlined link opts back in
+ * with its own rule. This is the one shared rule that replaces the per-class
+ * `text-decoration: none` patches (`.btn`, `.linkbtn`, …).
+ */
+a,
+button {
+  text-decoration: none;
+}
+
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 0px;

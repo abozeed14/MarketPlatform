@@ -1,5 +1,171 @@
 // Catalog screen. Section/empty/state classes are global (shared browse
-// styles); the ghost button and the pager are specific to this screen.
+// styles); the search field, the filter chips and the pager are specific to
+// this screen. Colours come from the shared tokens (orange is an accent).
+
+/* ── In-category search field ───────────────────────────────────────────── */
+.cat-search {
+  margin: 10px 0 16px;
+}
+
+.cf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 46px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface2);
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.cf:focus-within {
+  border-color: var(--brand);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.cf-icon {
+  flex: none;
+  color: var(--ink2);
+}
+
+.cf:focus-within .cf-icon {
+  color: var(--brand-d);
+}
+
+.cf-input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  outline: none;
+}
+
+.cf-input::placeholder {
+  color: var(--ink2);
+}
+
+.cf-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.cf-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.cf-clear:hover {
+  background: var(--surface2);
+  color: var(--ink);
+}
+
+/* ── Filter chips ───────────────────────────────────────────────────────── */
+// One single row that scrolls horizontally instead of wrapping, so selecting a
+// filter never pushes a chip onto a second line and future filters can be added
+// without changing the layout. Momentum scroll on touch, no visible scrollbar.
+.chips {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  // A hair of room so the pill borders / focus ring are not clipped at the edges.
+  padding-block: 3px;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+// One shared height so the sort trigger, the availability chip and the
+// قطعة/بالوزن segmented control all line up as a single row of peers.
+$chip-h: 38px;
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  block-size: $chip-h;
+  padding: 0 13px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+// A chosen filter fills with the solid primary orange (white text) so its
+// state is unmistakable at a glance; unselected chips stay white + outline.
+.chip.on {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+/* ── قطعة/بالوزن segmented control ──────────────────────────────────────── */
+// Kept off the shared `.seg` class name on purpose: the global checkout style
+// (`_order.scss`) renders `.seg button` as 64px-tall grid tiles, which leaked
+// onto this control and clipped it. A unique name keeps it a compact pill that
+// matches the sibling chips.
+.chip-seg {
+  flex: none;
+  display: inline-flex;
+  align-items: stretch;
+  block-size: $chip-h;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.chip-seg.on {
+  border-color: var(--brand);
+}
+
+.chip-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 0;
+  padding: 0 13px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip-seg-btn.on {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+/* ── Empty-state action + pager ─────────────────────────────────────────── */
 .btn-ghost {
   display: inline-flex;
   align-items: center;

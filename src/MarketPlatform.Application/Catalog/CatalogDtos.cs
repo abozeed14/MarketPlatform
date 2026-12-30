@@ -22,6 +22,18 @@ public static class CatalogRules
         configured is > 0 ? configured.Value : DefaultMaxWeightKg;
 }
 
+/// <summary>
+/// Sort order for a product list / search. <see cref="Popular"/> is the
+/// default and ranks by non-cancelled order-line count (same definition as
+/// "Most Requested"), then availability, then name.
+/// </summary>
+public enum ProductSort
+{
+    Popular = 0,
+    PriceAsc = 1,
+    PriceDesc = 2
+}
+
 public record CategoryDto(
     int Id,
     string NameAr,
@@ -57,6 +69,16 @@ public record ProductDto(
     /// <summary>Bounds for a customer-requested custom weight (weighed products).</summary>
     decimal? MinWeightKg,
     decimal? MaxWeightKg);
+
+public record SearchSuggestDto(
+    int Id,
+    string NameAr,
+    string? ImageUrl,
+    decimal PricePerUnit,
+    ProductUnit Unit,
+    PricingType PricingType,
+    bool IsAvailable,
+    string CategoryName);
 
 public record CreateCategoryRequest(
     string NameAr,

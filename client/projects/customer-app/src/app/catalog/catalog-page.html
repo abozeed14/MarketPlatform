@@ -5,6 +5,67 @@
   }
 </div>
 
+<div class="cat-search">
+  <div class="cf">
+    <lucide-icon class="cf-icon" name="search" [size]="19" [strokeWidth]="2" />
+    <input
+      class="cf-input"
+      type="search"
+      dir="auto"
+      inputmode="search"
+      enterkeyhint="search"
+      autocomplete="off"
+      [placeholder]="searchPlaceholder()"
+      [attr.aria-label]="searchPlaceholder()"
+      [value]="search()"
+      (input)="onTermInput($event)"
+    />
+    @if (search()) {
+      <button type="button" class="cf-clear" (click)="clearSearch()" aria-label="مسح البحث">
+        <lucide-icon name="x" [size]="17" [strokeWidth]="2.2" />
+      </button>
+    }
+  </div>
+
+  @if (hasCategory()) {
+    <div class="chips" role="group" aria-label="تصفية وترتيب النتائج">
+      <mp-select
+        variant="chip"
+        ariaLabel="ترتيب النتائج"
+        [emphasis]="sort() !== sortPopular"
+        [options]="sortSelectOptions"
+        [value]="sortValue()"
+        (valueChange)="chooseSort($event)"
+      />
+
+      <button
+        type="button"
+        class="chip"
+        [class.on]="availableOnly()"
+        [attr.aria-pressed]="availableOnly()"
+        (click)="toggleAvailable($event)"
+      >المتاح بس</button>
+
+      <div class="chip-seg" [class.on]="pricingType() !== null" role="group" aria-label="نوع المنتج">
+        <button
+          type="button"
+          class="chip-seg-btn"
+          [class.on]="pricingType() === pieceType"
+          [attr.aria-pressed]="pricingType() === pieceType"
+          (click)="setPricingType(pieceType, $event)"
+        >قطعة</button>
+        <button
+          type="button"
+          class="chip-seg-btn"
+          [class.on]="pricingType() === weighedType"
+          [attr.aria-pressed]="pricingType() === weighedType"
+          (click)="setPricingType(weighedType, $event)"
+        >بالوزن</button>
+      </div>
+    </div>
+  }
+</div>
+
 <mp-guest-phone-prompt
   [open]="addToCart.phoneRequested()"
   (submitted)="addToCart.submitPhone($event)"
@@ -48,4 +109,3 @@
     </nav>
   }
 }
-

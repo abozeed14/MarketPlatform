@@ -6,6 +6,8 @@ import {
   ProductDto,
   ProductIdQuery,
   ProductQuery,
+  SearchQuery,
+  SearchSuggestDto,
 } from '../models';
 import { ApiService } from '../api/api.service';
 
@@ -49,16 +51,45 @@ export class CatalogService {
     return this.categoriesRequest;
   }
 
-  /** Paged products; customer calls always omit `includeUnavailable`. */
+  /**
+   * Paged products; customer calls always omit `includeUnavailable`. The
+   * optional `q` / `sort` / `availableOnly` / `pricingType` narrow a category
+   * in place (all matching is server-side); with none of them set the response
+   * is exactly the legacy listing.
+   */
   getProducts(query?: ProductQuery): Observable<PagedResponse<ProductDto>> {
     return this.api.get<PagedResponse<ProductDto>>(`${CATALOG_BASE}/products`, {
       params: {
         page: query?.page,
         pageSize: query?.pageSize,
         categoryId: query?.categoryId,
+        q: query?.q,
         search: query?.search,
+        sort: query?.sort,
+        availableOnly: query?.availableOnly,
+        pricingType: query?.pricingType,
         includeUnavailable: query?.includeUnavailable,
       },
+    });
+  }
+
+  /**
+   * Instant-search dropdown — the top matches for `q` as slim rows. A query
+   * shorter than 2 characters comes back as an empty success, never an error.
+   */
+  suggestProducts(q: string): Observable<SearchSuggestDto[]> {
+    return this.api.get<SearchSuggestDto[]>(`${CATALOG_BASE}/products/search/suggest`, {
+      params: { q },
+    });
+  }
+
+  /**
+   * Global full search across the whole catalog — the "see all results" path.
+   * Same matching/ranking as the dropdown, paged, with the standard card DTO.
+   */
+  searchProducts(query: SearchQuery): Observable<PagedResponse<ProductDto>> {
+    return this.api.get<PagedResponse<ProductDto>>(`${CATALOG_BASE}/products/search`, {
+      params: { q: query.q, page: query.page, pageSize: query.pageSize },
     });
   }
 

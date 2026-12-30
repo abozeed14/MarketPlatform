@@ -1,0 +1,51 @@
+Shared styled dropdown (mp-select) — hand test log (feature/search, 2026-12-30)
+One dropdown implementation (libs/shared/ui/select-control) replaces every native
+<select> and the hand-rolled catalog sort menu. Screenshots are 393x852 (mobile
+viewport, deviceScaleFactor 2).
+
+== Why a custom component, not Angular Material ==
+Material is not used for components anywhere in the customer app: there is no
+MatSelect / mat-form-field in the codebase, and @angular/material appears only
+once — mat.theme() in styles/_theme.scss (tokens only). So there is no Material
+select theming to hook into; the shared component is a standalone `mp-select`
+that draws from the same design tokens as the rest of the app.
+
+== Backend (live, http://localhost:5000) ==
+guest cart seeded:  POST /api/v1/cart/items?phone=+201000000001
+                    {productId:32, quantity:2, selectionMode:0, selectionUnitValue:1}
+                    -> estimatedTotal=1062.00 (contains weighed items)
+zones:              GET /api/v1/orders/zones?page=1&pageSize=100
+                    -> العرب (fee 15), الملأه (fee 15)
+customer seeded:    POST /api/v1/identity/register {+201000000009} -> token
+
+== Frontend (live, customer-app on :4200) ==
+20/20 checks passed:
+  A1 PASS - category page has no native <select>
+  A2 PASS - sort control is the shared mp-select
+  A3 PASS - trigger is a <button>, not a native select
+  A4 PASS - menu is styled (rounded 16px 16px 16px 5px, shadow, surface, line border)
+  A5 PASS - selected row uses the orange accent (bg rgb(247,238,231), ink rgb(201,78,20))
+  A6 PASS - choosing a sort closes the menu
+  A7 PASS - chip shows the chosen sort ("السعر من الأقل")
+  A8 PASS - the grid re-sorted (order changed)
+  B1 PASS - checkout has no native <select>
+  B2 PASS - zone field is the shared mp-select (#fZone)
+  B3 PASS - zone trigger is a <button> with aria-haspopup=listbox
+  B4 PASS - zone menu opened with the real zones ("العرب — توصيل ١٥ ج.م | الملأه — توصيل ١٥ ج.م")
+  B5 PASS - selecting a zone updates the field and closes the menu
+  B6 PASS - checkout fee/total resolve: subtotal ١٬٠٦٢ + fee ١٥ = total ١٬٠٧٧ ج.م
+  C1 PASS - cart has no native <select>
+  C2 PASS - cart zone field is the shared mp-select (#zone)
+  C3 PASS - cart zone menu opens styled
+  D1 PASS - account add-address form has no native <select>
+  D2 PASS - account address-form zone is the shared mp-select (#fZone)
+  D3 PASS - account zone menu opens styled
+
+== Screenshots ==
+  dd-01-catalog-sort-open.png     category sort open — styled menu, orange row, no blue
+  dd-02-catalog-sort-applied.png  "السعر من الأقل" applied — chip orange, grid re-sorted
+  dd-03-checkout-zone-open.png    checkout «المنطقة» open with the real zones (+fee)
+  dd-04-checkout-zone-selected.png zone chosen — field shows «العرب — توصيل ١٥ ج.م»
+  dd-06-checkout-totals.png       totals: ١٬٠٦٢ + ١٥ = ١٬٠٧٧ ج.م تقديري
+  dd-05-cart-zone-open.png        cart «منطقة التوصيل» open
+  dd-07-account-zone-open.png     account add-address sheet «المنطقة» open

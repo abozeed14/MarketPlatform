@@ -197,7 +197,7 @@ Phone-first auth step 1: reports whether a **registered (non-guest) account** al
 
 ---
 
-## 2. Catalog — `api/v1/catalog` + `api/v1/admin/catalog/products` + `api/v1/admin/uploads` (16 endpoints)
+## 2. Catalog — `api/v1/catalog` + `api/v1/admin/catalog/products` + `api/v1/admin/uploads` (18 endpoints)
 
 `PricingType` enum: `Fixed`, `Weighed`. **Preset weighed packs:** 0.25 / 0.5 / 1 / 2 kg; a weighed product **also** accepts a customer-requested custom amount within `MinWeightKg`–`MaxWeightKg` (see §3.2).
 `ProductUnit` enum (numeric on the wire, no `JsonStringEnumConverter`): **`0 = Piece`, `1 = Kg`, `2 = Liter`, `3 = Pack`**. The Arabic labels are rendered by the frontend (`Piece → قطعة`, `Kg → كجم`, `Liter → لتر`, `Pack → عبوة`); the wire value is always the number. Undefined numeric values are rejected with `VALIDATION_ERROR`.
@@ -206,6 +206,11 @@ Phone-first auth step 1: reports whether a **registered (non-guest) account** al
 `MinWeightKg` / `MaxWeightKg` (added in `feature/categories-and-ui`) are the bounds for a **customer-requested custom weight** (weighed products). Either may be `null`; the effective default is **0.1 kg min / 10 kg max** (see `CatalogRules.DefaultMinWeightKg` / `DefaultMaxWeightKg`). They are writable via §2.6.
 `CategoryDto { Id: int, NameAr: string, NameEn: string?, ImageUrl: string?, ParentId: int?, SortOrder: int, IsActive: bool, ProductCount: int }`. `ImageUrl` is optional (nullable) and, when present, is an absolute http/https URL. `ProductCount` is the number of **active** products in the category (`Product.IsActive`), computed in the query — it is `0` for a category with no active products and is unaffected by product availability. `ProductCount`/`ImageUrl` were added by the categories-page work (PR: `feature/categories-and-ui`).
 Note: the controller's doc comment says admin endpoints are "admin-only … until JWT auth lands", but the code **does** carry `[Authorize(Roles = "Admin,Staff")]` on all write endpoints. GET endpoints have no `[Authorize]` — fully public. Catalog has **no FluentValidation validators** (`CatalogValidators.cs` does not exist); all Catalog validation is inline in `CatalogService`.
+
+**Product search (added 2026-12-30, branch `feature/search`).** Products now carry a folded `SearchName` column (`Product.SearchName`) that mirrors `NameAr` through one shared Arabic normalizer, used for **both stored names and incoming queries**: `ة → ه`, `ى → ي`, `إ/أ/آ → ا`, diacritics and tatweel stripped, whitespace collapsed, Latin lower-cased. The column and a GIN `pg_trgm` trigram index are created by migration `AddProductSearchName`, which also backfills every existing row. Search is server-side only (the client must never download the catalog and filter locally).
+- **Matching** is multi-word **AND**, order-independent: each normalized query word must appear in the product's `SearchName` either as a substring or within a trigram `word_similarity` threshold (typos). A query shorter than **2 characters after normalization** returns an **empty success** (never an error).
+- **Ranking** (best first): tier 1 = a word starts with the query (prefix), tier 2 = query is a substring, tier 3 = trigram/typo. Inside a tier, order is popularity (non-cancelled order-line count — same definition as §2.10) or the requested sort, then available before unavailable, then name.
+- `«جبنه رومى»`, `«جبنة رومي»` and `« جبنة  رومي »` all return the same rows.
 
 ### 2.1 GET `/api/v1/catalog/categories` — Public
 Lists categories, ordered by `SortOrder` then `NameAr`.
@@ -220,11 +225,18 @@ Creates a category. New categories are always created `IsActive = true`.
 - **Errors:** 400 `VALIDATION_ERROR` ("Category name (Arabic) is required." / "Image URL must be an absolute http or https URL."); 404 `NOT_FOUND` ("التصنيف الأب غير موجود" — parent id does not exist).
 
 ### 2.3 GET `/api/v1/catalog/products` — Public
-Lists products, ordered by category `SortOrder` then product `NameAr`.
-- **Query:** `page` (default 1), `pageSize` (default 30, max 100), `categoryId: int?` (optional filter), `search: string?` (optional — substring match on `NameAr` or `NameEn`), `includeUnavailable: bool` (default `false` — when false, only products with `IsActive && IsAvailable` are returned).
+Lists products. With **no** new parameter sent the behaviour is exactly as before (ordered by category `SortOrder` then product `NameAr`). The optional search/filter parameters below power the **in-category search + filter chips**.
+- **Query:** `page` (default 1), `pageSize` (default 30, max 100), `categoryId: int?` (optional filter), `includeUnavailable: bool` (default `false` — when false, only products with `IsActive && IsAvailable` are returned).
+- **In-category search / filter params (all optional):**
+  - `q: string?` — the search term (see the normalization/matching/ranking rules above).
+  - `sort: ProductSort?` — numeric: **`0 = popular` (default)**, `1 = priceAsc`, `2 = priceDesc`. Ranking/price is server-side.
+  - `availableOnly: bool?` — `true` → only available products; `false` → all active products (admin-style); omitted → legacy `includeUnavailable` behaviour.
+  - `pricingType: PricingType?` — numeric: `0 = Fixed`, `1 = Weighed`.
+- **Legacy alias:** `search: string?` is kept as an alias of `q` (the admin/browse pages already send it); `q` wins when both are present.
+- **Behaviour:** with `q`, the same normalization / matching / ranking used by §2.17–§2.18 is applied **scoped to the selected category** — one shared implementation, no duplicated query logic. A `q` shorter than 2 characters (after normalization) returns an **empty success**. Clearing `q` restores the full list. No client-side filtering.
 - **Response:** **200**, paged `ProductDto`, `Message: "تم جلب المنتجات بنجاح"`.
 - **Errors:** none defined in code.
-- **Frontend note:** the customer app should call this with `includeUnavailable` omitted/false; `includeUnavailable = true` is the admin view.
+- **Frontend note:** the customer app should call this with `includeUnavailable` omitted/false; `includeUnavailable = true` is the admin view. The category page sends `categoryId` + `q`/`sort`/`availableOnly`/`pricingType` and updates the grid in place.
 
 ### 2.4 GET `/api/v1/catalog/products/{id:int}` — Public
 Gets one product by id. Path `id: int`. Query `includeUnavailable: bool` (default `false`).
@@ -324,6 +336,33 @@ Uploads one image file and returns the public URL to store in a product's or cat
 - **Errors:** 400 `VALIDATION_ERROR` (no file — "اختار صورة الأول."; oversize — "حجم الصورة أكبر من ٥ ميجابايت."; not an image — "الملف مش صورة صالحة. المسموح: JPEG أو PNG أو WebP."); 401 (missing token) / 403 `FORBIDDEN` (non-admin/staff token); 502 `UPLOAD_FAILED` ("تعذّر رفع الصورة، حاول تاني بعد شوية." — the storage call failed); **503 `UPLOAD_NOT_CONFIGURED`** ("رفع الصور غير مفعّل حاليًا") when storage is not configured.
 - **Configuration:** `Storage:SupabaseUrl`, `Storage:SupabaseServiceKey`, `Storage:Bucket` — supplied via user-secrets / environment variables and **never committed** (`appsettings.json` holds empty placeholders only). The service-role key is used **server-side only** and never reaches the client, logs, or error messages.
 - **Frontend note:** storage may legitimately be unconfigured (503 from this endpoint); the **paste-an-external-URL** option must keep working everywhere, and the endpoint must never crash when unconfigured.
+
+### 2.17 GET `/api/v1/catalog/products/search/suggest` — Public
+Instant-search dropdown for the **global search screen**. Added 2026-12-30 (`feature/search`).
+- **Query:** `q: string?`. A query shorter than **2 characters after normalization** returns an **empty success** (`Data = []`), never an error.
+- **Matching/ranking:** identical to §2.18 (normalization, multi-word AND, prefix > substring > typo, popularity/availability/name).
+- **Cap:** the **top 8** matches as a slim DTO — `SearchSuggestDto { Id: int, NameAr: string, ImageUrl: string?, PricePerUnit: decimal, Unit: ProductUnit, PricingType: PricingType, IsAvailable: bool, CategoryName: string }`. This is deliberately **not** `ProductDto` (no weight options / description); the full card is fetched from §2.3/§2.4 when the shopper adds the item.
+- **Response:** **200**, `Data = SearchSuggestDto[]`, `Message: "تم جلب الاقتراحات بنجاح"`.
+- **Errors:** none defined in code.
+- **Frontend note:** drives the dropdown under the search input; debounce client-side (~250 ms) and never let a stale response overwrite a newer one.
+
+### 2.18 GET `/api/v1/catalog/products/search` — Public
+**Global** full search across the whole catalog — the search screen's "see all results" path. Added 2026-12-30 (`feature/search`).
+- **Query:** `page` (default 1), `pageSize` (default 30, max 100), `q: string?`. A `q` shorter than **2 characters after normalization** returns an **empty success page** (`TotalCount = 0`).
+- **Scope:** `IsActive` products only (unavailable products are kept but ranked below available ones in the same tier).
+- **Matching/ranking:** the shared search implementation — Arabic-normalized, multi-word **AND** (order-independent), tiers prefix > substring > trigram/typo, then popularity → availability → name.
+- **Response:** **200**, paged `ProductDto` (the standard card DTO — see §2.3), `Message: "تم البحث بنجاح"`.
+- **Errors:** none defined in code.
+- **Frontend note:** reuse the same product card + add/stepper control as the category grid so adding from search behaves exactly like adding from a card (including weighed products). All matching is server-side; never download and filter the catalog client-side.
+
+### 2.19 Summary of the search surface
+| Endpoint | Purpose | DTO |
+|---|---|---|
+| §2.17 `GET /catalog/products/search/suggest?q=` | dropdown, top 8 | slim `SearchSuggestDto` |
+| §2.18 `GET /catalog/products/search?q=&page=` | global "see all results" | paged `ProductDto` |
+| §2.3 `GET /catalog/products?categoryId=&q=&sort=&availableOnly=&pricingType=&page=` | in-category search + filters (no new endpoint) | paged `ProductDto` |
+
+All three share one server-side search implementation (`CatalogService` + `ArabicTextNormalizer`). Public, same rate-limiting posture as the other catalog reads.
 
 ---
 

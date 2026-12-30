@@ -1,0 +1,60 @@
+Global + in-category search — hand test log (feature/search, 2026-12-30)
+Screenshots are 393x852 (mobile viewport, deviceScaleFactor 2).
+
+== Backend (live, http://localhost:5000) ==
+GET /api/v1/catalog/products/search/suggest?q=
+  q='جبنه رومى'      -> count=1 :: جبنة رومي      (ة->ه, ى->ي equivalence)
+  q='جبنة رومي'      -> count=1 :: جبنة رومي
+  q=' جبنة  رومي '   -> count=1 :: جبنة رومي      (extra whitespace collapsed)
+  q='جبنه رومل'      -> count=1 :: جبنة رومي      (typo tier, trigram)
+  q='ج'              -> count=0                    (1 char -> empty success, min length 2)
+
+GET /api/v1/catalog/products/search?q=جبنه&page=1
+  total=2  -> جبنة رومي (weighed), جبنة مثلثات (fixed)
+
+GET /api/v1/catalog/products?categoryId=6 (ألبان وأجبان)
+  no params              -> total=4 (unchanged legacy behaviour)
+  &q=جبنه                -> total=2 (جبنة رومي | جبنة مثلثات) — scoped to the category only
+  &sort=1 (priceAsc)     -> 45, 55, 85, 180   (ascending)
+  &sort=2 (priceDesc)    -> 180, 85, 55, 45   (descending)
+  &availableOnly=true    -> total=4, all available
+  &pricingType=0 (Fixed) -> total=3, all Fixed
+  &pricingType=1 (Weighed) -> total=1, all Weighed
+  (the inactive cheese product id=15 is correctly excluded from both search and listing)
+
+== Migration + backfill (existing DB market_platform, 81 rows) ==
+  before re-apply: SearchName column absent, IX_Products_SearchName absent
+  dotnet ef database update -> Applying migration '20261229174359_AddProductSearchName' Done.
+  total_products=81, backfilled=81
+  sample: جبنة رومي -> جبنه رومي | جبنة مثلثات -> جبنه مثلثات
+  index: CREATE INDEX "IX_Products_SearchName" ON "Products" USING gin ("SearchName" gin_trgm_ops)
+  extension: pg_trgm present
+
+== Frontend (live, customer-app on :4200) ==
+18/18 checks passed:
+  PASS - header shows search button beside cart (searchbtn=1 cartbtn=1)
+  PASS - header does not overflow at 393px
+  PASS - search input autofocused
+  PASS - «جبنه رومى» (ة->ه, ى->ي) finds جبنة رومي
+  PASS - typo «جبنه رومل» still finds جبنة رومي
+  PASS - no-results state shows Arabic empty message
+  PASS - recent searches shown when input empty  ("جبنه","جبنه رومل","جبنه رومى")
+  PASS - tapping a recent search re-runs it
+  PASS - add-to-cart works for a PIECE product from global search (stepper value shown)
+  PASS - WEIGHED product routes to the product selection screen (/product/11)
+  PASS - category placeholder is «ابحث في {اسم القسم}»
+  PASS - filter chips row rendered (sort + available + type)
+  PASS - category search narrows results (4 -> 2)
+  PASS - category search stays scoped to that category
+  PASS - type filter «بالوزن» applied
+  PASS - filtered grid count is smaller than the full category (4 -> 1)
+  PASS - filters survive back-navigation to the same category
+  PASS - clearing the filter restores the full category
+
+== Screenshots ==
+  search-01-header-search-icon.png        header, search icon beside the cart
+  search-02-global-search-results.png     global search "جبنه رومى" -> جبنة رومي
+  search-03-recent-searches.png           recent searches (chips + clear all)
+  search-04-category-search-chips.png     «ابحث في ألبان وأجبان» + sort/المتاح بس/قطعة-بالوزن
+  search-05-filtered-grid.png             «بالوزن» filter active, grid filtered in place
+  search-06-no-results.png                «مفيش نتائج لـ "زززززز"» + تصفح الأقسام

@@ -1,0 +1,194 @@
+<div class="searchhead">
+  <a class="searchback" routerLink="/" aria-label="رجوع">
+    <lucide-icon name="arrow-right" [size]="20" [strokeWidth]="2.2" />
+  </a>
+
+  <div class="searchbar">
+    <lucide-icon class="sb-icon" name="search" [size]="20" [strokeWidth]="2" />
+    <input
+      #input
+      class="sb-input"
+      type="search"
+      dir="auto"
+      inputmode="search"
+      enterkeyhint="search"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      placeholder="ابحث عن منتج…"
+      aria-label="ابحث عن منتج"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-controls="search-results"
+      [attr.aria-activedescendant]="activeDescendant()"
+      [attr.aria-expanded]="showResults() && results().length > 0"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    />
+    @if (query()) {
+      <button type="button" class="sb-clear" (click)="clear()" aria-label="مسح البحث">
+        <lucide-icon name="x" [size]="18" [strokeWidth]="2.2" />
+      </button>
+    }
+  </div>
+</div>
+
+<mp-guest-phone-prompt
+  [open]="addToCart.phoneRequested()"
+  (submitted)="addToCart.submitPhone($event)"
+  (dismissed)="addToCart.dismissPhone()"
+/>
+
+@if (addToCart.error()) {
+  <p class="err" role="alert">{{ addToCart.error() }}</p>
+}
+
+@if (loading()) {
+  <ul class="rows" aria-hidden="true">
+    @for (placeholder of [1, 2, 3, 4, 5]; track placeholder) {
+      <li class="row row-skel">
+        <span class="skel skel-img"></span>
+        <span class="skel-lines">
+          <span class="skel skel-line"></span>
+          <span class="skel skel-line short"></span>
+        </span>
+      </li>
+    }
+  </ul>
+} @else if (error()) {
+  <div class="empty" role="alert">
+    <lucide-icon name="search" [size]="46" [strokeWidth]="1.6" />
+    <div class="big">معرفناش نعمل البحث دلوقتي</div>
+    <p>{{ error() }}</p>
+    <button type="button" class="btn-ghost" (click)="retry()">حاول تاني</button>
+  </div>
+} @else if (query().length === 0) {
+  @if (recent().length > 0) {
+    <section class="recent">
+      <div class="recent-head">
+        <h2>عمليات البحث الأخيرة</h2>
+        <button type="button" class="linkbtn" (click)="clearRecent()">امسح الكل</button>
+      </div>
+      <ul class="recent-list">
+        @for (term of recent(); track term) {
+          <li>
+            <button type="button" class="recent-chip" (click)="runSearch(term)">
+              <lucide-icon name="search" [size]="15" [strokeWidth]="2" />
+              <span>{{ term }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <div class="hint">
+      <lucide-icon name="search" [size]="40" [strokeWidth]="1.6" />
+      <p>اكتب اسم المنتج اللي بتدوّر عليه — بنجيب لك أقرب النتايج على طول.</p>
+    </div>
+  }
+} @else if (query().length < minQueryLength) {
+  <p class="state">اكتب حرفين على الأقل للبحث…</p>
+} @else if (results().length === 0) {
+  <div class="empty">
+    <lucide-icon name="search" [size]="46" [strokeWidth]="1.6" />
+    <div class="big">مفيش نتائج لـ "{{ query() }}"</div>
+    <p>جرّب كلمة تانية، أو اتفرج على الأقسام كلها.</p>
+    <a class="btn-ghost" routerLink="/categories">تصفح الأقسام</a>
+  </div>
+} @else {
+  <div class="results-head">
+    <span class="results-count">{{ results().length }} نتيجة</span>
+    <a
+      class="linkbtn"
+      routerLink="/products"
+      [queryParams]="{ q: query() }"
+      (click)="rememberQuery()"
+    >شوف كل النتائج</a>
+  </div>
+
+  <ul id="search-results" class="rows" role="listbox" aria-label="نتائج البحث">
+    @for (row of results(); track row.id; let i = $index) {
+      <li
+        class="row"
+        role="option"
+        [id]="rowId(row.id)"
+        [attr.aria-selected]="i === activeIndex()"
+        [class.on]="i === activeIndex()"
+      >
+        <button
+          type="button"
+          class="row-img"
+          (click)="openProduct(row)"
+          [attr.aria-label]="row.nameAr"
+          tabindex="-1"
+        >
+          @if (row.imageUrl) {
+            <img [src]="row.imageUrl" [alt]="row.nameAr" loading="lazy" />
+          } @else {
+            <span class="row-img-empty" aria-hidden="true">
+              <lucide-icon name="shopping-bag" [size]="26" [strokeWidth]="1.7" />
+            </span>
+          }
+        </button>
+
+        <div class="row-body">
+          <button type="button" class="row-name" (click)="openProduct(row)" tabindex="-1">
+            {{ row.nameAr }}
+          </button>
+          <span class="row-cat">{{ row.categoryName }}</span>
+          <span class="row-price">
+            <span class="row-price-val">{{ priceText(row) }}</span>
+            @if (unitText(row)) {
+              <span class="row-unit">/ {{ unitText(row) }}</span>
+            }
+          </span>
+        </div>
+
+        <div class="row-add">
+          @if (row.pricingType === weighs) {
+            <div class="amt">
+              <label class="amt-label" [attr.for]="'amt-input-' + row.id">المبلغ بالجنيه</label>
+              <div class="amt-row">
+                <div class="amt-field">
+                  <input
+                    class="amt-input"
+                    [id]="'amt-input-' + row.id"
+                    type="text"
+                    inputmode="decimal"
+                    dir="ltr"
+                    autocomplete="off"
+                    [value]="amountFor(row.id)"
+                    (input)="onAmountInput(row.id, $event)"
+                    (keydown.enter)="addAmount(row)"
+                  />
+                  <span class="amt-unit" aria-hidden="true">ج.م</span>
+                </div>
+                <button
+                  type="button"
+                  class="amt-add"
+                  [disabled]="!row.isAvailable"
+                  (click)="addAmount(row)"
+                  [attr.aria-label]="'إضافة ' + row.nameAr + ' بالمبلغ ده'"
+                >إضافة</button>
+              </div>
+              @if (amountHints()[row.id]; as hint) {
+                <span class="amt-hint" role="alert">{{ hint }}</span>
+              } @else if (weighedLines()[row.id]; as inCart) {
+                <span class="amt-note">في السلة: {{ inCart }}</span>
+              }
+            </div>
+          } @else {
+            <mp-card-add-control
+              [quantity]="pieceQuantity(row.id)"
+              [max]="99"
+              [valueLabel]="pieceQuantity(row.id) > 0 ? amountLabel(pieceQuantity(row.id)) : ''"
+              [disabled]="!row.isAvailable"
+              [label]="row.nameAr"
+              (quantityChange)="onQuantity(row.id, $event)"
+            />
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

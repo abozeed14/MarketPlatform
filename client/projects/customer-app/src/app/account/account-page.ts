@@ -23,7 +23,7 @@ import {
   toApiError,
   toUserMessage,
 } from '@shared/data-access';
-import { provideIcons } from '@shared/ui';
+import { SelectControl, SelectOption, provideIcons } from '@shared/ui';
 import {
   ORDER_STATUS_CLASS,
   ORDER_STATUS_LABEL,
@@ -87,7 +87,7 @@ type FormMode = 'add' | 'edit';
  */
 @Component({
   selector: 'mp-account-page',
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, SelectControl, LucideAngularModule],
   providers: [
     provideIcons({
       Briefcase,
@@ -209,6 +209,11 @@ export class AccountPage {
   protected zoneLabel(zone: ZoneDto): string {
     return `${zone.name} — توصيل ${formatEgp(zone.deliveryFee)}`;
   }
+
+  /** The zones as shared-select options (the label carries the fee). */
+  protected readonly zoneSelectOptions = computed<readonly SelectOption[]>(() =>
+    this.zones().map((zone) => ({ value: String(zone.id), label: this.zoneLabel(zone) })),
+  );
 
   /** The saved address's zone, or undefined when it is unknown. */
   private addressZone(address: AddressDto): ZoneDto | undefined {
@@ -356,8 +361,7 @@ export class AccountPage {
     if (event.target === event.currentTarget) this.cancelEdit();
   }
 
-  protected onFormZoneChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected onFormZoneChange(value: string): void {
     this.formZoneId.set(value ? Number(value) : null);
   }
 

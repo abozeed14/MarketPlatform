@@ -1,5 +1,5 @@
 import { PagedQuery } from './api-response.models';
-import { PricingType, ProductUnit } from './enums';
+import { PricingType, ProductSort, ProductUnit } from './enums';
 
 /** Preset weighed packs only: 0.25 / 0.5 / 1 / 2 kg. */
 export interface ProductWeightOptionDto {
@@ -61,8 +61,37 @@ export interface CategoryQuery extends PagedQuery {
 /** Customer app sends `includeUnavailable` omitted/false; `true` is the admin view. */
 export interface ProductQuery extends PagedQuery {
   categoryId?: number;
+  /** Free-text in-category search (`q`). Normalized + matched server-side. */
+  q?: string;
+  /**
+   * Legacy alias of `q`, still honoured by the API (the browse/admin pages sent
+   * this before search landed). Prefer `q`.
+   */
   search?: string;
+  /** `popular` (default) / `priceAsc` / `priceDesc`. */
+  sort?: ProductSort;
+  /** When `true`, only in-stock products are returned. */
+  availableOnly?: boolean;
+  /** Restrict to `Fixed` or `Weighed` products. */
+  pricingType?: PricingType;
   includeUnavailable?: boolean;
+}
+
+/** Slim row returned by the instant-search dropdown (`GET /products/search/suggest`). */
+export interface SearchSuggestDto {
+  id: number;
+  nameAr: string;
+  imageUrl: string | null;
+  pricePerUnit: number;
+  unit: ProductUnit;
+  pricingType: PricingType;
+  isAvailable: boolean;
+  categoryName: string;
+}
+
+/** Global paged search (`GET /products/search`). */
+export interface SearchQuery extends PagedQuery {
+  q: string;
 }
 
 export interface ProductIdQuery {
