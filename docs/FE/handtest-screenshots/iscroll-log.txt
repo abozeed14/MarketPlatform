@@ -1,0 +1,27 @@
+== Live hand-test: infinite scroll (feature/infinite-scroll, 2026-12-30) ==
+Viewport 393x852 @2x. Backend http://localhost:5000, customer app http://localhost:4200.
+
+== CATEGORY: البقالة والمواد الجافة (category=12, 93 products / 4 pages) ==
+PASS - first page loaded: 30 cards; title «البقالة والمواد الجافة»; count next to title «٩٣ منتج»
+PASS - category page 1: no pagination controls (no .pager, no «التالي», no «صفحة»)
+PASS - no product counter at the bottom (end-note has no digits): true
+PASS - loading indicator shown under the last products: «بنحمّل المزيد…» -> iscroll-02-loading.png
+PASS - next page appended while scrolled near the end (30 -> 60 cards)
+PASS - mid-scroll append screenshot -> iscroll-01-category-midscroll.png
+PASS - all pages loaded automatically: 93 cards (expected 93)
+PASS - end message shown: «كده شفت كل منتجات البقالة والمواد الجافة» -> iscroll-03-category-end.png
+PASS - no repeated requests after the end (4 -> 4) and no lingering spinner: true
+PASS - page sequence requested: [1, 2, 3, 4]; duplicates: false
+PASS - opened product «بهارات مشكلة 100 جم» mid-scroll -> http://localhost:4200/product/418
+PASS - scroll restored after back-nav: Y 1500 -> 1500 (ok=true); cards 93 -> 93 (ok=true)
+PASS - filter change reset to top (Y=0) and re-queried from page 1 (30 cards): [page=1&available=true]
+
+== GLOBAL SEARCH: q=جبن (85 results / 3 pages, via /products?q=) ==
+PASS - search results title: «نتائج البحث عن «جبن»»; first page 30 cards
+PASS - global search results: no pagination controls (no .pager, no «التالي», no «صفحة»)
+PASS - global search uses the search endpoint: /catalog/products/search?q=%D8%AC%D8%A8%D9%86&page=1&pageSize=30
+PASS - global search scrolled to the end: 85 cards (expected 85); end message «كده شفت كل المنتجات» -> iscroll-04-search-end.png
+PASS - search pages requested: [1, 2, 3]
+
+CORS preflight (OPTIONS) requests observed: 10 — one per API GET because the interceptor adds an X-Correlation-Id header (pre-existing app behaviour, not a duplicate data request).
+Console/page errors during the run: 0

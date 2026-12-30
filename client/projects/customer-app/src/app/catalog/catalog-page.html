@@ -97,15 +97,19 @@
     (open)="openProduct($event)"
   />
 
-  @if (totalPages() > 1) {
-    <nav class="pager" aria-label="ترقيم الصفحات">
-      <button type="button" class="pager-btn" [disabled]="!canPrev()" (click)="goToPage(page() - 1)">
-        السابق
-      </button>
-      <span class="pager-label">{{ pageLabel() }}</span>
-      <button type="button" class="pager-btn" [disabled]="!canNext()" (click)="goToPage(page() + 1)">
-        التالي
-      </button>
-    </nav>
+  @if (errorMore()) {
+    <div class="more-err" role="alert">
+      <p>{{ errorMore() }}</p>
+      <button type="button" class="btn-ghost" (click)="loadMore()">حاول تاني</button>
+    </div>
+  } @else if (loadingMore()) {
+    <div class="more-loading" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>بنحمّل المزيد…</span>
+    </div>
+  } @else if (hasMore()) {
+    <div #sentinel class="sentinel" aria-hidden="true"></div>
+  } @else {
+    <p class="end-note">{{ endMessage() }}</p>
   }
 }
