@@ -15,5 +15,5 @@
 // Never place secrets, tokens, or credentials in this file.
 export const environment = {
   production: true,
-  apiBaseUrl: '/api/v1',
+  apiBaseUrl: '',
 };
